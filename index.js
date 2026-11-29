@@ -430,7 +430,7 @@ function reportBudgetBar(parent,cap,used){
     const bar=reportNode(parent,'progress','stlo-report-budget-bar');
     bar.setAttribute('max',String(cap));
     bar.setAttribute('value',String(Math.min(cap,used)));
-    bar.setAttribute('aria-label',reportLabel('budgetUse','Jev budget usage'));
+    bar.setAttribute('aria-label',reportLabel('budgetUse','Jev injection budget usage'));
 }
 function reportActivation(report){
     return report?.activationObserved===true&&Number.isFinite(report.injected)?report.injected:null;
@@ -462,7 +462,7 @@ function appendReportOverview(panel,report,budgetOnly){
     const funnel=reportNode(overview,'div','stlo-report-funnel');
     const stages=[
         [reportLabel('assessed','Assessed'),report.assessed],
-        [reportLabel('chosen','AI selected'),report.selected],
+        [reportLabel('chosen','Jev selected'),report.selected],
         [reportLabel('accepted','Within budget'),report.accepted],
         [reportLabel('activatedShort','Activated'),activated],
     ];
@@ -475,7 +475,7 @@ function appendReportBudget(panel,report,budgetOnly){
     const tr=(label,key)=>translate(label,'stlo.metrics.'+key);
     if(!budgetOnly){
         const block=reportNode(panel,'section','stlo-report-primary');
-        reportHeading(block,reportLabel('budgetUse','Jev budget usage'),'gauge-high');
+        reportHeading(block,reportLabel('budgetUse','Jev injection budget usage'),'gauge-high');
         const value=reportNode(block,'div','stlo-report-hero stlo-report-budget-number');
         reportNode(value,'strong','',reportNum(report.sharedJevUsed));
         if(Number.isFinite(report.sharedJevBudget))reportNode(value,'span','','/ '+reportNum(report.sharedJevBudget)+' '+reportLabel('tokens','tokens'));
@@ -485,8 +485,8 @@ function appendReportBudget(panel,report,budgetOnly){
         reportBudgetBar(block,report.sharedJevBudget,report.sharedJevUsed);
         if(Number.isFinite(report.sharedJevRemaining))reportLine(block,reportLabel('remaining','Remaining budget'),reportNum(report.sharedJevRemaining));
         const known=report.finalRecallBudgetUnknown?' ('+reportNum(report.finalRecallBudgetKnown)+' + '+report.finalRecallBudgetUnknown+' '+tr('Unmeasured','unmeasured')+')':'';
-        reportLine(block,reportLabel('recalledTokens','Activated memories · full-text tokens'),reportNum(report.finalRecallBudgetTokens)+known);
-        reportNote(block,reportLabel('budgetBasis','Host estimates from full text, not final RP tokens.'));
+        reportLine(block,reportLabel('recalledTokens','Activated Jev lore · full-text tokens'),reportNum(report.finalRecallBudgetTokens)+known);
+        reportNote(block,reportLabel('budgetBasis','Estimated from full original text; actual injected tokens may differ.'));
         if(!report.bookBudgetObserved&&report.bookBudgets)reportNote(block,tr('Provisional final scan; actual activation not confirmed.','provisional'));
         if(report.bookBudgetObserved&&report.bookBudgets){
             for(const book of report.bookBudgets.filter(book=>book.recalled>0)){
@@ -501,19 +501,19 @@ function appendReportBudget(panel,report,budgetOnly){
 function appendReportSearch(panel,report){
     if(!report||report.mode==='budget-only')return;
     const block=reportNode(panel,'section','stlo-report-primary');
-    reportHeading(block,reportLabel('searchUsage','AI search usage'),'magnifying-glass');
+    reportHeading(block,reportLabel('searchUsage','Jev AI usage'),'magnifying-glass');
     const grid=reportNode(block,'div','stlo-report-search-grid');
     const coverage=(reported,total)=>Number.isFinite(reported)&&Number.isFinite(total)&&reported<total?reportLabel('reportedRequests','Reported requests')+': '+reported+'/'+total:null;
     reportStat(grid,reportLabel('input','Input tokens'),reportUsage(report.actualInputTokens,report.usageReportedBatches,report.successfulRequests),coverage(report.usageReportedBatches,report.successfulRequests));
     reportStat(grid,reportLabel('output','Output tokens'),reportUsage(report.actualOutputTokens,report.outputUsageBatches,report.successfulRequests),coverage(report.outputUsageBatches,report.successfulRequests));
     reportStat(grid,reportLabel('requests','AI requests'),reportNum(report.requests));
     reportStat(grid,reportLabel('requestTime','AI request time'),reportSeconds(report.requestMs));
-    reportNote(block,reportLabel('providerBasis','Provider-reported token usage; cache and estimates are in diagnostics.'));
+    reportNote(block,reportLabel('providerBasis','Provider-reported memory assessment usage; cache and estimates are in diagnostics.'));
 }
 function appendReportRP(panel,report){
     if(!report||report.mode==='budget-only')return;
     const block=reportNode(panel,'section','stlo-report-primary stlo-report-rp');
-    reportHeading(block,reportLabel('rpInclusion','RP prompt inclusion'),'circle-info');
+    reportHeading(block,reportLabel('rpInclusion','Actual RP injection'),'circle-info');
     const rp=report.rpInjection,activated=reportActivation(report);
     if(!rp){
         if(Number.isFinite(activated))reportLine(block,reportLabel('unknown','Unconfirmed'),reportNum(activated));
@@ -524,12 +524,12 @@ function appendReportRP(panel,report){
         reportLine(block,reportLabel('unknown','Unconfirmed'),reportNum(rp.unknown));
     }else{
         const grid=reportNode(block,'div','stlo-report-rp-grid');
-        for(const [label,value] of [[reportLabel('confirmed','Confirmed'),rp.confirmed],[reportLabel('excluded','Excluded'),rp.excluded],[reportLabel('unknown','Unconfirmed'),rp.unknown]])
+        for(const [label,value] of [[reportLabel('confirmed','Confirmed'),rp.confirmed],[reportLabel('excluded','Not inserted'),rp.excluded],[reportLabel('unknown','Unconfirmed'),rp.unknown]])
             reportStat(grid,label,reportNum(value));
     }
     if(rp.unknown>0||rp.complete!==true)reportNote(block,reportLabel('rpPending','Activation alone does not confirm final RP inclusion.'));
     if(rp.confirmed>0||rp.complete===true){
-        reportLine(block,reportLabel('rpTokens','Confirmed RP memory tokens'),reportNum(rp.tokens));
+        reportLine(block,reportLabel('rpTokens','Confirmed inserted Jev lore tokens'),reportNum(rp.tokens));
         if(rp.measured!==rp.confirmed)reportNote(block,reportLabel('rpMeasured','Measured entries')+': '+reportNum(rp.measured)+' / '+reportNum(rp.confirmed));
     }
 }
@@ -549,7 +549,7 @@ function appendMemoryMetrics(panel,report){
         const budgets=makeReportSection(panel,reportLabel('bookDetails','Book budgets'));
         if(budgetOnly)note(budgets,tr('Jev is off. Only existing lore budget checks are reported.','budgetOnlyHelp'));
         if(!report.bookBudgetObserved)note(budgets,tr('Provisional final scan; actual activation not confirmed.','provisional'));
-        note(budgets,reportLabel('budgetBasis','Host estimates from full text, not final RP tokens.'));
+        note(budgets,reportLabel('budgetBasis','Estimated from full original text; actual injected tokens may differ.'));
         if(report.sharedJevBudget!==undefined)row(budgets,tr('Shared Jev budget / used / remaining','sharedBudget'),[report.sharedJevBudget,report.sharedJevUsed,report.sharedJevRemaining].map(num).join(' / '));
         for(const book of report.bookBudgets){
             const item=card(budgets,book.world);
@@ -2143,7 +2143,7 @@ async function openJevSettings() {
                 <div class="world_entry_form_control stlo-section">
                     <h4 data-i18n="stlo.jev.sharedTitle">Jev injection settings (all characters)</h4>
                     <div class="stlo-jev-fields">
-                        <div class="stlo-jev-field"><div class="stlo-field-heading"><label for="stlo-jev-budget" data-i18n="stlo.jev.budget">Total Jev budget (tokens)</label>${infoHelp('stlo.jev.budgetHelp', 'Shared injection ceiling, not an API input-token limit. World Info and individual book limits still apply.')}</div><input type="number" id="stlo-jev-budget" class="text_pole textarea_compact" min="1" step="1" value="${normalizeJevBudget(extension_settings[EXTENSION_NAME]?.jevBudget)}"></div>
+                        <div class="stlo-jev-field"><div class="stlo-field-heading"><label for="stlo-jev-budget" data-i18n="stlo.jev.budget">Total Jev injection budget (tokens)</label>${infoHelp('stlo.jev.budgetHelp', 'Maximum lore tokens admitted across Jev-managed books, including always-on entries; not how much Jev reads. World Info and individual book limits still apply.')}</div><input type="number" id="stlo-jev-budget" class="text_pole textarea_compact" min="1" step="1" value="${normalizeJevBudget(extension_settings[EXTENSION_NAME]?.jevBudget)}"></div>
                         <div class="stlo-jev-field"><div class="stlo-field-heading"><label for="stlo-jev-profile" data-i18n="stlo.jev.profile">NanoGPT connection profile</label>${infoHelp('stlo.jev.keyHelp', 'Only NanoGPT connection keys are supported. Use a key with Billing set to Subscription only to block balance charges.')}</div><select id="stlo-jev-profile" class="text_pole textarea_compact"><option value="" data-i18n="stlo.jev.chooseProfile">Select a profile</option></select></div>
                     </div>
                 </div>
