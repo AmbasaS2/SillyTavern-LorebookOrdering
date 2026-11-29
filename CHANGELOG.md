@@ -2,6 +2,12 @@
 
 **← [Back to README](README.md)**
 
+## 2.2.4-ambasa.12 — Clearer Jev UI wording (2026-11-29)
+- Clarify assessment, Jev selection, budget admission, actual activation and confirmed RP injection; separate injection budget usage from AI assessment usage.
+- Improve Korean and English labels/help, including the distinction between reading and injection budgets; preserve translation keys and placeholders. Refresh matching README illustrations.
+- Presentation strings only in index.js; no changes to recall, scan, budgets, persisted settings, bonus criteria, or metrics. Static localization coverage and exact presentation-only diff checked; live host/mobile rendering not exercised.
+- Rollback: restore the pre-wording commit e5eb0ab (extension files only).
+
 ## 2.2.4-ambasa.7 — Readable Jev report (2026-11-27)
 - Group activation, shared budget usage, provider-reported search usage and final RP evidence into separate readable summaries; show elapsed time in seconds and known budget usage as a progress bar.
 - Keep book, recent-run, candidate, partial-injection and technical details in closed native disclosures with consistent alignment. Preserve missing and provisional values, and do not equate activation with confirmed final RP inclusion.

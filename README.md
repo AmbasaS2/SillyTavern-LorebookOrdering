@@ -1,4 +1,4 @@
-# 📚 Lorebook Ordering for Sloths
+# 📚 Lorebook Ordering (Sloth)
 
 **Scene-aware lore recall with Jev, plus lorebook priorities, token budgets, always-on protection, and optional per-lorebook vector thresholds for SillyTavern.**
 
@@ -39,7 +39,7 @@ These are independent menus. Jev is off for new characters. Lorebook Ordering re
 - Control lorebook priority, order and activation by speaking character in group chats.
 - Configure multiple books together, opt into Jev per character and exclude specific books, and inspect the latest recall report for selection, budget exclusions, token estimates and timing.
 
-Jev is optional. You can use this fork solely for book-level priority, budgets and always-on protection, including the new budget-only report. With compatible [WorldInfo Info of Sloth](https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo) .13 and STLO .6, verified inserted Jev entries show a 🔮 source indicator and optional shared metrics. Neither extension requires the other.
+Jev is optional. You can use this fork solely for book-level priority, budgets and always-on protection, including the new budget-only report. With compatible [WorldInfo Info (Sloth)](https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo) .13 and STLO .6, verified inserted Jev entries show a 🔮 source indicator and optional shared metrics. Neither extension requires the other.
 
 ## ⚡ Quick start
 
@@ -192,7 +192,7 @@ Jev is a **decision model**, not your RP writing model. It selects eligible exis
 
 <p align="left"><img src="assets/readme/mobile/ui-jev-settings.svg" alt="Jev 설정 / Jev settings" width="480" /></p>
 
-To find **Latest Jev recall**, expand **Advanced Jev settings** and scroll to its bottom.
+For results, open **Lorebook Budget Management → View latest injection calculation**. The compatible Chat Top Bar scale button opens the same report.
 
 **Step 1 — Prepare NanoGPT**
 
@@ -262,8 +262,10 @@ Detailed allocation and native budget exceptions are in section 7.
 
 Save your settings and continue roleplaying. Open the latest recall report when you want to know what was selected.
 
-- See actual activation, candidate assessment, selection, budget admission and elapsed time at a glance.
-- Separate shared Jev budget usage and full-text recalled token estimates from provider-reported search input/output, request count and duration. Actual RP inclusion is shown independently; unconfirmed inclusion is not treated as injection.
+- **Assessment:** how many candidates Jev assessed, selected, admitted within the budget, and actually activated.
+- **Jev injection budget usage:** how much of the configured budget was used and remains. Full-text tokens of activated Jev lore are estimated from the original text.
+- **Jev AI usage:** provider-reported input/output tokens used to judge memories, request count and time.
+- **Actual RP injection:** confirmed inserted, confirmed omitted, or unconfirmed. A compatible WorldInfo Info viewer supplies the evidence. Activation alone is not proof of injection.
 - All detailed sections start closed: per-book budgets, recent runs, candidate/budget decisions, partial injection (if used), and technical diagnostics with the original request/usage estimates and timing.
 - The report keeps up to eight recent completed/cancelled runs in this chat/session as numeric summaries. No persistent prompt history, extra AI request or token count just for opening the report.
 
@@ -280,7 +282,7 @@ If a request fails, choose **Retry Jev / Cancel reply**. Only failed batches are
 #### Input size, subscription usage, and privacy
 
 > [!IMPORTANT]
-> **The Jev budget limits injection, not API input.** All candidates in the chosen scope must be assessed, even if only a few are eventually activated.
+> **The total Jev injection budget is the maximum lore contribution, not the amount Jev can read.** For example, Jev can assess 50,000 tokens of candidates but admit lore within a 3,000-token injection budget. Always-on entries in managed books and other applicable budget limits still count.
 
 - Jev receives recent dialogue, ordinary always-on background and candidate lore through NanoGPT. Enable it only if you are comfortable sending that content.
 - Eligible generations add a decision request and possible latency. Large inputs can require multiple requests.
@@ -479,7 +481,7 @@ It updates on generation events only. No new DOM observer, polling or repeated U
 > [!TIP]
 > Memory Books creates and maintains memories; STLO recalls them like other eligible lore. WorldInfo Info can show verified inserted Jev lore and share compatible token/evidence measurements, and Lorebook Manager can read those entries. None is required. Jev never changes the RP model or the saved lore.
 
-[Sloth the Lorebook Manager / 로어북 매니저: 게으름뱅이](https://github.com/AmbasaS2/lore-manager) · [Sloth's Memory Books / 게으름뱅이의 메모리북](https://github.com/AmbasaS2/SillyTavern-MemoryBooks) · [WorldInfo Info of Sloth / 게으름뱅이가 읽는 월드인포인포](https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo)
+[Lorebook Manager (Sloth) / 로어북 매니저: 게으름뱅이](https://github.com/AmbasaS2/lore-manager) · [Memory Books (Sloth) / 게으름뱅이 메모리북](https://github.com/AmbasaS2/SillyTavern-MemoryBooks) · [WorldInfo Info (Sloth) / 게으름뱅이 월드인포인포](https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo)
 
 The detailed sections below explain optional settings. Compatibility is version-dependent; it does not guarantee every third-party extension or device.
 
@@ -489,7 +491,7 @@ The new options and report labels are localized in the supported interface langu
 
 <a id="-stlo--로어북-예산-관리"></a>
 
-# 📚 게으름뱅이를 위한 로어북 예산 관리기
+# 📚 게으름뱅이 로어북 예산 관리기
 
 **화면 언어:** 실리태번 화면 언어를 자동으로 따릅니다. 지원하지 않는 언어는 영어로 표시하며 로어북 내용·프롬프트·저장 설정은 그대로입니다.
 
@@ -695,7 +697,7 @@ Jev는 선택 기능입니다. 원본 STLO의 책별 우선순위와 예산 관�
 
 <p align="left"><img src="assets/readme/mobile/ui-jev-settings.svg" alt="Jev 설정 / Jev settings" width="480" /></p>
 
-**최근 Jev 실행**은 **Jev 고급 설정**을 펼친 뒤 아래쪽에서 찾을 수 있습니다.
+결과가 궁금할 때는 **로어북 예산 관리 → 최근 주입 계산 보기**를 누르세요. 호환 챗탑바의 저울 버튼에서도 열 수 있습니다.
 
 **1단계. 나노GPT 연결 준비**
 
@@ -710,7 +712,7 @@ Jev는 선택 기능입니다. 원본 STLO의 책별 우선순위와 예산 관�
 
 1. 1:1 캐릭터 채팅 → 확장 메뉴 → **로어북 Jev 호출**.
 2. **Jev 사용** 체크.
-3. 나노GPT 연결 프로필·전체 주입 예산 (토큰) 지정.
+3. 나노GPT 연결 프로필·Jev 전체 주입 예산 (토큰) 지정.
 4. 설정 저장. 별도로 책을 고를 필요는 없어요.
 
 평소처럼 롤플하면 STLO가 `typesafe/jev-1.14`를 자동 지정합니다. 메인 RP API나 프로필의 일반 채팅 모델을 바꿀 필요 없습니다.
@@ -733,7 +735,7 @@ Jev는 선택 기능입니다. 원본 STLO의 책별 우선순위와 예산 관�
 
 특정 책만 기존 호출 방식으로 쓰고 싶다면 예산 관리 카드의 Jev 제외 옵션을 사용하세요.
 
-**로어북이 너무 커졌다면? 적응형 (실험)**
+**로어북이 너무 커졌다면? 입력량에 따라 자동 전환 (실험)**
 
 Jev 판정 대상에서 **입력량에 따라 자동 전환 (실험)**을 선택하면 **자동 전환 기준 (예상 입력 토큰)**이 나타납니다. 기본값은 56,000입니다. 실제 주입량은 별도의 Jev 전체 예산으로 제한합니다.
 
@@ -774,10 +776,12 @@ Timeline/Scene/Result 형식의 적격 긴 기억에서만, 내장 판정 프롬
 
 #### 평소에는 롤플하고 결과만 확인하기
 
-설정 후에는 평소처럼 롤플하세요. 궁금할 때 **최근 Jev 실행 정보**를 열어 보면 됩니다.
+설정 후에는 평소처럼 롤플하세요. 궁금할 때 **최근 주입 계산 보기**를 누르면 됩니다.
 
-- 발동 기억 수, 검색 완료·AI 선택·예산 통과·최종 발동 및 전체 소요 시간을 먼저 확인합니다.
-- Jev 공통 예산 사용량과 발동 기억 전문 토큰 추정치를 검색 AI의 공급자 보고 입력/출력 토큰·요청 횟수·요청 소요 시간과 분리합니다. 최종 RP 프롬프트 포함 여부는 별도로 표시하며, 미확인 발동을 실제 주입으로 간주하지 않습니다.
+- **판정 완료 → Jev 선택 → 예산 내 선택 → 실제 발동:** Jev가 몇 개의 로어를 판정했고, 그중 몇 개를 선택해 예산 안에 넣었으며, 실제로 몇 개가 발동했는지.
+- **Jev 주입 예산 사용량:** 설정한 주입 예산 중 몇 토큰을 사용했고 얼마나 남았는지. 발동한 Jev 로어의 원문 토큰은 원문 전체 기준의 추정치입니다.
+- **Jev AI 사용량:** 기억을 판단할 때 사용한 입력·출력 토큰(공급자 보고값), AI 요청 횟수, 소요 시간.
+- **실제 주입 여부:** 발동한 Jev 로어가 실제 요청에 들어갔는지, 빠졌는지, 확인할 수 없는지. 호환 월드인포인포의 확인 근거를 사용하며 발동이 곧 주입이라는 뜻은 아니에요!
 - 로어북별 예산, 최근 실행 비교, 후보·예산 상세, 부분 주입 상세(사용 시), 기술 진단 정보는 기본 접힘입니다. 기존 추정치·캐시·사용량·시간의 상세 수치를 유지합니다.
 
 <p align="left"><img src="assets/readme/mobile/ui-jev-report.svg" alt="Jev 검색 결과 / Jev search result" width="480" /></p>
@@ -795,7 +799,7 @@ Timeline/Scene/Result 형식의 적격 긴 기억에서만, 내장 판정 프롬
 #### 💸 Jev API 비용과 입력량
 
 > [!IMPORTANT]
-> **Jev 전체 주입 예산은 API 입력 한도가 아닙니다.** 선택한 판정 범위의 후보를 읽기 때문에 실제로 몇 개만 발동되더라도 로어북이 크면 입력 토큰이 늘어납니다.
+> **Jev가 읽을 로어의 양이 아니라, 골라낸 로어를 주입할 최대 토큰 수입니다.** 예를 들어 Jev가 50,000토큰 분량의 후보를 읽고 3,000토큰의 주입 예산 안에서 로어를 고를 수 있어요. Jev 적용 책의 상시 로어도 포함하고 다른 예산 한도도 지킵니다.
 
 - 최근 대화·일반 상시 주입 배경·후보 로어 본문이 나노GPT를 거쳐 Jev 모델에 전달됩니다.
 - 별도 판정 요청으로 시간이 추가될 수 있습니다.
@@ -911,7 +915,7 @@ Jev를 사용하지 않을 때 기존 벡터화된 로어북을 검색하는 유
 - 검색에서 놓친 항목은 되살리지 못합니다.
 - 재귀·그룹·예산 규칙이 후보 및 최종 활성화에 영향을 줍니다.
 
-**적응형 (실험)**
+**입력량에 따라 자동 전환 (실험)**
 
 전체 예상 입력량으로 판단 범위를 정합니다. 기준 초과 시 기존 검색에 장기 기억 단서·512 UTF-16 코드 단위 이하의 짧은 기록·명시적인 LT/NPC 메타데이터·구체적인 제목/키워드 일치·같은 채팅에서 출처 위치를 비교할 수 있는 최근 기록 최대 3개를 보강합니다. UID나 목록 순서만으로 최근성을 정하지 않아요. 보강 결과가 전체와 같으면 전체 판단으로 표시됩니다. 추가 벡터 검색이나 별도 AI 단계는 없고, 메타데이터 없는 긴 암시적 기억은 여전히 놓칠 수 있습니다. [적응형 세부 기록](docs/jev-adaptive-coverage.md)
 
@@ -950,7 +954,7 @@ Jev OFF: 기존 검색 방식 유지. 저장된 벡터·로어·발동 설정은
 
 공급자 usage와 호스트 토큰 추정은 다른 숫자입니다. 캐시 토큰을 중복 더하지 않으며, 미계측은 0이 아니고 실제 청구액을 확정하지 않습니다. [계측 범위와 연동 기록](docs/memory-metrics-contract-v1.md)
 
-최근 Jev 실행 정보는 고급 설정과 호환 챗탑바에서 확인할 수 있습니다. 생성 이벤트에만 반응하며 새 DOM 옵저버·폴링·반복 재렌더링은 사용하지 않습니다.
+최근 주입 계산은 로어북 예산 관리와 호환 챗탑바에서 확인할 수 있습니다. 생성 이벤트에만 반응하며 새 DOM 옵저버·폴링·반복 재렌더링은 사용하지 않습니다.
 
 ## 🔧 원본과 달라진 점
 
@@ -990,6 +994,8 @@ Jev OFF: 기존 검색 방식 유지. 저장된 벡터·로어·발동 설정은
 
 ## 📌 호환성 및 저장
 
+안내 그림의 한국어·영어 보고서 및 Jev 설정 문구는 2.2.4-ambasa.12 기준입니다. (기능·계산 방식 변경 없음.)
+
 - Jev와 로어북별 예산 트리밍에는 `WORLDINFO_SCAN_DONE`이 필요합니다. 해당 이벤트가 없는 버전에서는 최종 프롬프트 문자열 제거를 대체 수단으로 사용하지 않습니다. 이벤트가 없는 구버전에는 안전하지 않은 사전 스캔 대체 제한을 적용하지 않고 기존 실리태번 동작을 유지합니다.
 - STLO 2.x부터 이전 버전의 '균등 정렬' 강제 확인은 제거되었습니다. 기존 가이드에는 이전 버전의 동작이 설명되어 있을 수 있습니다.
 - 로어북별 설정은 기존 로어북의 `stlo` 데이터에 저장하고, 상시 주입 우선 보호, 캐릭터별 Jev 사용 여부, Jev 전체 주입 예산과 연결 프로필 ID는 확장 설정에 저장합니다. 설정 저장 버튼을 눌러 변경 사항을 반영합니다. 전에 설정한 책이 기본값으로 열린다면 바로 저장하지 말고 월드 정보 편집기에서 책을 불러온 후 다시 확인하세요.
@@ -1003,7 +1009,7 @@ Jev OFF: 기존 검색 방식 유지. 저장된 벡터·로어·발동 설정은
 > [!TIP]
 > 메모리북은 기억을 저장하고 STLO는 그 기억을 포함한 기존 로어를 호출합니다. 월드인포인포(.13)에서는 실제 주입이 확인된 Jev 로어를 읽고 호환 계측 결과를 연동하며, 로어북 매니저에서는 저장된 내용을 읽을 수 있습니다. 모두 선택 사항이며 STLO는 원문과 RP 모델을 변경하지 않습니다.
 
-[Sloth the Lorebook Manager / 로어북 매니저: 게으름뱅이](https://github.com/AmbasaS2/lore-manager) · [Sloth's Memory Books / 게으름뱅이의 메모리북](https://github.com/AmbasaS2/SillyTavern-MemoryBooks) · [WorldInfo Info of Sloth / 게으름뱅이가 읽는 월드인포인포](https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo)
+[Lorebook Manager (Sloth) / 로어북 매니저: 게으름뱅이](https://github.com/AmbasaS2/lore-manager) · [Memory Books (Sloth) / 게으름뱅이 메모리북](https://github.com/AmbasaS2/SillyTavern-MemoryBooks) · [WorldInfo Info (Sloth) / 게으름뱅이 월드인포인포](https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo)
 
 아래에서 필요한 설정만 자세히 읽으세요. 지원 버전 기준이며 모든 기기·다른 확장 조합을 보장하는 것은 아닙니다.
 
