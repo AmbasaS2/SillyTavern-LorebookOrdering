@@ -703,7 +703,9 @@ test('existing report opens with compact overview and collapsible decision/usage
     assert.ok(sections.length>=3);
     assert.equal(sections.filter(n=>n.open).length,0);
     assert.ok(nodes.some(n=>n.textContent==='Jev search result'));
-    assert.ok(nodes.some(n=>n.textContent==='RP prompt inclusion'));
+    assert.ok(nodes.some(n=>n.textContent==='Actual RP injection'));
+    assert.ok(nodes.some(n=>n.textContent==='Jev injection budget usage'));
+    assert.ok(nodes.some(n=>n.textContent==='Jev AI usage'));
     assert.deepEqual({token:h.counters.token,jev:h.counters.jev,vector:h.counters.vector,sorted:h.counters.sorted},counters);
     assert.equal(JSON.stringify(h.settings.stlo),before);
 });
@@ -807,7 +809,7 @@ test('readable Jev report keeps partial usage and unconfirmed activation distinc
     assert.ok(has('56,494'));assert.ok(has('Reported requests: 1/2'));assert.ok(has('94,218'));
     assert.ok(has('3.47 s'));assert.ok(has('3.76 s'));
     assert.ok(has('Unconfirmed'));assert.ok(has('Confirmed RP Jev memory: rendered individual tokens (host estimate)'));
-    assert.ok(!has('Confirmed RP memory tokens'),'all-unconfirmed summary stays compact');
+    assert.ok(!has('Confirmed inserted Jev lore tokens'),'all-unconfirmed summary stays compact');
     assert.ok(!nodes.some(n=>n.className==='stlo-report-budget-bar'));
     assert.ok(!has('No budget exclusions'));
     assert.ok(nodes.filter(n=>n.className==='stlo-report-section').every(n=>!n.open));
