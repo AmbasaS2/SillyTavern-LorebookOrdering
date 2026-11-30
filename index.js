@@ -3507,12 +3507,12 @@ async function calculateLorebookBudget(settings, totalBudget, contextSize = null
 
         switch (budgetMode) {
             case 'percentage_context':
-                if (budgetValue >= 1 && budgetValue <= 100) {
+                if (budgetValue >= 1 && budgetValue <= 100 && Number.isFinite(usableContext) && usableContext > 0) {
                     return Math.floor((budgetValue / 100) * usableContext);
                 }
                 break;
             case 'percentage_budget':
-                if (budgetValue >= 1 && budgetValue <= 100) {
+                if (budgetValue >= 1 && budgetValue <= 100 && Number.isFinite(totalBudget) && totalBudget > 0) {
                     return Math.floor((budgetValue / 100) * totalBudget);
                 }
                 break;
@@ -3525,11 +3525,12 @@ async function calculateLorebookBudget(settings, totalBudget, contextSize = null
                 break;
         }
 
-        // default mode → no per-lorebook limit; defer to SillyTavern's global WI handling
-        return 0;
+        // null means no known separate cap. A configured percentage may
+        // round to zero tokens; that is a real limit, not shared budget.
+        return null;
     } catch (e) {
         console.warn('🦥 STLO', '[STLO] calculateLorebookBudget error:', e);
-        return 0;
+        return null;
     }
 }
 
@@ -3668,7 +3669,7 @@ function registerPerLoopBudgetTrimmer() {
                         const settings = settingsCache.get(world) ?? await getLorebookSettings(world);
                         const perBudget = await calculateLorebookBudget(settings, totalBudget, jev?.contextSize);
                         if(run?.metrics&&isCurrentJev(run))run.metrics.limits.set(world,perBudget);
-                        if (!(perBudget > 0)) continue;
+                        if (!Number.isFinite(perBudget) || perBudget < 0) continue;
 
                         const native = [];
                         const selected = [];

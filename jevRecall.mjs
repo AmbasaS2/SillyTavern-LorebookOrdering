@@ -777,7 +777,7 @@ export async function fitJevRecall(entries, worlds, ranked, { budget, worldInfoB
         const nativeCost = !entry.ignoreBudget || entry.__stloReservedConstant === true ? tokens : 0;
         const bookUsed = (usedByBook.get(entry.world) ?? 0) + nativeCost;
         const bookLimit = bookBudgets.get(entry.world);
-        if (nativeCost > 0 && (usedTotal + nativeCost > worldInfoBudget || (bookLimit > 0 && bookUsed > bookLimit))) continue;
+        if (nativeCost > 0 && (usedTotal + nativeCost > worldInfoBudget || (Number.isFinite(bookLimit) && bookLimit >= 0 && bookUsed > bookLimit))) continue;
         if (managed && usedJev + tokens > budget) continue;
         if (managed) {
             usedJev += tokens;
@@ -803,7 +803,7 @@ export async function fitJevRecall(entries, worlds, ranked, { budget, worldInfoB
             if (diagnostics && reserve === null) diagnostics.set(key, 'world-budget');
             return false;
         }
-        if (nativeCost > 0 && bookLimit > 0 && bookTotal > bookLimit) {
+        if (nativeCost > 0 && Number.isFinite(bookLimit) && bookLimit >= 0 && bookTotal > bookLimit) {
             if (diagnostics && reserve === null) diagnostics.set(key, 'book-budget');
             return false;
         }
@@ -826,7 +826,7 @@ export async function fitJevRecall(entries, worlds, ranked, { budget, worldInfoB
     }
     for (const [world, target] of reservations) {
         const bookLimit = bookBudgets.get(world);
-        const ceiling = Math.min(target, bookLimit > 0 ? bookLimit : Infinity);
+        const ceiling = Math.min(target, Number.isFinite(bookLimit) && bookLimit >= 0 ? bookLimit : Infinity);
         for (const entry of selectedByBook.get(world) ?? []) {
             if ((usedJevByBook.get(world) ?? 0) >= ceiling) break;
             accept(entry, ceiling);
