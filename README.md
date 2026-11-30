@@ -27,7 +27,7 @@ These are independent menus. Jev is off for new characters. Lorebook Ordering re
    https://github.com/AmbasaS2/SillyTavern-LorebookOrdering
    ```
 
-3. Install and reload SillyTavern. Use a recent SillyTavern version with the `WORLDINFO_SCAN_DONE` event (e.g. the 1.18 series) for Jev and per-lorebook budget trimming.
+3. Install and reload SillyTavern. Use a SillyTavern version with the `WORLDINFO_SCAN_DONE` event for Jev and per-lorebook budget trimming. The current three-extension combination was tested on 1.19.1.
 4. Open **Extensions menu → 로어북 예산 관리 (Lorebook Budget Management)**, edit one or more lorebooks in collapsible cards, then save them together. For character-level Jev activation and shared settings, open **Lorebook Jev Recall** directly from the extensions menu.
 
 ## Who is this for?
@@ -39,11 +39,11 @@ These are independent menus. Jev is off for new characters. Lorebook Ordering re
 - Control lorebook priority, order and activation by speaking character in group chats.
 - Configure multiple books together, opt into Jev per character and exclude specific books, and inspect the latest recall report for selection, budget exclusions, token estimates and timing.
 
-Jev is optional. You can use this fork solely for book-level priority, budgets and always-on protection, including the new budget-only report. With compatible [WorldInfo Info (Sloth)](https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo) .13 and STLO .6, verified inserted Jev entries show a 🔮 source indicator and optional shared metrics. Neither extension requires the other.
+Jev is optional. You can use this fork solely for book-level priority, budgets and always-on protection, including the new budget-only report. With compatible [WorldInfo Info (Sloth)](https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo) .13+ and STLO .6+, verified inserted Jev entries show a 🔮 source indicator and optional shared metrics. Neither extension requires the other.
 
 ## ⚡ Quick start
 
-**Current version: 2.2.4-ambasa.10.**
+**Current version: 2.2.4-ambasa.13.**
 
 > **Choose a book → set priority and budget → save → continue RP.**
 >
@@ -53,14 +53,14 @@ Jev is optional. You can use this fork solely for book-level priority, budgets a
 
 **A. Budget management (no Jev required)**
 
-1. Install only this fork and reload. Use SillyTavern 1.18 with the structured World Info scan event for budget trimming and Jev.
+1. Install only this fork and reload. Use SillyTavern with the structured World Info scan event for budget trimming and Jev (jointly tested on 1.19.1).
 2. Open Extensions → 로어북 예산 관리 (Lorebook Budget Management). Add books; set priority (1–5), cap and optional Protect Always-On. Save.
-3. Generate a normal RP reply. If you use WorldInfo Info, open the floating book to check activated entries. If native keyword/vector recall works for you, stop here.
+3. Generate a normal RP reply. If you use WorldInfo Info, open the floating book to check verified inserted entries. If native keyword/vector recall works for you, stop here.
 
 **B. Optional scene-aware recall with Jev**
 
 1. Prepare the subscription-only NanoGPT Custom connection profile below. Open Lorebook Jev Recall, enable it for the current character, select the profile and total injection budget, then save.
-2. Generate a normal RP reply and check the latest recall report if needed. Compatible WorldInfo Info .13 marks verified inserted Jev entries with 🔮 and supports shared metrics.
+2. Generate a normal RP reply and check the latest recall report if needed. Compatible WorldInfo Info .13+ marks verified inserted Jev entries with 🔮 and supports shared metrics; .22 is the current tested companion.
 
 ## 📖 How to use
 
@@ -470,6 +470,8 @@ It updates on generation events only. No new DOM observer, polling or repeated U
 
 ## 📌 Compatibility and Data
 
+**Tested together (2026-11-30):** SillyTavern 1.19.1 / Chromium (desktop and 390px mobile width), STLO 2.2.4-ambasa.13, WorldInfo Info 1.7.1-ambasa.22, Lorebook Manager 1.4.85-ambasa.103. [Joint stability evidence and limits](https://github.com/AmbasaS2/lore-manager/blob/main/docs/sloth-suite-stability-20261130.md). The STLO and Manager checkpoint version commits follow the verified runtime fixes. The tests use deterministic provider/vector fixtures, not live services; real-device Safari/Termux and cross-device atomic writes are not certified.
+
 - Jev and per-lorebook trimming require `WORLDINFO_SCAN_DONE`. The fork does not perform final-prompt substring trimming as a fallback on older SillyTavern versions. On older hosts, no unsafe pre-scan budget fallback is used; native activation and budgeting remain in control.
 - STLO 2.x no longer requires the older “evenly” insertion strategy check; the inherited older README and guides may describe earlier behavior. This fork does not enforce that check.
 - Book settings are stored in the lorebook's existing `stlo` data; Protect Always-On, character-specific Jev switches, the shared Jev budget and connection profile ID are stored in extension settings. Settings are applied with the Save button. If a previously configured book unexpectedly opens with default values, load it in the World Info editor first and reopen the settings before saving.
@@ -520,7 +522,7 @@ The new options and report labels are localized in the supported interface langu
    https://github.com/AmbasaS2/SillyTavern-LorebookOrdering
    ```
 
-3. 설치 후 새로고침합니다. Jev 및 로어북별 예산 트리밍은 `WORLDINFO_SCAN_DONE`을 지원하는 최근 버전(예: 1.18 계열)을 권장합니다.
+3. 설치 후 새로고침합니다. Jev 및 로어북별 예산 트리밍은 `WORLDINFO_SCAN_DONE`을 지원하는 실리태번 버전이 필요합니다. 현재 세 확장 조합은 1.19.1에서 검증했습니다.
 4. **확장 메뉴 → 로어북 예산 관리**에서 필요한 로어북을 카드로 추가하고 예산·우선순위를 한 번에 저장합니다. 캐릭터별 Jev 사용 여부와 공통 설정은 **로어북 Jev 호출**에서 바로 변경합니다.
 
 ## 이 확장, 누가 쓰면 좋을까? ✍️(◔◡◔)
@@ -536,7 +538,7 @@ Jev는 선택 기능입니다. 원본 STLO의 책별 우선순위와 예산 관�
 
 ## ⚡ 간단 사용 설명
 
-**현재 버전: 2.2.4-ambasa.10.**
+**현재 버전: 2.2.4-ambasa.13.**
 
 > **책 선택 → 우선순위와 예산 설정 → 저장 → 다시 롤플!**
 >
@@ -546,14 +548,14 @@ Jev는 선택 기능입니다. 원본 STLO의 책별 우선순위와 예산 관�
 
 **A. 기본 예산 관리만 사용하기 (Jev 불필요)**
 
-1. 원본과 동시에 켜지 말고 설치·새로고침합니다. 예산 트리밍과 Jev는 구조화된 스캔 이벤트가 있는 실리태번 1.18 계열을 기준으로 합니다.
+1. 원본과 동시에 켜지 말고 설치·새로고침합니다. 예산 트리밍과 Jev는 구조화된 스캔 이벤트를 지원하는 실리태번에서 작동합니다 (1.19.1 통합 검증).
 2. 확장 메뉴 → 로어북 예산 관리 → 책 추가 → 우선순위(1~5)·예산·선택적 상시 주입 우선 보호 → 저장.
-3. 평소처럼 롤플하세요. 월드인포인포를 함께 쓴다면 책 버튼으로 발동 로어를 확인합니다. 기본 키워드·벡터로 충분하면 여기까지!
+3. 평소처럼 롤플하세요. 월드인포인포를 함께 쓴다면 책 버튼으로 실제 주입이 확인된 로어를 확인합니다. 기본 키워드·벡터로 충분하면 여기까지!
 
 **B. 선택: Jev까지 사용하기**
 
 1. 위 예산 설정을 마친 뒤 아래 구독 전용 NanoGPT Custom 연결 프로필을 준비하고 별도 로어북 Jev 호출 메뉴에서 현재 캐릭터의 Jev 사용·프로필·총예산을 설정해 저장합니다.
-2. 평소처럼 롤플하고 최근 호출 결과를 확인합니다. 호환 월드인포인포(.13)에서는 실제 주입이 확인된 Jev 로어에 🔮가 표시됩니다.
+2. 평소처럼 롤플하고 최근 호출 결과를 확인합니다. 호환 월드인포인포(.13 이상)에서는 실제 주입이 확인된 Jev 로어에 🔮가 표시됩니다. 현재 함께 검증한 버전은 .22입니다.
 
 ## 📖 사용 설명서
 
@@ -691,7 +693,7 @@ Jev는 선택 기능입니다. 원본 STLO의 책별 우선순위와 예산 관�
 - 별도 벡터 인덱스나 서버 플러그인은 필요 없습니다.
 - 새 기억을 만들거나 기존 로어를 요약·수정하지 않습니다.
 
-기존 Jev 출처 표시(월드인포인포 .4 / STLO .1부터 호환)는 유지되며, 최신 월드인포인포 .14 / STLO .7에서는 주입 확인·계측 연동까지 지원합니다. 표시를 위해 별도 검색·AI 호출이 발생하지 않으며 두 확장은 단독 사용도 가능해요.
+기존 Jev 출처 표시(월드인포인포 .4 / STLO .1부터 호환)는 유지되며, 호환 월드인포인포 .13 이상 / STLO .6 이상에서는 주입 확인 및 계측 연동까지 지원합니다. 표시를 위해 별도 검색·AI 호출이 발생하지 않으며 두 확장은 단독 사용도 가능해요.
 
 #### 사용 설정
 
@@ -949,7 +951,7 @@ Jev OFF: 기존 검색 방식 유지. 저장된 벡터·로어·발동 설정은
 - 시도한 요청의 입력 추정과 공급자가 보고한 입력·출력·캐시 읽기/쓰기 토큰 (보고된 값만)
 - 적응형 후보 경로·예상 입력량·보강 후보 수, 부분 주입 질문/선택/적용 및 줄인 **문자 수** (토큰 아님)
 - 전문 기준 책별/공통 Jev 예산, 실제 발동·STLO 스캔 탈락, RP 포함 확인/제외/미확인
-- 호환 월드인포인포(.13)가 전송 직전 요청 근거와 동일 문자열의 개별 토큰 추정을 공유하면 RP 확인 계측을 표시합니다. 발동이 곧 주입은 아니며, 근거가 없으면 미계측입니다.
+- 호환 월드인포인포(.13 이상)가 전송 직전 요청 근거와 동일 문자열의 개별 토큰 추정을 공유하면 RP 확인 계측을 표시합니다. 발동이 곧 주입은 아니며, 근거가 없으면 미계측입니다.
 - 읽기 제한으로 줄인 항목, 소요 시간
 
 공급자 usage와 호스트 토큰 추정은 다른 숫자입니다. 캐시 토큰을 중복 더하지 않으며, 미계측은 0이 아니고 실제 청구액을 확정하지 않습니다. [계측 범위와 연동 기록](docs/memory-metrics-contract-v1.md)
@@ -994,6 +996,8 @@ Jev OFF: 기존 검색 방식 유지. 저장된 벡터·로어·발동 설정은
 
 ## 📌 호환성 및 저장
 
+**함께 검증한 버전 (2026-11-30):** 실리태번 1.19.1 / Chromium (PC 및 모바일 폭 390px), STLO 2.2.4-ambasa.13, 월드인포인포 1.7.1-ambasa.22, 로어북 매니저 1.4.85-ambasa.103. [통합 안정성 검증과 한계](https://github.com/AmbasaS2/lore-manager/blob/main/docs/sloth-suite-stability-20261130.md)를 참고하세요. STLO와 매니저의 버전 표기 갱신은 검증한 기능 수정 이후에 이루어졌습니다. 모의 AI 및 벡터 응답으로 검증했으며 실제 Safari/Termux, 기기 간 동시 저장은 보장하지 않습니다.
+
 안내 그림의 한국어·영어 보고서 및 Jev 설정 문구는 2.2.4-ambasa.12 기준입니다. (기능·계산 방식 변경 없음.)
 
 - Jev와 로어북별 예산 트리밍에는 `WORLDINFO_SCAN_DONE`이 필요합니다. 해당 이벤트가 없는 버전에서는 최종 프롬프트 문자열 제거를 대체 수단으로 사용하지 않습니다. 이벤트가 없는 구버전에는 안전하지 않은 사전 스캔 대체 제한을 적용하지 않고 기존 실리태번 동작을 유지합니다.
@@ -1007,7 +1011,7 @@ Jev OFF: 기존 검색 방식 유지. 저장된 벡터·로어·발동 설정은
 ## 🧩 함께 쓰면 좋은 확장
 
 > [!TIP]
-> 메모리북은 기억을 저장하고 STLO는 그 기억을 포함한 기존 로어를 호출합니다. 월드인포인포(.13)에서는 실제 주입이 확인된 Jev 로어를 읽고 호환 계측 결과를 연동하며, 로어북 매니저에서는 저장된 내용을 읽을 수 있습니다. 모두 선택 사항이며 STLO는 원문과 RP 모델을 변경하지 않습니다.
+> 메모리북은 기억을 저장하고 STLO는 그 기억을 포함한 기존 로어를 호출합니다. 호환 월드인포인포(.13 이상)에서는 실제 주입이 확인된 Jev 로어를 읽고 호환 계측 결과를 연동하며, 로어북 매니저에서는 저장된 내용을 읽을 수 있습니다. 모두 선택 사항이며 STLO는 원문과 RP 모델을 변경하지 않습니다.
 
 [Lorebook Manager (Sloth) / 로어북 매니저: 게으름뱅이](https://github.com/AmbasaS2/lore-manager) · [Memory Books (Sloth) / 게으름뱅이 메모리북](https://github.com/AmbasaS2/SillyTavern-MemoryBooks) · [WorldInfo Info (Sloth) / 게으름뱅이 월드인포인포](https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo)
 
