@@ -1,11 +1,12 @@
 import { withSlothLorebookWriteLane } from './slothWriteLane.js';
+import { selectedNativeWorld, rebindNativeWorldAfterWrite } from './native-editor-sync.js';
 import { event_types, eventSource } from '../../../events.js';
 import { getTokenCountAsync } from '../../../tokenizers.js';
 import * as stloTokenizers from '../../../tokenizers.js';
 import { getStringHash, getCharaFilename } from '../../../utils.js';
 import { extension_settings, getContext } from '../../../extensions.js';
 import { characters, this_chid, main_api, getCurrentChatId, getMaxContextSize, getRequestHeaders, saveSettingsDebounced, stopGeneration, getCharacterCardFields } from '../../../../script.js';
-import { loadWorldInfo, saveWorldInfo, worldInfoCache, world_info, world_info_character_strategy, world_info_insertion_strategy, world_info_budget, world_info_budget_cap, world_names, selected_world_info, METADATA_KEY, getSortedEntries, checkWorldInfo, world_info_include_names } from '../../../world-info.js';
+import { loadWorldInfo, saveWorldInfo, worldInfoCache, world_info, world_info_character_strategy, world_info_insertion_strategy, world_info_budget, world_info_budget_cap, world_names, selected_world_info, METADATA_KEY, getSortedEntries, checkWorldInfo, world_info_include_names, showWorldEditor } from '../../../world-info.js';
 import { power_user } from '../../../power-user.js';
 import { NOTE_MODULE_NAME } from '../../../authors-note.js';
 import { POPUP_TYPE, Popup } from '../../../popup.js';
@@ -1968,6 +1969,22 @@ async function readLorebookSettingsFile(worldName) {
     return data;
 }
 
+async function rebindSavedWorldEditor(worldName, persisted) {
+    try {
+        return await rebindNativeWorldAfterWrite(worldName, persisted, {
+            cache: worldInfoCache,
+            selectedBook: () => selectedNativeWorld(document, world_names),
+            showEditor: showWorldEditor,
+            equal: equalBookSetting,
+        });
+    } catch (error) {
+        // The disk write was already verified; do not misreport it as failed.
+        console.warn('🦥 STLO', '[STLO] Native editor reload failed:', worldName, error);
+        toastr.warning(translate('Lorebook saved, but the editor could not reload. Reopen the lorebook before editing.'), slothToastTitle());
+        return false;
+    }
+}
+
 async function setLorebookSettings(worldName, settings) {
     return withSlothLorebookWriteLane(worldName, async () => {
         let optimistic;
@@ -1990,6 +2007,9 @@ async function setLorebookSettings(worldName, settings) {
             if (!worldInfoCache.has(worldName) || equalBookSetting(worldInfoCache.get(worldName), optimistic)) {
                 worldInfoCache.set(worldName, persisted);
             }
+            // Rebind only the selected native editor. A normal refresh would
+            // keep its old closure and a later native write could undo STLO.
+            await rebindSavedWorldEditor(worldName, persisted);
             return true;
         } catch (error) {
             if (optimistic && worldInfoCache.has(worldName) && equalBookSetting(worldInfoCache.get(worldName), optimistic)) {
