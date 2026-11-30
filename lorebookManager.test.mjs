@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { withSlothLorebookWriteLane } from './slothWriteLane.js';
+import { selectedNativeWorld, rebindNativeWorldAfterWrite } from './native-editor-sync.js';
 
 const source = readFileSync(new URL('./index.js', import.meta.url), 'utf8');
 function extract(start, end) {
@@ -13,17 +14,21 @@ function extract(start, end) {
 
 const helpers = extract('function equalBookSetting(', '/**\n * Get the currently active/selected lorebook name');
 const patchHelper = extract('function changedBookFields(', 'function summarizeBook(');
-function harness({ failWrite = false, failVerify = false } = {}) {
+function harness({ failWrite = false, failVerify = false, selected = '0' } = {}) {
     const original = {
         entries: { 0: { uid: 0, content: 'Unchanged original lore.' } },
         stlo: { priority: 3, budget: 1200, jevExclude: true, characterOverrides: { A: { priority: 4, orderAdjustment: 13, budget: 100 } } },
     };
     const disk = new Map([['Book', structuredClone(original)]]);
     const cache = new Map([['Book', structuredClone(original)]]);
-    const writes = [], reads = [];
+    const writes = [], reads = [], rebinds = [];
+    let nativeEditor = structuredClone(original);
     const state = { scanWorldSettings: new Map([['Book', {}]]), scanBudgetWorlds: new Set(['Book']), scanHasExplicitBudgets: true };
     const vm = {
-        withSlothLorebookWriteLane, structuredClone,
+        withSlothLorebookWriteLane, structuredClone, selectedNativeWorld, rebindNativeWorldAfterWrite,
+        document: { getElementById: () => ({value:selected}) },
+        showWorldEditor: async name => { rebinds.push(name); nativeEditor = structuredClone(cache.get(name)); },
+        toastr: { warning() {} }, translate: x=>x, slothToastTitle: ()=> 'STLO',
         EXTENSION_NAME: 'stlo', EXTENSION_STATE: state, world_names: ['Book'], worldInfoCache: cache,
         loadWorldInfo: async name => structuredClone(cache.get(name) ?? disk.get(name)),
         saveWorldInfo: async (name, data, immediately) => {
@@ -39,10 +44,10 @@ function harness({ failWrite = false, failVerify = false } = {}) {
             reads.push(name);
             return { ok: (!failVerify || reads.length === 1) && disk.has(name), json: async () => structuredClone(disk.get(name)) };
         },
-        console: { error() {} },
+        console: { error() {}, warn() {} },
     };
     const api = runInNewContext(helpers + patchHelper + '\n({equalBookSetting, changedBookFields, setLorebookSettings})', vm);
-    return { ...api, disk, cache, original, writes, reads, state };
+    return { ...api, disk, cache, original, writes, reads, state, rebinds, nativeEdit: async () => { nativeEditor.entries[0].content='native after STLO'; disk.set('Book',structuredClone(nativeEditor)); } };
 }
 
 test('manager diffs nested data by value and leaves unchanged settings untouched', () => {
@@ -61,6 +66,10 @@ test('verified native save patches only changed STLO values, preserves lore and 
     assert.deepEqual(h.disk.get('Book').stlo, { ...h.original.stlo, budget: 6000 });
     assert.deepEqual(h.writes, ['Book']);
     assert.deepEqual(h.reads, ['Book', 'Book']);
+    assert.deepEqual(h.rebinds,['Book']);
+    await h.nativeEdit();
+    assert.equal(h.disk.get('Book').entries[0].content,'native after STLO');
+    assert.equal(h.disk.get('Book').stlo.budget,6000,'subsequent native edit preserves verified STLO budget');
     assert.equal(h.state.scanWorldSettings.size, 0);
     assert.equal(h.state.scanHasExplicitBudgets, false);
 });
@@ -115,4 +124,21 @@ test('pending native edits are rejected without erasing the cache or writing', a
     assert.deepEqual(h.writes, []);
     assert.equal(h.cache.get('Book').entries[0].content, 'unsaved native edit');
     assert.deepEqual(h.disk.get('Book'), h.original);
+});
+
+
+test('unselected lorebook saves without reopening the editor or changing selection', async () => {
+    const h=harness({selected:''});
+    assert.equal(await h.setLorebookSettings('Book',{budget:2222}),true);
+    assert.deepEqual(h.rebinds,[]);
+    assert.equal(h.disk.get('Book').stlo.budget,2222);
+});
+test('selected-native helper refuses a newer cache and never loads placeholder book zero',async()=>{
+    const cache=new Map([['Book',{entries:{1:{content:'newer'}}}]]);
+    const persisted={entries:{1:{content:'saved'}}};
+    assert.equal(selectedNativeWorld({getElementById:()=>({value:''})},['Book']),null);
+    let calls=0;
+    await assert.rejects(rebindNativeWorldAfterWrite('Book',persisted,{cache,selectedBook:()=> 'Book',showEditor:async()=>calls++,equal:(a,b)=>JSON.stringify(a)===JSON.stringify(b)}),/changed while saving/);
+    assert.equal(calls,0);
+    assert.equal(cache.get('Book').entries[1].content,'newer');
 });
