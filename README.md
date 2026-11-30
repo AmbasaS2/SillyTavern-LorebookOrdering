@@ -12,7 +12,7 @@ This fork is based on [ST Lorebook Ordering by aikohanasaki](https://github.com/
 
 ## 📥 Install Lorebook Ordering
 
-**Current version: 2.2.4-ambasa.14**
+**Current version: 2.2.4-ambasa.14** — UI localization improvements. [Version history](CHANGELOG.md).
 
 SillyTavern Extensions → Install extension → paste the URL below → install and reload
 
@@ -36,6 +36,8 @@ The bilingual illustrations below are based on the UI, with example data. Your t
 - 📊 Anyone who wants to see how much budget each book uses and which lore entries activate
 
 ## ⚡ Quick start
+
+**Compatibility:** Jev and per-lorebook budget trimming require SillyTavern's `WORLDINFO_SCAN_DONE` event. SillyTavern 1.19.1 was used for the joint runtime checks described below. On older hosts without this event, per-book trimming and Jev are unavailable; native activation and budgeting remain in control. No special “evenly” insertion strategy is required.
 
 **Just using budget management?**  
 Extensions menu to the left of the input box → Lorebook Budget Management → Add lorebook → Set priority and budget → Save → RP!
@@ -456,12 +458,14 @@ Lorebook Ordering decides which lore to inject and how much; Lorebook Manager re
 
 **Four-extension workflow**
 
+Memory Books creates memories → Lorebook Manager lets you read and edit them → Lorebook Ordering selects and budgets lore for the current generation → WorldInfo Info shows the available evidence of actual injection. These are complementary roles, not mandatory sequential actions or installation requirements.
+
 All integrations are **optional**. Lorebook Ordering also works on its own!
 
 <details>
 <summary>📌 Compatibility, storage and technical reference</summary>
 
-**Tested together (2026-11-30):** SillyTavern 1.19.1 / Chromium (desktop and 390px mobile width), STLO 2.2.4-ambasa.13, WorldInfo Info 1.7.1-ambasa.22, Lorebook Manager 1.4.85-ambasa.103. [Joint stability evidence and limits](https://github.com/AmbasaS2/lore-manager/blob/main/docs/sloth-suite-stability-20261130.md). The STLO and Manager checkpoint version commits follow the verified runtime fixes. The tests use deterministic provider/vector fixtures, not live services; real-device Safari/Termux and cross-device atomic writes are not certified.
+**Tested together (2026-11-30):** SillyTavern 1.19.1 / Chromium (desktop and 390px mobile width), STLO 2.2.4-ambasa.13, WorldInfo Info 1.7.1-ambasa.22, Lorebook Manager 1.4.85-ambasa.103. [Joint stability evidence and limits](https://github.com/AmbasaS2/lore-manager/blob/main/docs/sloth-suite-stability-20261130.md). The STLO and Manager checkpoint version commits follow the verified runtime fixes. The tests use deterministic provider/vector fixtures, not live services; real-device Safari/Termux and cross-device atomic writes are not certified. The subsequent STLO .14 localization update was checked using static and isolated JavaScript tests; it was not part of that joint runtime test ([PR #15](https://github.com/AmbasaS2/SillyTavern-LorebookOrdering/pull/15)).
 
 - Jev and per-lorebook trimming require `WORLDINFO_SCAN_DONE`. The fork does not perform final-prompt substring trimming as a fallback on older SillyTavern versions. On older hosts, no unsafe pre-scan budget fallback is used; native activation and budgeting remain in control.
 - STLO 2.x no longer requires the older “evenly” insertion strategy check; the inherited older README and guides may describe earlier behavior. This fork does not enforce that check.
@@ -472,7 +476,7 @@ All integrations are **optional**. Lorebook Ordering also works on its own!
 - Jev is opt-in and does not create or save memories. Recent dialogue, eligible background and candidate text are sent to NanoGPT; subscription usage and provider limits still apply ([NanoGPT support](https://nano-gpt.com/support)).
 - Request planning uses 56K estimated tokens per batch and 28K per shared context + question. The provider may reject an oversized request; ordinary errors need user-approved retry.
 - Additional technical references: [adaptive coverage](docs/jev-adaptive-coverage.md), [partial injection](docs/jev-partial-injection.md), [measurement contract](docs/memory-metrics-contract-v1.md), [original guides](guides/).
-- [Compare the original and documented fork code](https://github.com/AmbasaS2/SillyTavern-LorebookOrdering/compare/c593986c315c60292f8f4b888d1fdda65517ba6c...3ca62a5f98168cad03a6080104cb9f3a45345958).
+- [Historical comparison: upstream and fork snapshot](https://github.com/AmbasaS2/SillyTavern-LorebookOrdering/compare/c593986c315c60292f8f4b888d1fdda65517ba6c...3ca62a5f98168cad03a6080104cb9f3a45345958).
 
 </details>
 
@@ -492,7 +496,7 @@ All integrations are **optional**. Lorebook Ordering also works on its own!
 
 ## 📥 로어북 예산 관리기 설치하기
 
-**현재 버전: 2.2.4-ambasa.14**
+**현재 버전: 2.2.4-ambasa.14** — UI 다국어 표시 개선. [변경 이력](CHANGELOG.md).
 
 실리태번 확장 → 확장 설치 → 아래 주소 입력 → 설치 후 새로고침
 
@@ -516,6 +520,8 @@ https://github.com/AmbasaS2/SillyTavern-LorebookOrdering
 - 📊 어느 책이 예산을 얼마나 쓰고, 어떤 로어가 발동했는지 확인하고 싶은 사람
 
 ## ⚡ 간단 사용 설명
+
+**호환성:** Jev와 로어북별 예산 트리밍에는 실리태번의 `WORLDINFO_SCAN_DONE` 이벤트가 필요합니다. 아래 통합 실행 검증에는 실리태번 1.19.1을 사용했습니다. 이 이벤트가 없는 구버전에서는 개별 책의 예산 트리밍과 Jev를 사용할 수 없으며, 기존 실리태번의 발동 및 예산 처리가 유지됩니다. '균등 정렬' 삽입 전략을 따로 설정할 필요는 없습니다.
 
 **예산 관리만 사용한다면?**  
 입력창 왼쪽 확장 메뉴 → 로어북 예산 관리 → 로어북 추가 → 우선순위 및 예산 설정 → 저장 → 롤플!
@@ -921,7 +927,7 @@ Jev가 발췌를 판단하기 위해 추가 정보를 읽어야 하고, 결과�
 로어 인사이트에서는 로어북별 토큰과 확인된 제외 이유도 볼 수 있습니다.
 
 **로어북 예산 관리기와 어떤 호환?**  
-게으름뱅이 인포인포에서는 예산 관리기의 Jev가 고른 항목 중 실제 주입이 확인된 로어를 🔮로 표시합니다.  
+게으름뱅이 월드인포인포에서는 예산 관리기의 Jev가 고른 항목 중 실제 주입이 확인된 로어를 🔮로 표시합니다.  
 로어 인사이트에 선택 점수, 후보 경로, 예산 통과를 보여 주고, 동일한 개별 토큰 계측과 실제 주입 근거를 STLO 보고서에도 전달합니다.
 
 #### [로어북 매니저: 게으름뱅이 / Lorebook Manager (Sloth)](https://github.com/AmbasaS2/lore-manager)
@@ -934,6 +940,8 @@ Jev가 발췌를 판단하기 위해 추가 정보를 읽어야 하고, 결과�
 
 **실리태번 로어북 4종 연동**
 
+메모리북이 기억을 저장 → 로어북 매니저로 읽고 수정 → 로어북 예산 관리기가 이번 생성에 사용할 로어를 선별하고 예산을 적용 → 월드인포인포로 실제 주입 여부를 확인할 수 있는 근거를 살펴봅니다. 각 확장의 역할을 나타낸 것이며, 반드시 이 순서대로 조작하거나 모두 설치해야 하는 것은 아닙니다.
+
 다만 모든 연동은 **선택 사항**이며, 로어북 예산 관리기는 단독으로도 사용할 수 있습니다!
 
 ---
@@ -941,7 +949,7 @@ Jev가 발췌를 판단하기 위해 추가 정보를 읽어야 하고, 결과�
 <details>
 <summary>📌 호환성, 저장 및 기술 참고</summary>
 
-**함께 검증한 버전 (2026-11-30):** 실리태번 1.19.1 / Chromium (PC 및 모바일 폭 390px), STLO 2.2.4-ambasa.13, 월드인포인포 1.7.1-ambasa.22, 로어북 매니저 1.4.85-ambasa.103. [통합 안정성 검증과 한계](https://github.com/AmbasaS2/lore-manager/blob/main/docs/sloth-suite-stability-20261130.md)를 참고하세요. STLO와 매니저의 버전 표기 갱신은 검증한 기능 수정 이후에 이루어졌습니다. 모의 AI 및 벡터 응답으로 검증했으며 실제 Safari/Termux, 기기 간 동시 저장은 보장하지 않습니다.
+**함께 검증한 버전 (2026-11-30):** 실리태번 1.19.1 / Chromium (PC 및 모바일 폭 390px), STLO 2.2.4-ambasa.13, 월드인포인포 1.7.1-ambasa.22, 로어북 매니저 1.4.85-ambasa.103. [통합 안정성 검증과 한계](https://github.com/AmbasaS2/lore-manager/blob/main/docs/sloth-suite-stability-20261130.md)를 참고하세요. STLO와 매니저의 버전 표기 갱신은 검증한 기능 수정 이후에 이루어졌습니다. 모의 AI 및 벡터 응답으로 검증했으며 실제 Safari/Termux, 기기 간 동시 저장은 보장하지 않습니다. 이후 STLO .14의 다국어 표시 수정은 정적 검사 및 격리된 JavaScript 테스트로 검증했으며, 위 통합 실행 검증에 포함된 것은 아닙니다([PR #15](https://github.com/AmbasaS2/SillyTavern-LorebookOrdering/pull/15)).
 
 
 - Jev와 로어북별 예산 트리밍에는 `WORLDINFO_SCAN_DONE`이 필요합니다. 해당 이벤트가 없는 버전에서는 최종 프롬프트 문자열 제거를 대체 수단으로 사용하지 않습니다. 이벤트가 없는 구버전에는 안전하지 않은 사전 스캔 대체 제한을 적용하지 않고 기존 실리태번 동작을 유지합니다.
@@ -953,7 +961,7 @@ Jev가 발췌를 판단하기 위해 추가 정보를 읽어야 하고, 결과�
 - Jev는 선택 기능이며 기억을 새로 만들거나 저장하지 않습니다. 최근 대화, 적격 배경 및 후보 원문은 나노GPT에 전달되며, 구독 사용량과 공급자 한도가 적용됩니다. [나노GPT 지원 안내](https://nano-gpt.com/support)
 - 요청 계획은 묶음당 56K, 공통 맥락 + 질문 하나당 28K 추정 토큰을 사용합니다. 실제 공급자 한도를 초과할 수 있으며 일반 오류의 재시도에는 사용자 선택이 필요합니다.
 - 더 자세한 기술 기록: [자동 전환](docs/jev-adaptive-coverage.md), [부분 주입](docs/jev-partial-injection.md), [계측 규칙](docs/memory-metrics-contract-v1.md), [원작 가이드](guides/)
-- [원본과 포크 코드 비교](https://github.com/AmbasaS2/SillyTavern-LorebookOrdering/compare/c593986c315c60292f8f4b888d1fdda65517ba6c...3ca62a5f98168cad03a6080104cb9f3a45345958)
+- [원본과 포크의 과거 코드 비교](https://github.com/AmbasaS2/SillyTavern-LorebookOrdering/compare/c593986c315c60292f8f4b888d1fdda65517ba6c...3ca62a5f98168cad03a6080104cb9f3a45345958)
 
 </details>
 
@@ -963,7 +971,8 @@ Jev가 발췌를 판단하기 위해 추가 정보를 읽어야 하고, 결과�
 
 - **Original ST Lorebook Ordering:** [aikohanasaki](https://github.com/aikohanasaki/SillyTavern-LorebookOrdering)
 - **SillyTavern-MemoryBooks:** [STMB](https://github.com/aikohanasaki/SillyTavern-MemoryBooks) and the original [STMB + STLO guides](guides/).
-- **Original documentation:** [upstream README](https://github.com/aikohanasaki/SillyTavern-LorebookOrdering), [translated readmes](readmes/), [guides](guides/), [original changelog](CHANGELOG.md). These document the upstream extension and may not reflect this fork's new controls.
+- **Original documentation:** [upstream README](https://github.com/aikohanasaki/SillyTavern-LorebookOrdering), [translated readmes](readmes/), [guides](guides/). These document the upstream extension and may not reflect this fork's new controls.
+- **Version history:** [Changelog](CHANGELOG.md) (fork and upstream changes).
 - **Fork modifications and documentation:** AmbasaS2.
 - **Decision model:** [TypeSafe Jev 1.14 via NanoGPT](https://nano-gpt.com/models/decisions/typesafe/jev-1.14).
 - **License:** [GNU Affero General Public License v3.0](LICENSE). Original author attribution, license, and upstream history are retained.
