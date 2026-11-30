@@ -2,6 +2,11 @@
 
 **← [Back to README](README.md)**
 
+## 2.2.4-ambasa.13 — Verified native editor synchronization (2026-11-30)
+- Distinguish the verified settings-save/native-editor rebind fix merged in #14 from the earlier .12 build. No additional recall or budget logic, storage schema, styling, monitoring, or provider calls are introduced by this version-only commit.
+- Verified ST 1.19.1 with all three Sloth extensions: native edit retains the STLO budget, per-member group overrides, alternate chats, Jev failure/stop recovery and swipes, and native vector recall with Jev disabled. Six offline host scenarios passed without uncaught browser errors; [joint CI evidence](https://github.com/AmbasaS2/lore-manager/actions/runs/46349695591), [95 standalone tests](https://github.com/AmbasaS2/SillyTavern-LorebookOrdering/actions/runs/46346475398). Provider quality, real device Safari/Termux, and cross-device atomic writes are not certified.
+- Rollback of this metadata change: 441c2c0. Rollback of the native editor rebind itself: 8a9c197 (code only; retain user lorebooks and settings).
+
 ## 2.2.4-ambasa.12 — Clearer Jev UI wording (2026-11-29)
 - Clarify assessment, Jev selection, budget admission, actual activation and confirmed RP injection; separate injection budget usage from AI assessment usage.
 - Improve Korean and English labels/help, including the distinction between reading and injection budgets; preserve translation keys and placeholders. Refresh matching README illustrations.
