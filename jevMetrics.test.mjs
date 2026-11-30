@@ -39,7 +39,7 @@ test('ledger coalesces identical pending measurements and distinguishes exact te
 test('book budgets use only already-known counts, distinguish no cap and unknown; selected trim is not other loss',()=>{
     const a={world:'A',uid:1,content:'a'},b={world:'A',uid:2,content:'b'},c={world:'A',uid:3,content:'c',ignoreBudget:true};
     const d={world:'B',uid:1,content:'d'},key=e=>JSON.stringify([e.world,e.uid]);
-    const rows=summarizeBookBudgets([a,b,c,d],new Map([['A',20],['B',10],['Empty',7],['Default',0]]),e=>e===a?5:e===b?null:e===c?11:3,key,e=>!!e.ignoreBudget,new Set([key(a),key(b)]),new Set(['A']));
+    const rows=summarizeBookBudgets([a,b,c,d],new Map([['A',20],['B',10],['Empty',7],['Default',null]]),e=>e===a?5:e===b?null:e===c?11:3,key,e=>!!e.ignoreBudget,new Set([key(a),key(b)]),new Set(['A']));
     const A=rows.find(x=>x.world==='A');
     assert.equal(A.budgetUsedKnown,5);assert.equal(A.budgetUnknown,1);assert.equal(A.ignored,1);assert.equal(A.remaining,null);
     assert.equal(A.jevUsedKnown,16);assert.equal(A.recalledBudgetUnknown,1);

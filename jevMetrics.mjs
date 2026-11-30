@@ -95,7 +95,7 @@ export function summarizeBookBudgets(entries, limits, knownCount, keyOf, origina
     const rowFor=world=>{
         if(!books.has(world)){
             const configured=limits.get(world);
-            books.set(world,{world,cap:validCount(configured)&&configured>0?configured:null,
+            books.set(world,{world,cap:validCount(configured)?configured:null,
                 capKnown:limits.has(world),activated:0,budgetUsedKnown:0,budgetUnknown:0,ignored:0,
                 recalled:0,recalledBudgetKnown:0,recalledBudgetUnknown:0,jevUsedKnown:0,jevUnknown:0});
         }
