@@ -2,6 +2,11 @@
 
 **← [Back to README](README.md)**
 
+## 2.2.4-ambasa.14 — UI localization and toast language (2026-11-30)
+- Use the current SillyTavern UI locale for toast labels, report modes, HTTP error messages and number/date formatting. Localize remaining UI and accessibility strings, including detached controls, and normalize locale aliases with an English fallback.
+- Complete all 11 locale dictionaries. The update changes presentation and version metadata, not recall, budget logic, saved settings or prompt behavior.
+- Verification from [PR #15](https://github.com/AmbasaS2/SillyTavern-LorebookOrdering/pull/15): 343 matching keys per locale, matching placeholders, syntax checks, and isolated JavaScript checks for locale resolution, detached-element translation, error interpolation and report formatting. Actual desktop/mobile SillyTavern runtime was not tested for this update. Rollback: revert PR #15 if a runtime regression is observed.
+
 ## 2.2.4-ambasa.13 — Verified native editor synchronization (2026-11-30)
 - Distinguish the verified settings-save/native-editor rebind fix merged in #14 from the earlier .12 build. No additional recall or budget logic, storage schema, styling, monitoring, or provider calls are introduced by this version-only commit.
 - Verified ST 1.19.1 with all three Sloth extensions: native edit retains the STLO budget, per-member group overrides, alternate chats, Jev failure/stop recovery and swipes, and native vector recall with Jev disabled. Six offline host scenarios passed without uncaught browser errors; [joint CI evidence](https://github.com/AmbasaS2/lore-manager/actions/runs/46349695591), [95 standalone tests](https://github.com/AmbasaS2/SillyTavern-LorebookOrdering/actions/runs/46346475398). Provider quality, real device Safari/Termux, and cross-device atomic writes are not certified.
