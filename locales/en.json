@@ -333,5 +333,13 @@
   "stlo.report.historyDetails": "Run details",
   "stlo.report.diagnostics": "Technical diagnostics",
   "stlo.report.seconds": "s",
-  "stlo.report.reportedRequests": "Reported requests"
+  "stlo.report.reportedRequests": "Reported requests",
+  "stlo.manager.editorReloadFailed": "Lorebook saved, but the editor could not reload. Reopen the lorebook before editing.",
+  "stlo.jev.unavailableHttp": "Jev is unavailable (${0}).",
+  "stlo.budget.randomTrim": "Random trim (drop random entries when over budget)",
+  "stlo.metrics.modeAll": "All entries",
+  "stlo.metrics.modeFiltered": "Search candidates",
+  "stlo.metrics.modeAdaptive": "Adaptive",
+  "stlo.metrics.modeBudgetOnly": "Budget only",
+  "stlo.jev.recall": "Jev"
 }

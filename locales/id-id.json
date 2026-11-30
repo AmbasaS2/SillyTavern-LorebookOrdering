@@ -40,7 +40,7 @@
   "stlo.budget.hint.percentBudget": "% dari anggaran Info Dunia (1–100)",
   "stlo.budget.hint.percentContext": "% dari Konteks Maks (1–100)",
   "stlo.budget.hint.fixed": "token (>= 1)",
-  "stlo.modal.title": "📚 Lorebook Ordering for Sloths",
+  "stlo.modal.title": "📚 Pengurutan lorebook untuk si pemalas",
   "stlo.modal.priority.title": "Prioritas Lorebook",
   "stlo.modal.priority.help": "Angka yang lebih tinggi (4-5) diproses terlebih dahulu. Angka yang lebih rendah (1-2) diproses terakhir.",
   "stlo.modal.priority.option.5": "5 - Prioritas Tertinggi (Diproses Pertama)",
@@ -91,7 +91,7 @@
   "stlo.vector.threshold.help": "Masukkan nilai 0–1. Kosongkan untuk memakai pengaturan global. Ambang berbeda dapat menambah permintaan, waktu, dan biaya.",
   "stlo.vector.threshold.placeholder": "Kosong: gunakan pengaturan global",
   "stlo.budget.recursionHelp": "Dalam pemindaian rekursif, entri yang tidak disuntikkan pada akhirnya masih dapat mengaktifkan entri lain.",
-  "stlo.manager.title": "Lorebook Ordering for Sloths",
+  "stlo.manager.title": "Pengurutan lorebook untuk si pemalas",
   "stlo.manager.latestCalculation": "Lihat perhitungan penyisipan terbaru",
   "stlo.jev.modeAdaptive": "Beralih menurut ukuran masukan (eksperimental)",
   "stlo.jev.adaptiveThreshold": "Ambang peralihan (perkiraan token masukan)",
@@ -333,5 +333,13 @@
   "stlo.report.historyDetails": "Detail proses",
   "stlo.report.diagnostics": "Diagnostik teknis",
   "stlo.report.seconds": "d",
-  "stlo.report.reportedRequests": "Permintaan yang dilaporkan"
+  "stlo.report.reportedRequests": "Permintaan yang dilaporkan",
+  "stlo.manager.editorReloadFailed": "Lorebook telah disimpan, tetapi editor tidak dapat dimuat ulang. Buka kembali lorebook sebelum mengedit.",
+  "stlo.jev.unavailableHttp": "Jev tidak tersedia (${0}).",
+  "stlo.budget.randomTrim": "Pemangkasan acak (hapus entri secara acak saat anggaran terlampaui)",
+  "stlo.metrics.modeAll": "Semua entri",
+  "stlo.metrics.modeFiltered": "Kandidat pencarian",
+  "stlo.metrics.modeAdaptive": "Adaptif",
+  "stlo.metrics.modeBudgetOnly": "Anggaran saja",
+  "stlo.jev.recall": "Jev"
 }

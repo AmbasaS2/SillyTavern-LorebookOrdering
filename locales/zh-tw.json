@@ -40,7 +40,7 @@
   "stlo.budget.hint.percentBudget": "世界資訊預算的百分比（1–100）",
   "stlo.budget.hint.percentContext": "最大上下文的百分比（1–100）",
   "stlo.budget.hint.fixed": "權杖 (>= 1)",
-  "stlo.modal.title": "📚 Lorebook Ordering for Sloths",
+  "stlo.modal.title": "📚 樹懶的世界書排序管理",
   "stlo.modal.priority.title": "知識庫優先權",
   "stlo.modal.priority.help": "較高的數字 (4-5) 會優先處理。較低的數字 (1-2) 會最後處理。",
   "stlo.modal.priority.option.5": "5 - 最高優先權 (最先處理)",
@@ -91,7 +91,7 @@
   "stlo.vector.threshold.help": "輸入0到1之間的值。留空使用全域設定。不同閾值可能增加請求次數、耗時與費用。",
   "stlo.vector.threshold.placeholder": "留空使用全域設定",
   "stlo.budget.recursionHelp": "使用遞迴掃描時，最終未注入的條目也可能已觸發其他條目。",
-  "stlo.manager.title": "Lorebook Ordering for Sloths",
+  "stlo.manager.title": "樹懶的世界書排序管理",
   "stlo.manager.latestCalculation": "查看最近注入計算",
   "stlo.jev.modeAdaptive": "依輸入量自動切換（實驗）",
   "stlo.jev.adaptiveThreshold": "切換門檻（預估輸入權杖數）",
@@ -333,5 +333,13 @@
   "stlo.report.historyDetails": "執行詳情",
   "stlo.report.diagnostics": "技術診斷",
   "stlo.report.seconds": "秒",
-  "stlo.report.reportedRequests": "已回報請求"
+  "stlo.report.reportedRequests": "已回報請求",
+  "stlo.manager.editorReloadFailed": "世界書已儲存，但編輯器無法重新載入。編輯前請重新開啟世界書。",
+  "stlo.jev.unavailableHttp": "Jev 無法使用（${0}）。",
+  "stlo.budget.randomTrim": "隨機裁剪（超出預算時隨機移除項目）",
+  "stlo.metrics.modeAll": "全部項目",
+  "stlo.metrics.modeFiltered": "搜尋候選",
+  "stlo.metrics.modeAdaptive": "自適應",
+  "stlo.metrics.modeBudgetOnly": "僅預算管理",
+  "stlo.jev.recall": "Jev"
 }

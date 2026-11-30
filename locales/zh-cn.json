@@ -40,7 +40,7 @@
   "stlo.budget.hint.percentBudget": "世界信息预算的百分比（1–100）",
   "stlo.budget.hint.percentContext": "最大上下文的百分比（1–100）",
   "stlo.budget.hint.fixed": "令牌 (>= 1)",
-  "stlo.modal.title": "📚 Lorebook Ordering for Sloths",
+  "stlo.modal.title": "📚 树懒的世界书排序管理",
   "stlo.modal.priority.title": "知识库优先级",
   "stlo.modal.priority.help": "较高的数字 (4-5) 会优先处理。较低的数字 (1-2) 会最后处理。",
   "stlo.modal.priority.option.5": "5 - 最高优先级 (最先处理)",
@@ -91,7 +91,7 @@
   "stlo.vector.threshold.help": "输入0到1之间的值。留空使用全局设置。不同阈值可能增加请求次数、耗时和费用。",
   "stlo.vector.threshold.placeholder": "留空使用全局设置",
   "stlo.budget.recursionHelp": "使用递归扫描时，最终未注入的条目也可能已触发其他条目。",
-  "stlo.manager.title": "Lorebook Ordering for Sloths",
+  "stlo.manager.title": "树懒的世界书排序管理",
   "stlo.manager.latestCalculation": "查看最近注入计算",
   "stlo.jev.modeAdaptive": "按输入量自动切换（实验）",
   "stlo.jev.adaptiveThreshold": "切换阈值（预计输入词元数）",
@@ -333,5 +333,13 @@
   "stlo.report.historyDetails": "运行详情",
   "stlo.report.diagnostics": "技术诊断",
   "stlo.report.seconds": "秒",
-  "stlo.report.reportedRequests": "已报告请求"
+  "stlo.report.reportedRequests": "已报告请求",
+  "stlo.manager.editorReloadFailed": "世界书已保存，但编辑器无法重新加载。编辑前请重新打开世界书。",
+  "stlo.jev.unavailableHttp": "Jev 不可用（${0}）。",
+  "stlo.budget.randomTrim": "随机裁剪（超出预算时随机移除条目）",
+  "stlo.metrics.modeAll": "全部条目",
+  "stlo.metrics.modeFiltered": "搜索候选",
+  "stlo.metrics.modeAdaptive": "自适应",
+  "stlo.metrics.modeBudgetOnly": "仅预算管理",
+  "stlo.jev.recall": "Jev"
 }

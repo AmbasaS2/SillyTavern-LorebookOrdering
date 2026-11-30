@@ -334,5 +334,12 @@
   "stlo.report.historyDetails": "실행 상세",
   "stlo.report.diagnostics": "기술 진단 정보",
   "stlo.report.seconds": "초",
-  "stlo.report.reportedRequests": "보고된 요청"
+  "stlo.report.reportedRequests": "보고된 요청",
+  "stlo.manager.editorReloadFailed": "로어북은 저장했지만 편집기를 다시 불러오지 못했습니다. 편집하기 전에 로어북을 다시 열어 주세요.",
+  "stlo.jev.unavailableHttp": "Jev를 사용할 수 없습니다 (${0}).",
+  "stlo.metrics.modeAll": "전체 항목",
+  "stlo.metrics.modeFiltered": "검색 후보",
+  "stlo.metrics.modeAdaptive": "자동 전환",
+  "stlo.metrics.modeBudgetOnly": "예산 관리만",
+  "stlo.jev.recall": "Jev"
 }
