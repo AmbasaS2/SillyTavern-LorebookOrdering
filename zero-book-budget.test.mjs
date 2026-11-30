@@ -60,3 +60,39 @@ function registerTests(test, assert, source, fitJevRecall, jevEntryKey, summariz
 }
 
 registerTests(test,assert,readFileSync(new URL('./index.js',import.meta.url),'utf8'),fitJevRecall,jevEntryKey,summarizeBookBudgets);
+
+test('an empty scan cannot report zero activations to a newer generation after its budget await',async()=>{
+    const source=readFileSync(new URL('./index.js',import.meta.url),'utf8');
+    const body=source.match(/^function registerPerLoopBudgetTrimmer\(\) \{[^]*?^}/m)?.[0];
+    assert.ok(body);
+    async function exercise(switchGeneration){
+        const old={selection:{contextSize:100},enabled:true,metrics:{limits:new Map()}};
+        const next={selection:{},enabled:true,metrics:{limits:new Map()}};
+        const reports=[],errors=[],staged=[];
+        let callback,releaseBudget,started;
+        const entered=new Promise(resolve=>{started=resolve;});
+        const budget=new Promise(resolve=>{releaseBudget=resolve;});
+        const context={
+            old, EXTENSION_STATE:{scanWorldSettings:new Map([['A',{}],['B',{}]]),scanHasExplicitBudgets:true},
+            eventSource:{on(_event,fn){callback=fn;}},event_types:{WORLDINFO_SCAN_DONE:'scan'},eventListeners:[],
+            calculateLorebookBudget:async()=>{started();return budget;},calculateTotalWIBudget:()=>100,
+            stageScanMetrics:run=>staged.push(run),console:{warn(...args){errors.push(args);}},reports,
+        };
+        const setRun=new Function(...Object.keys(context),
+            'let jevGeneration=old; const isCurrentJev=run=>run===jevGeneration; '
+            +'const recordJevActivated=()=>reports.push(jevGeneration); '
+            +body+';registerPerLoopBudgetTrimmer();return run=>{jevGeneration=run;};')(...Object.values(context));
+        const pending=callback({activated:{entries:new Map()},state:{next:0},budget:{current:100}});
+        await entered;
+        if(switchGeneration)setRun(next);
+        releaseBudget(5);
+        await pending;
+        assert.equal(errors.length,0);
+        assert.deepEqual(reports,switchGeneration?[]:[old]);
+        assert.deepEqual(staged,switchGeneration?[]:[old]);
+        assert.equal(old.metrics.limits.size,switchGeneration?0:2);
+        assert.equal(next.metrics.limits.size,0);
+    }
+    await exercise(true);
+    await exercise(false);
+});
