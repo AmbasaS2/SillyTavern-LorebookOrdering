@@ -12,6 +12,10 @@
 - Reconcile structurally identified discarded recursive text in the public scan budget and stop a plain recursion pass when every source was removed. ST 1.19.1 populates a private recursive buffer before its public scan event: mixed retained/discarded sources can still trigger later matches. No core patch, extra scan, polling or provider request is introduced. The existing UI warning remains accurate.
 - Preserve the empty-scan generation ownership fix in PR #18. Same-page write lanes do not lock other browser/device writes. Rollback: revert this review-fix commit.
 
+## 2.2.4-ambasa.15 — English locale startup (2026-11-30)
+
+- Load the shipped English catalog directly for English regional locales. Existing language mappings and fallback behavior for other locales are preserved.
+
 ## 2.2.4-ambasa.14 — UI localization and toast language (2026-11-30)
 - Use the current SillyTavern UI locale for toast labels, report modes, HTTP error messages and number/date formatting. Localize remaining UI and accessibility strings, including detached controls, and normalize locale aliases with an English fallback.
 - Complete all 11 locale dictionaries. The update changes presentation and version metadata, not recall, budget logic, saved settings or prompt behavior.

@@ -12,7 +12,7 @@ This fork is based on [ST Lorebook Ordering by aikohanasaki](https://github.com/
 
 ## 📥 Install Lorebook Ordering
 
-**Current version: 2.2.4-ambasa.14** — UI localization improvements. [Version history](CHANGELOG.md).
+**Current version: 2.2.4-ambasa.15** — English locale startup. [Version history](CHANGELOG.md).
 
 SillyTavern Extensions → Install extension → paste the URL below → install and reload
 
@@ -496,7 +496,7 @@ All integrations are **optional**. Lorebook Ordering also works on its own!
 
 ## 📥 로어북 예산 관리기 설치하기
 
-**현재 버전: 2.2.4-ambasa.14** — UI 다국어 표시 개선. [변경 이력](CHANGELOG.md).
+**현재 버전: 2.2.4-ambasa.15** — 영어 로캘 초기화 개선. [변경 이력](CHANGELOG.md).
 
 실리태번 확장 → 확장 설치 → 아래 주소 입력 → 설치 후 새로고침
 
