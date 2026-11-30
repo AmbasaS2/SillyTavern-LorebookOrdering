@@ -40,7 +40,7 @@
   "stlo.budget.hint.percentBudget": "ワールド情報予算のパーセント（1–100）",
   "stlo.budget.hint.percentContext": "最大コンテキストのパーセント（1–100）",
   "stlo.budget.hint.fixed": "トークン（>= 1）",
-  "stlo.modal.title": "📚 Lorebook Ordering for Sloths",
+  "stlo.modal.title": "📚 ナマケモノのためのロアブック順序管理",
   "stlo.modal.priority.title": "ロアブックの優先度",
   "stlo.modal.priority.help": "数値が高い（4-5）ものが最初に処理されます。数値が低い（1-2）ものが最後に処理されます。",
   "stlo.modal.priority.option.5": "5 - 最高優先度（最初に処理）",
@@ -91,7 +91,7 @@
   "stlo.vector.threshold.help": "0〜1の値を入力してください。空欄なら全体設定を使います。異なるしきい値では追加リクエストが必要になり、時間や費用が増える場合があります。",
   "stlo.vector.threshold.placeholder": "空欄なら全体設定を使用",
   "stlo.budget.recursionHelp": "再帰スキャンでは、最終的に注入されなかったロアも他のロアを発動させている場合があります。",
-  "stlo.manager.title": "Lorebook Ordering for Sloths",
+  "stlo.manager.title": "ナマケモノのためのロアブック順序管理",
   "stlo.manager.latestCalculation": "最新の挿入計算を見る",
   "stlo.jev.modeAdaptive": "入力規模で自動切り替え（実験）",
   "stlo.jev.adaptiveThreshold": "切り替え基準（推定入力トークン数）",
@@ -333,5 +333,13 @@
   "stlo.report.historyDetails": "実行詳細",
   "stlo.report.diagnostics": "技術診断",
   "stlo.report.seconds": "秒",
-  "stlo.report.reportedRequests": "報告済みリクエスト"
+  "stlo.report.reportedRequests": "報告済みリクエスト",
+  "stlo.manager.editorReloadFailed": "ロアブックは保存されましたが、エディターを再読み込みできませんでした。編集前にロアブックを開き直してください。",
+  "stlo.jev.unavailableHttp": "Jev を利用できません（${0}）。",
+  "stlo.budget.randomTrim": "予算超過時に項目をランダムに除外",
+  "stlo.metrics.modeAll": "全項目",
+  "stlo.metrics.modeFiltered": "検索候補",
+  "stlo.metrics.modeAdaptive": "自動切替",
+  "stlo.metrics.modeBudgetOnly": "予算管理のみ",
+  "stlo.jev.recall": "Jev"
 }

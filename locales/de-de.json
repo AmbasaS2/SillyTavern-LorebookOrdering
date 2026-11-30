@@ -40,7 +40,7 @@
   "stlo.budget.hint.percentBudget": "% des Welteninfo-Budgets (1–100)",
   "stlo.budget.hint.percentContext": "% des maximalen Kontexts (1–100)",
   "stlo.budget.hint.fixed": "Token (>= 1)",
-  "stlo.modal.title": "📚 Lorebook Ordering for Sloths",
+  "stlo.modal.title": "📚 Lorebuch-Sortierung für Faultiere",
   "stlo.modal.priority.title": "Lorebook-Priorität",
   "stlo.modal.priority.help": "Höhere Zahlen (4-5) werden zuerst verarbeitet. Niedrigere Zahlen (1-2) werden zuletzt verarbeitet.",
   "stlo.modal.priority.option.5": "5 - Höchste Priorität (Wird zuerst verarbeitet)",
@@ -91,7 +91,7 @@
   "stlo.vector.threshold.help": "Gib einen Wert zwischen 0 und 1 ein. Leer bedeutet globale Einstellung. Unterschiedliche Schwellenwerte können zusätzliche Anfragen, Zeit und Kosten verursachen.",
   "stlo.vector.threshold.placeholder": "Leer: globale Einstellung",
   "stlo.budget.recursionHelp": "Bei rekursiver Suche können auch ausgeschlossene Einträge andere Einträge aktiviert haben.",
-  "stlo.manager.title": "Lorebook Ordering for Sloths",
+  "stlo.manager.title": "Lorebuch-Sortierung für Faultiere",
   "stlo.manager.latestCalculation": "Letzte Einfügungsberechnung anzeigen",
   "stlo.jev.modeAdaptive": "Nach Eingabeumfang umschalten (experimentell)",
   "stlo.jev.adaptiveThreshold": "Umschaltschwelle (geschätzte Eingabetokens)",
@@ -333,5 +333,13 @@
   "stlo.report.historyDetails": "Laufdetails",
   "stlo.report.diagnostics": "Technische Diagnose",
   "stlo.report.seconds": "s",
-  "stlo.report.reportedRequests": "Gemeldete Anfragen"
+  "stlo.report.reportedRequests": "Gemeldete Anfragen",
+  "stlo.manager.editorReloadFailed": "Das Lorebuch wurde gespeichert, aber der Editor konnte nicht neu geladen werden. Öffne das Lorebuch vor dem Bearbeiten erneut.",
+  "stlo.jev.unavailableHttp": "Jev ist nicht verfügbar (${0}).",
+  "stlo.budget.randomTrim": "Zufällige Kürzung (bei Budgetüberschreitung zufällig Einträge entfernen)",
+  "stlo.metrics.modeAll": "Alle Einträge",
+  "stlo.metrics.modeFiltered": "Suchkandidaten",
+  "stlo.metrics.modeAdaptive": "Adaptiv",
+  "stlo.metrics.modeBudgetOnly": "Nur Budget",
+  "stlo.jev.recall": "Jev"
 }

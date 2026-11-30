@@ -20,8 +20,7 @@ import { createJevPromptLibrary, mountJevPromptLibrary } from './jevPromptLibrar
 import { METRICS_VERSION, createUsageTracker, createTokenLedger, summarizeBookBudgets, summarizeFunnel, summarizeScanTrims, summarizeInjection, historyRow } from './jevMetrics.mjs';
 
 function slothToastTitle() {
-    const locale = String(getCurrentLocale() || '').toLowerCase();
-    return '🦥 ' + (/^ko(?:[-_]|$)/.test(locale) ? '로어북 예산 관리' : 'STLO');
+    return '🦥 ' + translate('Lorebook Budget Management', 'stlo.menu.budget');
 }
 
 const EXTENSION_NAME = 'stlo';
@@ -374,10 +373,27 @@ function jevStatusLabel(phase) {
     const pair = names[phase] ?? ['No recall report yet', 'stlo.jev.status.none'];
     return translate(...pair);
 }
+function reportModeLabel(mode) {
+    const labels = {
+        all: ['All entries', 'stlo.metrics.modeAll'],
+        filtered: ['Search candidates', 'stlo.metrics.modeFiltered'],
+        adaptive: ['Adaptive', 'stlo.metrics.modeAdaptive'],
+        'budget-only': ['Budget only', 'stlo.metrics.modeBudgetOnly'],
+    };
+    const pair = Object.hasOwn(labels, mode) ? labels[mode] : null;
+    return pair ? translate(...pair) : translate('Unmeasured', 'stlo.metrics.unmeasured');
+}
+function stloDisplayLocale() {
+    try {
+        return Intl.getCanonicalLocales(String(getCurrentLocale() || 'en').replace(/_/g, '-'))[0] || 'en';
+    } catch {
+        return 'en';
+    }
+}
 function metricUsageText(value,reported,successful){
     if(successful===undefined)return undefined;
     if(!Number.isFinite(value)||!reported)return translate('Unmeasured','stlo.metrics.unmeasured');
-    return value.toLocaleString()+' ('+reported+'/'+successful+')';
+    return value.toLocaleString(stloDisplayLocale())+' ('+reported+'/'+successful+')';
 }
 function reportNode(parent,tag,className,text){
     const node=document.createElement(tag);
@@ -398,10 +414,10 @@ function reportLine(parent,label,value){
     reportNode(row,'span','stlo-report-value',value);
 }
 function reportNum(value){
-    return Number.isFinite(value)?value.toLocaleString():translate('Unmeasured','stlo.metrics.unmeasured');
+    return Number.isFinite(value)?value.toLocaleString(stloDisplayLocale()):translate('Unmeasured','stlo.metrics.unmeasured');
 }
 function reportSeconds(ms){
-    return Number.isFinite(ms)?(ms/1000).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})+' '+reportLabel('seconds','s'):reportNum(null);
+    return Number.isFinite(ms)?(ms/1000).toLocaleString(stloDisplayLocale(),{minimumFractionDigits:2,maximumFractionDigits:2})+' '+reportLabel('seconds','s'):reportNum(null);
 }
 function reportUsage(value,reported,successful){
     return Number.isFinite(value)&&reported>0&&Number.isFinite(successful)?reportNum(value):reportNum(null);
@@ -481,7 +497,7 @@ function appendReportBudget(panel,report,budgetOnly){
         reportNode(value,'strong','',reportNum(report.sharedJevUsed));
         if(Number.isFinite(report.sharedJevBudget))reportNode(value,'span','','/ '+reportNum(report.sharedJevBudget)+' '+reportLabel('tokens','tokens'));
         if(Number.isFinite(report.sharedJevBudget)&&report.sharedJevBudget>0&&Number.isFinite(report.sharedJevUsed)&&report.sharedJevUsed>=0){
-            reportNote(value,(100*report.sharedJevUsed/report.sharedJevBudget).toLocaleString(undefined,{maximumFractionDigits:1})+'%');
+            reportNote(value,(100*report.sharedJevUsed/report.sharedJevBudget).toLocaleString(stloDisplayLocale(),{maximumFractionDigits:1})+'%');
         }
         reportBudgetBar(block,report.sharedJevBudget,report.sharedJevUsed);
         if(Number.isFinite(report.sharedJevRemaining))reportLine(block,reportLabel('remaining','Remaining budget'),reportNum(report.sharedJevRemaining));
@@ -566,7 +582,7 @@ function appendMemoryMetrics(panel,report){
     if(metricsHistory.length){
         const recent=makeReportSection(panel,tr('Recent runs (this chat, session only)','recent'));
         for(const run of metricsHistory){
-            const item=card(recent,new Date(run.time).toLocaleTimeString()+' · '+run.mode+' · '+jevStatusLabel(run.phase));
+            const item=card(recent,new Date(run.time).toLocaleTimeString(stloDisplayLocale())+' · '+reportModeLabel(run.mode)+' · '+jevStatusLabel(run.phase));
             if(run.mode==='budget-only'){
                 row(item,tr('All activated lore entries','allActivated'),num(run.totalActivated));
                 row(item,tr('All STLO scan budget exclusions','allScanExclusions'),num(run.totalScanDropped));
@@ -930,10 +946,11 @@ const EXT_BASE_URL = new URL('.', import.meta.url);
 async function loadStloLocale() {
     try {
         const current = String(getCurrentLocale() || 'en').toLowerCase();
-        const base = current.split('-')[0];
+        const normalized = current.replace(/_/g, '-');
+        const base = normalized.split('-')[0];
         const aliases = { ko: 'ko-kr', ja: 'ja-jp', zh: 'zh-cn', es: 'es-es', de: 'de-de', fr: 'fr-fr', id: 'id-id', ms: 'ms-my', ru: 'ru-ru' };
-        const variant = /^zh-(?:hant|hk|mo|tw)(?:-|$)/.test(current) ? 'zh-tw' : aliases[base];
-        const candidates = new Set([current, variant, base, 'en'].filter(Boolean));
+        const variant = /^zh-(?:hant|hk|mo|tw)(?:-|$)/.test(normalized) ? 'zh-tw' : aliases[base];
+        const candidates = new Set([normalized, variant, base, 'en'].filter(Boolean));
         const TIMEOUT_MS = 3000;
 
         // Small helper for fetch timeouts
@@ -988,6 +1005,25 @@ async function loadStloLocale() {
  * Interpolate a translation string by stable key using ${index} placeholders.
  * Example: tKey('stlo.settings.saved', 'STLO settings saved for ${0}', currentLorebook)
  */
+// SillyTavern's applyLocale accepts a Document or HTML string, not a
+// detached Element. Translate our own detached controls before mounting.
+function applyStloLocale(root) {
+    const elements = root.matches('[data-i18n]') ? [root, ...root.querySelectorAll('[data-i18n]')] : root.querySelectorAll('[data-i18n]');
+    for (const element of elements) {
+        for (const key of element.getAttribute('data-i18n').split(';')) {
+            const attribute = key.match(/^\[([^\]]+)\](.+)$/);
+            if (attribute) {
+                const fallback = element.getAttribute(attribute[1]);
+                const value = translate(fallback, attribute[2]);
+                if (value !== fallback && value != null) element.setAttribute(attribute[1], value);
+            } else {
+                const value = translate(element.textContent, key);
+                if (value !== element.textContent && value != null) element.textContent = value;
+            }
+        }
+    }
+}
+
 function tKey(key, fallback, ...values) {
     const template = translate(fallback, key);
     return template.replace(/\$\{(\d+)\}/g, (_, i) => String(values[i] ?? ''));
@@ -1620,7 +1656,8 @@ function jevFailureReason(error) {
     if (error?.name === 'JevInputLimitError') return translate('The recent dialogue, background or one lore entry is too large for Jev. Reduce the recent message count or explicitly enable a reading limit.', 'stlo.jev.inputTooLarge');
     const message = String(error?.message ?? '');
     // Only show known safe, locally constructed messages and status codes.
-    if (/^Jev is unavailable \(\d{3}\)\.$/.test(message)) return message;
+    const unavailable = message.match(/^Jev is unavailable \((\d{3})\)\.$/);
+    if (unavailable) return tKey('stlo.jev.unavailableHttp', 'Jev is unavailable (${0}).', unavailable[1]);
     if (message === 'No recent dialogue for Jev.') return translate(message, 'stlo.jev.noDialogue');
     if (message === 'Select a NanoGPT subscription connection profile.') return translate(message, 'stlo.jev.missingProfile');
     if (message === 'Jev did not return a decision for every candidate.' || message === 'NanoGPT did not return readable Jev decisions.' || message === 'NanoGPT did not complete the Jev request.') return translate('Invalid or incomplete Jev response.', 'stlo.jev.invalidResponse');
@@ -1980,7 +2017,7 @@ async function rebindSavedWorldEditor(worldName, persisted) {
     } catch (error) {
         // The disk write was already verified; do not misreport it as failed.
         console.warn('🦥 STLO', '[STLO] Native editor reload failed:', worldName, error);
-        toastr.warning(translate('Lorebook saved, but the editor could not reload. Reopen the lorebook before editing.'), slothToastTitle());
+        toastr.warning(translate('Lorebook saved, but the editor could not reload. Reopen the lorebook before editing.', 'stlo.manager.editorReloadFailed'), slothToastTitle());
         return false;
     }
 }
@@ -2120,7 +2157,7 @@ function registerStloSlashCommand() {
  * Open the lorebook settings modal
  */
 function infoHelp(key, fallback) {
-    return `<details class="stlo-info"><summary aria-label="Help">i</summary><div class="stlo-info-body"><small data-i18n="${key}">${fallback}</small></div></details>`;
+    return `<details class="stlo-info"><summary aria-label="Show help" data-i18n="[aria-label]stlo.ui.showHelp">i</summary><div class="stlo-info-body"><small data-i18n="${key}">${fallback}</small></div></details>`;
 }
 
 async function openJevSettings() {
@@ -2209,12 +2246,12 @@ async function openJevSettings() {
                         </div>
                     </header>
                     <div class="stlo-jev-prompt-selection">
-                        <select id="stlo-jev-prompt-choice" class="text_pole" aria-label="Jev prompt"></select>
+                        <select id="stlo-jev-prompt-choice" class="text_pole" aria-label="Jev prompt" data-i18n="[aria-label]stlo.jev.prompt"></select>
                         ${promptIcon('save','fa-floppy-disk','promptSave')}
                         ${promptIcon('rename','fa-pen','promptRename')}
                         ${promptIcon('copy','fa-file-circle-plus','promptSaveAs')}
                     </div>
-                    <textarea id="stlo-jev-prompt" class="text_pole" rows="5" spellcheck="false" aria-label="Jev prompt"></textarea>
+                    <textarea id="stlo-jev-prompt" class="text_pole" rows="5" spellcheck="false" aria-label="Jev prompt" data-i18n="[aria-label]stlo.jev.prompt"></textarea>
                     <small class="stlo-jev-prompt-status" id="stlo-jev-prompt-status" role="status" aria-live="polite"></small>
                     <input type="file" id="stlo-jev-prompt-file" accept=".json,application/json" hidden>
                 </div>
@@ -2442,7 +2479,7 @@ function createBookEditor(root, currentSettings, characterAvatar, showBookJev, p
                         <input type="number" id="lorebook-order-adjustment" class="text_pole textarea_compact"
                                value="${Number(currentSettings.orderAdjustment) || 0}" min="-10000" max="10000" step="1"
                                placeholder="0" style="width: 100px;">
-                        <details class="stlo-info"><summary aria-label="Help">i</summary><div class="stlo-info-body"><small data-i18n="stlo.modal.order.range">-10k to +10k</small></div></details>
+                        <details class="stlo-info"><summary aria-label="Show help" data-i18n="[aria-label]stlo.ui.showHelp">i</summary><div class="stlo-info-body"><small data-i18n="stlo.modal.order.range">-10k to +10k</small></div></details>
                     </div>
 
                     <div class="stlo-toggle-block">
@@ -2510,7 +2547,7 @@ function createBookEditor(root, currentSettings, characterAvatar, showBookJev, p
         node.id = prefix + original;
     }
     for (const label of root.querySelectorAll('label[for]')) label.htmlFor = prefix + label.htmlFor;
-    applyLocale(root);
+    applyStloLocale(root);
 }
 
 function readBookSettings(root, currentSettings, characterAvatar, showBookJev) {
@@ -2577,7 +2614,7 @@ function summarizeBook(root) {
     const value = bookField(root, SELECTORS.LOREBOOK_BUDGET_VALUE)?.value || '0';
     const name = translate('Priority', 'stlo.modal.groupOverrides.priority');
     let budget = translate('Shared budget', 'stlo.manager.sharedBudget');
-    if (mode === 'fixed') budget = Number(value).toLocaleString() + ' ' + translate('tokens', 'stlo.manager.tokens');
+    if (mode === 'fixed') budget = Number(value).toLocaleString(stloDisplayLocale()) + ' ' + translate('tokens', 'stlo.manager.tokens');
     else if (mode === 'percentage_budget') budget = value + '% ' + translate('of WI budget', 'stlo.manager.wiPercent');
     else if (mode === 'percentage_context') budget = value + '% ' + translate('of context', 'stlo.manager.contextPercent');
     return name + ' ' + priority + ' · ' + budget;
@@ -2630,7 +2667,7 @@ async function openLorebookSettings(worldName = null) {
             <small class="stlo-manager-empty" role="status"></small>
             <button type="button" class="menu_button stlo-manager-add"><i class="fa-solid fa-plus" aria-hidden="true"></i><span data-i18n="stlo.manager.add">Add lorebook</span></button>
             <small class="stlo-manager-status" role="status" aria-live="polite"></small>`;
-        applyLocale(root);
+        applyStloLocale(root);
         const list = root.querySelector('.stlo-book-cards');
         const add = root.querySelector('.stlo-manager-add');
         const showAll = root.querySelector('#stlo-manager-all');
@@ -3021,7 +3058,7 @@ function createBudgetControls(scope, currentSettings = {}) {
                 <div class="stlo-inline-number">
                     <input type="number" id="${SELECTORS.LOREBOOK_BUDGET_VALUE}" class="text_pole textarea_compact"
                            value="${value || 0}" placeholder="0">
-                    <details class="stlo-info"><summary aria-label="Help">i</summary><div class="stlo-info-body"><small id="${SELECTORS.LOREBOOK_BUDGET_VALUE_CONTAINER}-hint"></small></div></details>
+                    <details class="stlo-info"><summary aria-label="Show help" data-i18n="[aria-label]stlo.ui.showHelp">i</summary><div class="stlo-info-body"><small id="${SELECTORS.LOREBOOK_BUDGET_VALUE_CONTAINER}-hint"></small></div></details>
                 </div>
                 <div class="stlo-toggle-block">
                     <label class="checkbox_label stlo-checkrow" for="${SELECTORS.LOREBOOK_RANDOM_TRIM}">
@@ -3180,7 +3217,7 @@ function setupAdvancedBehavior(modalEventListeners = [], currentSettings = {}, r
         remove.title = translate('Remove character', 'stlo.modal.groupOverrides.remove');
         remove.setAttribute('aria-label', remove.title);
         container.appendChild(card);
-        applyLocale(card);
+        applyStloLocale(card);
         return card;
     };
     // One delegated listener per event; removing a card releases its DOM.

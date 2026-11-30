@@ -40,7 +40,7 @@
   "stlo.budget.hint.percentBudget": "% бюджета мировой информации (1–100)",
   "stlo.budget.hint.percentContext": "% максимального контекста (1–100)",
   "stlo.budget.hint.fixed": "токены (>= 1)",
-  "stlo.modal.title": "📚 Lorebook Ordering for Sloths",
+  "stlo.modal.title": "📚 Упорядочивание лорбуков для ленивцев",
   "stlo.modal.priority.title": "Приоритет лорбука",
   "stlo.modal.priority.help": "Более высокие числа (4-5) обрабатываются первыми. Более низкие числа (1-2) обрабатываются последними.",
   "stlo.modal.priority.option.5": "5 - Наивысший приоритет (Обрабатывается первым)",
@@ -91,7 +91,7 @@
   "stlo.vector.threshold.help": "Введите значение от 0 до 1. Пустое поле использует глобальную настройку. Разные пороги могут увеличить число запросов, время и стоимость.",
   "stlo.vector.threshold.placeholder": "Пусто: глобальная настройка",
   "stlo.budget.recursionHelp": "При рекурсивном сканировании даже исключённая из итогового промпта запись могла активировать другие записи.",
-  "stlo.manager.title": "Lorebook Ordering for Sloths",
+  "stlo.manager.title": "Упорядочивание лорбуков для ленивцев",
   "stlo.manager.latestCalculation": "Последний расчёт вставки",
   "stlo.jev.modeAdaptive": "Переключение по объёму ввода (эксперимент)",
   "stlo.jev.adaptiveThreshold": "Порог переключения (оценка токенов ввода)",
@@ -333,5 +333,13 @@
   "stlo.report.historyDetails": "Подробности запуска",
   "stlo.report.diagnostics": "Техническая диагностика",
   "stlo.report.seconds": "с",
-  "stlo.report.reportedRequests": "Запросы с отчётом"
+  "stlo.report.reportedRequests": "Запросы с отчётом",
+  "stlo.manager.editorReloadFailed": "Лорбук сохранён, но редактор не удалось перезагрузить. Откройте лорбук заново перед редактированием.",
+  "stlo.jev.unavailableHttp": "Jev недоступен (${0}).",
+  "stlo.budget.randomTrim": "Случайное сокращение (удалять случайные записи при превышении бюджета)",
+  "stlo.metrics.modeAll": "Все записи",
+  "stlo.metrics.modeFiltered": "Кандидаты поиска",
+  "stlo.metrics.modeAdaptive": "Адаптивный",
+  "stlo.metrics.modeBudgetOnly": "Только бюджет",
+  "stlo.jev.recall": "Jev"
 }
