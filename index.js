@@ -1001,10 +1001,6 @@ async function loadStloLocale() {
     }
 }
 
-/**
- * Interpolate a translation string by stable key using ${index} placeholders.
- * Example: tKey('stlo.settings.saved', 'STLO settings saved for ${0}', currentLorebook)
- */
 // SillyTavern's applyLocale accepts a Document or HTML string, not a
 // detached Element. Translate our own detached controls before mounting.
 function applyStloLocale(root) {
@@ -1024,6 +1020,10 @@ function applyStloLocale(root) {
     }
 }
 
+/**
+ * Interpolate a translation string by stable key using ${index} placeholders.
+ * Example: tKey('stlo.settings.saved', 'STLO settings saved for ${0}', currentLorebook)
+ */
 function tKey(key, fallback, ...values) {
     const template = translate(fallback, key);
     return template.replace(/\$\{(\d+)\}/g, (_, i) => String(values[i] ?? ''));
