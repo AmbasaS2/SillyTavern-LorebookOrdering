@@ -1,474 +1,463 @@
+<a name="english"></a>
+
 # 📚 Lorebook Ordering (Sloth)
 
 **Scene-aware lore recall with Jev, plus lorebook priorities, token budgets, always-on protection, and optional per-lorebook vector thresholds for SillyTavern.**
 
-This is a fork of [ST Lorebook Ordering by aikohanasaki](https://github.com/aikohanasaki/SillyTavern-LorebookOrdering), based on upstream v2.2.4. The original extension provides the core priority, budget, order adjustment, random trimming, and group-chat features. This fork retains those features and adds Jev-based lore selection, always-on protection, and book-specific vector settings. Many thanks to aikohanasaki for the original design and implementation.
+This fork is based on [ST Lorebook Ordering by aikohanasaki](https://github.com/aikohanasaki/SillyTavern-LorebookOrdering) v2.2.4. It retains the original priority, budget, order adjustment, random trimming and group-chat features, and adds Jev-based selection, always-on protection and per-book vector settings. Many thanks to the original creator!
 
-[English](#-installation-and-first-steps) · [한국어](#-게으름뱅이를-위한-로어북-예산-관리기) · [Original STLO](https://github.com/aikohanasaki/SillyTavern-LorebookOrdering)
+[English](#english) / [한국어](#korean)
 
-**Start here — which menu should I use?**
+**Interface language:** Automatically follows SillyTavern's UI language (English fallback). Lorebook contents, prompts and saved settings are not translated.
 
-| Problem | Menu |
-| --- | --- |
-| One book uses too many tokens | **Lorebook Budget Management** |
-| Relevant old events are not recalled | **Lorebook Jev Recall** (optional) |
+## 📥 Install Lorebook Ordering
 
-These are independent menus. Jev is off for new characters. Lorebook Ordering recalls existing lore; it does not create memories.
+**Current version: 2.2.4-ambasa.14**
 
+SillyTavern Extensions → Install extension → paste the URL below → install and reload
 
-**Interface language:** Automatically follows SillyTavern's UI language (English fallback). Lorebook contents, prompts, and settings are not translated.
+```txt
+https://github.com/AmbasaS2/SillyTavern-LorebookOrdering
+```
 
-## 📥 Installation and First Steps
+This fork uses the same internal identifier as upstream STLO. Back up your lorebooks and settings, then remove the original extension before installing this one. (= Don't run both at once!)
 
-1. Back up your lorebooks and settings. If you have upstream STLO installed, disable or remove it before enabling this fork. Do not run both at the same time.
-2. In SillyTavern, open **Extensions → Install extension** and paste:
+The bilingual illustrations below are based on the UI, with example data. Your theme may look different.
 
-   ```
-   https://github.com/AmbasaS2/SillyTavern-LorebookOrdering
-   ```
+## Who is this for? ✍️(◔◡◔)
 
-3. Install and reload SillyTavern. Use a SillyTavern version with the `WORLDINFO_SCAN_DONE` event for Jev and per-lorebook budget trimming. The current three-extension combination was tested on 1.19.1.
-4. Open **Extensions menu → 로어북 예산 관리 (Lorebook Budget Management)**, edit one or more lorebooks in collapsible cards, then save them together. For character-level Jev activation and shared settings, open **Lorebook Jev Recall** directly from the extensions menu.
-
-## Who is this for?
-
-- Manage several lorebooks with independent priorities and token ceilings without sacrificing important character settings or world lore.
-- Protect recent memories and essential always-on entries within available budgets.
-- Use optional Jev to recall relevant old promises, events and habits even when exact keywords do not match.
-- Keep native keyword/vector recall and set independent per-book vector similarity thresholds.
-- Control lorebook priority, order and activation by speaking character in group chats.
-- Configure multiple books together, opt into Jev per character and exclude specific books, and inspect the latest recall report for selection, budget exclusions, token estimates and timing.
-
-Jev is optional. You can use this fork solely for book-level priority, budgets and always-on protection, including the new budget-only report. With compatible [WorldInfo Info (Sloth)](https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo) .13+ and STLO .6+, verified inserted Jev entries show a 🔮 source indicator and optional shared metrics. Neither extension requires the other.
+- 📚 Anyone frustrated that character settings, world lore and memory books compete for the same token budget
+- 🧮 Anyone who wants to set each book's priority and maximum tokens so important books are considered first
+- 🔵 Anyone who hates losing recent memories or essential always-on entries
+- 🔮 Anyone who wants the right old event or promise recalled without needing an exact keyword match
+- 🎁 Anyone who would enjoy a surprising callback now and then
+- 🔍 Anyone who wants a different vector similarity threshold for each lorebook
+- 🎭 Anyone who wants different lorebook settings for each speaking character in group chats
+- 📊 Anyone who wants to see how much budget each book uses and which lore entries activate
 
 ## ⚡ Quick start
 
-**Current version: 2.2.4-ambasa.14.**
+**Just using budget management?**  
+Extensions menu to the left of the input box → Lorebook Budget Management → Add lorebook → Set priority and budget → Save → RP!
 
-> **Choose a book → set priority and budget → save → continue RP.**
->
-> World Info supplies facts and memories to your RP model. Lorebook Ordering manages each book's priority and maximum contribution. Use Jev only if you want scene-aware recall; neither Jev nor Memory Books is required for budget management.
+**Want Jev as well?**  
+Prepare a NanoGPT subscription-only connection profile → Lorebook Jev Recall → Enable Jev → Select the profile and total injection budget → Save → RP!
 
 <p align="left"><img src="assets/readme/mobile/ui-extension-menu.svg" alt="확장 메뉴 / Extensions menu" width="480" /></p>
 
-**A. Budget management (no Jev required)**
-
-1. Install only this fork and reload. Use SillyTavern with the structured World Info scan event for budget trimming and Jev (jointly tested on 1.19.1).
-2. Open Extensions → 로어북 예산 관리 (Lorebook Budget Management). Add books; set priority (1–5), cap and optional Protect Always-On. Save.
-3. Generate a normal RP reply. If you use WorldInfo Info, open the floating book to check verified inserted entries. If native keyword/vector recall works for you, stop here.
-
-**B. Optional scene-aware recall with Jev**
-
-1. Prepare the subscription-only NanoGPT Custom connection profile below. Open Lorebook Jev Recall, enable it for the current character, select the profile and total injection budget, then save.
-2. Generate a normal RP reply and check the latest recall report if needed. Compatible WorldInfo Info .13+ marks verified inserted Jev entries with 🔮 and supports shared metrics; .22 is the current tested companion.
-
 ## 📖 How to use
 
-> The bilingual illustrations are simplified UI mock-ups based on the extension controls in SillyTavern, not screenshots. Values and lorebooks are illustrative examples.
+### ① Set a budget for each lorebook (no Jev required!)
 
-### 1. Open Lorebook Budget Management
+Extensions menu → **Lorebook Budget Management** → Add lorebook
 
 <p align="left"><img src="assets/readme/mobile/ui-budget-manager.svg" alt="예산 관리 화면 / Budget manager" width="480" /></p>
 
-#### Choose your books
+**Priority:** Higher numbers are considered first (default: 3).
 
-- The current character's primary and additional linked books appear first.
-- **Add lorebook:** add more linked books. The manager initially opens the current or first available linked book.
-- **Show all lorebooks (모든 로어북 보기):** reveal any available book. If there is no identifiable current character, the full list appears.
-- Expand or collapse each card to see its priority and budget. Removing a card only removes it from the editing list.
-- Save once to write changed settings only; failed saves remain available for retry. Global always-on protection is saved once for all books.
+**Injection budget:** The maximum tokens allowed for one book.
 
-The selection filter and card removal do **not** activate, link, unlink or delete lorebooks.
+**Protect always-on entries first:** Check this if you want blue-light entries considered first (off by default).
 
-The original command `/stlo My Lorebook` selects a named book in World Info and opens its STLO settings (case-insensitive).
+Set the values you want for each book, then save!
 
-#### What can I configure?
+**For example, if the total World Info budget is 8,000 tokens:**
 
-**Budget Management — book settings**
+- **👤 Character settings:** Priority 5 / shared total budget
+- **🌍 World lore:** Priority 4 / shared total budget
+- **📕 Memory book:** Priority 3 / maximum 2,000
 
-| Control | Purpose |
-| --- | --- |
-| Priority (1–5) | Give important books first consideration; default 3 |
-| Protect Always-On | Shared opt-in; consider constants first; default off |
-| Order adjustment | Fine-tune processing order |
-| Per-book budget | Maximum contribution; also a preferred share with Jev |
-| Random trim | Vary which already-active ordinary entries fit |
-| Vector similarity threshold | Book-specific native vector search; blank uses global setting |
-| Exclude this lorebook from Jev | Keep a book on native activation; shown with current-character Jev or group settings |
-| Group chat overrides | Change priority or activation by speaking character |
+This is an example of giving important books priority. The 2,000 tokens are a **maximum**, not a guaranteed allocation.
 
-**Lorebook Jev Recall — optional character and shared settings**
-
-- Use Jev: switch on/off for the current character. Groups use book settings.
-- Connection profile and total Jev injection budget: shared settings.
-- Candidate source (including opt-in Adaptive), reading scope, selection prompt and experimental partial injection: shared settings.
-
-#### My everyday workflow
-
-For example, with a global World Info budget of 8,000 tokens:
-
-| Book | Priority | Individual cap |
-| --- | --- | --- |
-| Character settings | 5 | Shared pool |
-| Worldbuilding | 4 | Shared pool |
-| Memory | 3 | 2,000 tokens |
-
-Enable Protect Always-On if you want recent memories considered first. Explicit book budgets receive preferred allocations with Jev; unused space is shared.
-
-- **Native recall:** leave Jev off. Adjust vector thresholds only when needed.
-- **Scene-aware recall:** prepare the subscription profile, enable Jev, set its total budget and save. No vector-threshold change is needed for Jev.
-
-Save and continue RP. Reduce a book's cap if it takes too much space. If an essential constant is missing, check both the book and overall budget.
-
-> [!IMPORTANT]
-> A budget is a ceiling, not a promise that the book will use that many tokens.
-
-### 2. Priority and order
-
-| Setting | Meaning |
-| --- | --- |
-| Lorebook priority | 1–5; default 3. Higher values are processed first |
-| Order adjustment | −10,000 to +10,000. Positive moves earlier, negative later |
-| Group chats only | Apply the main order adjustment only to group turns |
-| Protect Always-On | Global, off by default. Constants get budget priority, including Sticky considerations |
-
-**How the original ordering works:** `priority × 10,000 + adjustment + entry order` (entry order contribution capped at 9,999).
-
-Use small adjustments; large values can cross priority bands. These controls change processing order, not configured prompt insertion positions or activation conditions.
-
-#### Protect Always-On (fork option)
-
-- **Scope:** global; saving it from any book applies to all.
-- **When on:** constants are processed first across books, including per-book trimming. Native Sticky precedence is considered when reconciling the shared budget.
-- **When off:** original priority behavior.
-
-> [!IMPORTANT]
-> Constants still need to fit their book cap and the overall World Info budget. Explicit native ignore-budget settings retain their behavior.
-
-### 3. Per-lorebook token budget
+**Four budget modes!**
 
 <p align="left"><img src="assets/readme/mobile/ui-budget-modes.svg" alt="예산 방식 선택 / Budget mode selector" width="480" /></p>
 
-All lorebooks share SillyTavern's global World Info budget. A per-book budget is an upper limit, not a reserved allocation.
+- **No individual cap:** Share the total budget with the other books
+- **Percentage of the World Info budget:** 25% of 8,000 → maximum 2,000
+- **Percentage of maximum context size:** Set a cap relative to the model's context size
+- **Fixed tokens:** Enter the desired maximum token count directly
 
-| Budget mode | Maximum book contribution |
-| --- | --- |
-| Default / no separate cap | Share the global World Info pool |
-| % of World Info budget | 1–100% of the current World Info pool |
-| % of max context | 1–100% of usable context size |
-| Fixed tokens | A specified positive integer |
+> [!IMPORTANT]
+> 1. Always-on entries normally need to fit within the total and per-book budgets. Protection does not mean ignoring budgets.
+> 2. Existing "Ignore budget" entries retain their exemption from the total World Info and per-book budgets. In Jev-managed books they still count toward the Jev total budget; Outlet entries are excluded from that Jev total.
+> 3. I treat the combined memory-book budget for Nexus and Memory as 100% and allocate about 50% of it to the Memory lorebook. If you use lore beyond your memory books, adjust those allocations separately.
 
-**Example:** 25% of 8,000 World Info tokens = a 2,000-token ceiling. The book may use less; other books are not guaranteed reservations.
+<details>
+<summary>💡 Want to know more about budget settings?</summary>
 
-#### Random trim
+Percentages range from 1 to 100%; fixed tokens must be a positive integer. Protect always-on entries first is a global setting. See ⑤ for order adjustment, random trimming and group settings. Without Jev, normal keyword/vector activation is still used.
 
-- Shuffles already-active entries when applying a per-book cap, so the same ordinary entries need not always win.
-- With Protect Always-On enabled, constants keep their order and ordinary non-constant entries are shuffled.
-- Jev picks are considered in relevance order after ordinary native entries during per-book trimming.
+</details>
 
-#### How trimming works
+---
 
-Lorebook Ordering trims structured activated entries before the final prompt is assembled, instead of removing matching strings from the prompt.
+### ② Connect Jev (skip this if you only use budget management)
 
-With recursion, a removed entry may already have triggered another entry. Final trimming does not undo every earlier activation effect.
+> Past: “I won't make important decisions on my own again.”
+>
+> Now: “You promised me back then. Why did you hide it from me again?”
 
-### 4. Optional Jev recall — scene-aware lore selection
+Even without an exact keyword match, Jev can judge whether that promise matters in the current scene.
 
-**Why use Jev?**
+**💡 Why NanoGPT only? Why can't I connect a Jev key directly?**  
+This fork supports Jev through NanoGPT's subscription-only endpoint. Connecting a Jev key directly would require an additional server plugin... and I was lazyyy.  
+Maybe one day SillyTavern will make that possible without a plugin... 🦥
 
-An old promise: “I will never make important decisions without you again.”
+#### 1. Enable Jev for the current character
 
-A later line: “Why did you hide it from me again?”
+Extensions menu → **Lorebook Jev Recall**
 
-Even without matching words, [TypeSafe Jev 1.14](https://nano-gpt.com/models/decisions/typesafe/jev-1.14) can assess whether that promise, a shared joke, unresolved disagreement or character habit is relevant.
+<p align="left"><img src="assets/readme/mobile/ui-jev-main.svg" alt="로어북 Jev 호출 / Lorebook Jev Recall" width="480" /></p>
 
-Jev is a **decision model**, not your RP writing model. It selects eligible existing lore. Lorebook Ordering ranks approved entries by inclusion probability, applies budgets and passes selected entries to SillyTavern, using full-text admission and full-text injection by default.
+- Enable Jev (off by default for new characters)
+- Select the connection profile
+- Set the total Jev injection budget (tokens) → Save
 
-- Your normal RP model stays unchanged.
-- No new memories, summaries or lore rewrites.
-- No additional vector index or server plugin is required.
+**You can leave everything else at its default to start!**
 
-#### Setup
+<details>
+<summary>💡 Prepare a NanoGPT connection profile (skip if you already have one)</summary>
 
-<p align="left"><img src="assets/readme/mobile/ui-jev-settings.svg" alt="Jev 설정 / Jev settings" width="480" /></p>
+If you already use a subscription-only Custom connection profile, just select it.
 
-For results, open **Lorebook Budget Management → View latest injection calculation**. The compatible Chat Top Bar scale button opens the same report.
+- NanoGPT API key Billing → Subscription only
+- SillyTavern API connection → Chat Completion → Custom (OpenAI-compatible)
+- Enter the URL below and your API key → Save the connection profile
 
-**Step 1 — Prepare NanoGPT**
+```txt
+https://nano-gpt.com/api/subscription/v1
+```
 
-1. Create or use a subscription API key.
-2. Set **Billing → Subscription only** to prevent spending your account balance.
-3. Save a **Chat Completion → Custom (OpenAI-compatible)** connection profile in SillyTavern.
-4. Set its base URL to `https://nano-gpt.com/api/subscription/v1` and bind the saved key to that endpoint.
+Use a Custom connection profile, not SillyTavern's dedicated NanoGPT connection profile. There is no need to change your main RP model.
 
-The ordinary NanoGPT endpoint or its native connection profile is not selectable for this implementation.
+</details>
 
-**Step 2 — Enable for your character**
+<details>
+<summary>💡 Does this apply separately to each character?</summary>
 
-1. Open a one-to-one chat → Extensions menu → **Lorebook Jev Recall**.
-2. Check **Use Jev**.
-3. Choose the saved NanoGPT profile and **Total injection budget (tokens)**.
-4. Save. No separate lorebook selection is needed.
+In one-to-one chats, Jev can be enabled or disabled for each character. The connection profile, total budget and advanced settings are shared.
 
-Continue RP normally. Lorebook Ordering automatically requests `typesafe/jev-1.14`. You do not have to change your main API or the saved profile's normal chat model.
+In group chats, Jev is configured per book. If you want a particular book to continue using the normal method, choose Exclude from Jev in its budget-management card.
 
-> 🦥 **Why NanoGPT only, instead of a direct Jev key?** This fork supports Jev through NanoGPT’s subscription endpoint only. Connecting a Jev key directly would mean installing a separate server plugin… and I was too lazy for that. I'll wait, very patiently, for SillyTavern to support direct Jev keys without a plugin. (The name is not an accident.)
+</details>
 
-| Scope | Setting |
-| --- | --- |
-| One-to-one chats | Explicit on/off per character; on covers eligible active, non-excluded books; unset defaults to off even with old book opt-ins |
-| Group chats | Book-specific opt-ins, in Budget Management |
-| Shared settings | Total budget, connection profile and advanced options |
+#### 2. Which memories should Jev see?
 
-#### Choose a candidate source
+- **All eligible lorebook entries (default):** Also assesses memories that normal search missed (largest input token usage)
+- **Vector / keyword search candidates:** Only assesses memories found by normal search (vector search may incur costs, but Jev uses fewer input tokens)
+- **Switch by input size (experimental):** Assess all entries at or below an estimated 56,000 input tokens; above that, supplement search hits with long-term memory cues and other candidates. If vector search is unavailable or there are no eligible search candidates, assess all entries
 
-| Mode | What Jev can assess |
-| --- | --- |
-| **All eligible entries (default)** | Eligible entries in all active, non-excluded books, even if native search misses them |
-| **Vector / keyword search candidates** | Only eligible entries found by native search; missed entries cannot be recovered |
-| **Switch by input size (experimental)** | Assess all eligible entries up to the estimated input threshold. Above it, assess search results plus extra memory candidates. Use all entries if vector search is unavailable or finds no eligible candidates. |
+Start with all eligible lorebook entries. Consider automatic switching in ⑥ only when your lorebooks become really large.
 
-To keep a book on native activation, use **Exclude this lorebook from Jev** in Budget Management. With Jev off, ordinary native activation continues unchanged.
+> [!IMPORTANT]
+> **The Jev total injection budget limits the lore selected for injection, not how much lore Jev reads.**
+>
+> It includes always-on entries in Jev-managed books. The total World Info budget and individual book budgets still apply.
 
-**Adaptive: when the book gets enormous**
+<details>
+<summary>🧮 How are budgets applied?</summary>
 
-Choose Adaptive to display the full-plan input threshold (default **56,000 estimated tokens**). This is not the injection budget. Above the threshold, eligible native hits are supplemented by durable-memory cues, concise entries, explicit long-term/NPC roles, concrete title/keyword matches and up to three comparable recent records from the same chat. If the coverage union contains every eligible entry, the full route is reported. All added entries still go through the usual Jev judgment and all budgets. This is a heuristic; long implicit memories may still be missed. Keep the default full mode if you prefer completeness of candidate assessment.
+The total World Info budget, per-book budget and total Jev budget must all be satisfied. Individual book caps also serve as preferred allocation targets, and unused space is shared.
 
-**Partial injection (experimental, off by default)**
+For example, if Memory has a maximum of 3,000 tokens and blue-light entries use 2,000, additional memories can use at most 1,000. The World Info and Jev limits must still be met. Full text is injected by default; even with partial injection, budgeting still uses the complete original text.
 
-Expand Advanced Jev settings and check **Partial injection** only if you want to try it. For eligible long structured Timeline/Scene/Result memories, built-in prompts and no reading limits, Jev can choose a safe original-paragraph excerpt in its existing decision batch. The full entry is always an option. Missing/uncertain choices, changed source or ineligible content keep the full text. No saved lore changes and no extra entries are admitted using the space freed by excerpts. Full-text budgets and recursion remain unchanged. The added input may outweigh savings; this is not a guarantee of lower cost or recall quality.
+When there are too many candidates to fit the model or input limits, the assessment is split into requests. Selected lore must still pass actual activation and injection conditions before entering the RP model.
 
-See section 7 for special vector entries and detailed candidate handling.
+</details>
 
-#### Three budget limits
+#### 🎁 Bonus checkbox (optional)
 
-| Limit | Meaning |
-| --- | --- |
-| SillyTavern World Info budget | Shared World Info ceiling |
-| STLO per-lorebook budget | Maximum contribution per book |
-| Total Jev budget (default 10,000 tokens) | Injection ceiling across managed books, excluding outlets; counts their always-on entries first |
+Wouldn't it be fun if, alongside the memories needed for the current scene, an old joke, a nickname or a shared memory popped up unexpectedly? That's why I added this.
 
-**All three limits apply together. They are not added together.**
+Lorebook Jev Recall → **Advanced Jev settings** → Check 🎁 **Bonus** beside the default selection style → Save
 
-Example: a Memory book capped at 3,000 tokens already uses 2,000 for constants.
+<p align="left"><img src="assets/readme/mobile/ui-jev-bonus.svg" alt="보너스 / Bonus" width="480" /></p>
 
-- Remaining room for additional Jev picks: **at most 1,000 tokens**.
-- The total Jev budget of 10,000 does not override the book cap.
-- Explicit book budgets are also preferred allocations for Jev-approved entries; unused space is shared.
+**Jev also looks for memories that could make the scene more entertaining or surprising.**
 
-Detailed allocation and native budget exceptions are in section 7.
+- Off by default. Turn it on if you like!
+- Considers memories such as an old nickname or an inside joke that could make the scene more fun
+- Picks memories that fit the characters and the situation
 
-#### Everyday use and recall results
+It is not a random draw or a separate bonus slot. It broadens the selection criteria; the same budget rules still apply.
 
-Save your settings and continue roleplaying. Open the latest recall report when you want to know what was selected.
+---
 
-- **Assessment:** how many candidates Jev assessed, selected, admitted within the budget, and actually activated.
-- **Jev injection budget usage:** how much of the configured budget was used and remains. Full-text tokens of activated Jev lore are estimated from the original text.
-- **Jev AI usage:** provider-reported input/output tokens used to judge memories, request count and time.
-- **Actual RP injection:** confirmed inserted, confirmed omitted, or unconfirmed. A compatible WorldInfo Info viewer supplies the evidence. Activation alone is not proof of injection.
-- All detailed sections start closed: per-book budgets, recent runs, candidate/budget decisions, partial injection (if used), and technical diagnostics with the original request/usage estimates and timing.
-- The report keeps up to eight recent completed/cancelled runs in this chat/session as numeric summaries. No persistent prompt history, extra AI request or token count just for opening the report.
+### ③ Back to RP! Check recall results only when you're curious (for control freaks)
+
+**Lorebook Budget Management → View latest injection calculation**  
+Or use the ⚖️ icon beside Memory Books on a compatible chat top bar.
+
+**Using Jev?**
 
 <p align="left"><img src="assets/readme/mobile/ui-jev-report.svg" alt="Jev 검색 결과 / Jev search result" width="480" /></p>
 
-With Jev **off**, the same report action opens the latest lorebook budget report when a native budget-run record exists. It shows observed activations and STLO scan budget exclusions, per-book full-text cap/use/remaining and recent budget runs, not Jev or confirmed RP metrics.
+- **Memory search result:** Assessed → Jev selected → Within budget → Activated, showing the number of entries at each stage
+- **Jev injection budget usage:** How many of the configured injection tokens were used and how many remain (full-text estimate)
+- **Jev AI usage:** Input/output tokens, number of requests and time spent assessing memories
+- **Actual RP injection:** Whether activated Jev entries were inserted into the current RP prompt, excluded, or could not be verified
+
+**Not using Jev?**
 
 <p align="left"><img src="assets/readme/mobile/ui-budget-report.svg" alt="최근 로어북 예산 보고서 / Budget-only report" width="480" /></p>
 
-Open Lorebook Budget Management → **View latest injection calculation** beside the manager title. When a report is available, the compatible Chat Top Bar also shows a scale shortcut next to Memory Books.
+The same button opens the latest lorebook budget report. You can inspect activated entries, entries excluded by the budget and individual book budgets. A budget-check record must exist.
 
-If a request fails, choose **Retry Jev / Cancel reply**. Only failed batches are retried; there is no silent keyword fallback. Zero candidates can be a valid result.
+**Want to see what actually made it into this RP request?**
 
-#### Input size, subscription usage, and privacy
+Use compatible [WorldInfo Info (Sloth)](https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo) (.13 or later). It shares injection evidence and token measurements for the same text. Without evidence, the result remains unmeasured.
 
-> [!IMPORTANT]
-> **The total Jev injection budget is the maximum lore contribution, not the amount Jev can read.** For example, Jev can assess 50,000 tokens of candidates but admit lore within a 3,000-token injection budget. Always-on entries in managed books and other applicable budget limits still count.
+<details>
+<summary>💡 Want to read the report in more detail?</summary>
 
-- Jev receives recent dialogue, ordinary always-on background and candidate lore through NanoGPT. Enable it only if you are comfortable sending that content.
-- Eligible generations add a decision request and possible latency. Large inputs can require multiple requests.
-- Check your [NanoGPT subscription and billing settings](https://nano-gpt.com/support). Subscription access does not mean unlimited or free usage.
+Expand the sections for per-book full-text limits, usage, remaining budget, activated and dropped entries; numerical records of the last eight completed or cancelled runs; candidate and budget decisions; partial injection details (when used); and requests, usage and timing.
 
-See section 7 for documented request limits, reading scope, and failure handling.
+Without Jev, the ordinary budget-check report opens. It does not show Jev usage or final RP injection totals.
 
-### 5. Optional per-lorebook vector similarity threshold
+Jev's input, the full-text budget and individual text tokens actually injected into RP are different numbers. Provider-reported usage and host estimates differ, and cache tokens are not added twice. Unmeasured does not mean zero, and it does not establish the final bill. Opening the report makes no new AI request.
+
+Special activation rules are preserved, disabled entries are not assessed, and saved lore or activation settings are not changed.
+
+</details>
+
+---
+
+### ④ Set vector-search sensitivity for each book (optional)
+
+Lorebook Budget Management → Choose a book → **Advanced settings → Vector similarity threshold**
 
 <p align="left"><img src="assets/readme/mobile/ui-book-advanced.svg" alt="고급 설정 / Advanced book settings" width="480" /></p>
 
-When Jev is not used, this option applies to native World Info vector retrieval; it does not replace SillyTavern's Vector Storage configuration or enable vectorization for you.
+**Threshold settings**
 
-- **Blank:** use the existing global vector similarity threshold.
-- **0–1:** explicitly override the similarity threshold for this lorebook. A higher threshold generally requires a closer match; the appropriate value depends on the embedding model and content.
-- Save the settings to apply the override. Clear the field and save to return to the global threshold.
+- **Lower:** Broader search
+- **Higher:** More similar results only
+- **Blank:** Use SillyTavern's global setting
 
-For example, a memory book could use 0.35 while a world lorebook uses 0.60. These values illustrate the feature; they are not universal recommendations.
+Enter a value from 0 to 1 and save. SillyTavern's Vector Storage must be configured.
 
-**A similarity threshold is a retrieval filter, not a token budget.** The inherited per-book budget limits the amount of activated lore that may be injected. The fork does not allocate a separate vector-only token budget or multiply the global Vector Storage maximum entry count.
+<details>
+<summary>💡 What if different books use different values?</summary>
 
-**What happens with multiple books?**
+Books with the same threshold are processed in one vector search. Different thresholds split the search; duplicates are removed and results are merged in alternating order. The global maximum number of search results is still shared. There is no separate vector token budget, and more requests can increase cost and latency.
 
-- Same threshold: one native vector query.
-- Different thresholds: group books by threshold, send separate queries, merge in round-robin order and deduplicate hashes.
-- Combined results still obey the original global maximum.
-- Backend results have no similarity scores, so cross-group score ranking is not reproduced.
+</details>
 
-Different threshold groups can increase vector requests, latency, and provider costs. Leave the field blank if you do not need book-specific thresholds. Other vector queries, including chat vectorization, are outside this override.
+---
 
-### 6. Group chat overrides
+### ⑤ Order adjustment, random trimming and group chats (optional)
 
-1. Open **Group Chat Overrides** → **Add character**.
-2. Set each character's priority and optional order adjustment.
-3. Enable **Only use when an assigned character speaks** if the book should be limited to those turns.
+Get comfortable with the basic budget settings first, and use these only if needed!
 
-- Unassigned characters use the normal book settings.
-- If the last option is enabled with no assignments, the book is excluded on group speaking turns.
-- Single-character chats use normal settings.
-- Existing overrides are loaded without changing their saved format.
+#### 🎛️ Want more control over book order?
 
-### 7. Reference — Jev settings and internal decisions
+Advanced settings → Enable Order Adjustment
 
-The basic setup above is sufficient for everyday RP. Read this section when tuning recall or investigating a result.
+−10,000 to +10,000  
+Positive values are processed earlier; negative values later. A large adjustment can cross priority bands, so start small. You can also choose to apply it only in group chats.
 
-#### What Jev sees and selects
+#### 🎲 Keep getting the same entries?
 
-| Setting | Default |
-| --- | --- |
-| Recent chat | Last 20 non-system messages |
-| Message/entry reading limit | 0 = unlimited (full text) |
-| Total injection budget | 10,000 tokens |
-| Selection prompt | Balanced |
-| Candidate source | All eligible entries |
-| Adaptive threshold (only when selected) | 56,000 estimated input tokens |
-| Partial injection | Off (experimental) |
+Lorebook Budget Management → Choose a book → Select a budget mode other than No individual cap → Below the token or percentage field, check **Random trim (drop random entries when over budget)**.
 
-- Shared state: recent dialogue + ordinary always-on background in Jev-managed books.
-- One independent include/skip decision per eligible candidate; full stored text is used for admission even when a reading limit is set.
-- Default injection is full text. Optional partial injection adds an excerpt-safety question only within existing request limits, using shared source text; full-text activation and budget reconciliation happen first.
-- Eligible ordinary non-constant entries can be keyword-based or vector-marked. Disabled entries are not candidates; only active books are considered.
+Random trimming shuffles the budget-processing order of already activated entries.
 
-**Existing special activation rules stay intact:**
+When always-on protection is off and Jev does not apply to the book, blue-light entries can also be randomly trimmed.
 
-- Always-on (counted first for budgeting).
-- Outlets, managed side prompts and explicit activation decorators.
-- Sticky, cooldown, delay and recursion-only.
-- Character filters and trigger restrictions.
+When always-on protection is enabled or Jev applies to that book, blue-light entries keep their order and only normally activated nonconstant entries are shuffled. Jev-selected entries retain their assessment order.
 
-Saved lore and activation settings are not rewritten. No automatic memory creation or summarization.
+#### 🎭 Different settings for each speaking character in a group chat
 
-#### Shared settings and prompts
+Book card → Group Chat Overrides → Add character → Set priority and order  
+You can also check the option to use the book only when an assigned character is speaking.
 
-Configure recent-message count, optional reading limits, Strict / Balanced / Generous or a custom prompt. Balanced keeps the original criteria.
+Unassigned characters use the book's default settings. If the speaking-character restriction is enabled and no character is assigned, that book is excluded from group replies. One-to-one chats use the ordinary settings.
 
-The prompt library supports full editing, named presets, save, rename, save as, import/export and delete. Apply changes with the outer **Save Settings** button.
+The saved lore's insertion position and activation conditions are not changed. However, the processing and insertion order for the current generation may change.
 
-Increasing input can increase costs even when the call count stays the same. Old separate Jev reserve values remain in saved book data but are ignored; the existing book budget is its cap and preferred share.
+---
 
-#### Preferred allocations and exceptions
+### ⑥ Advanced Jev settings and how decisions actually work (for those who really want to study it)
 
-- Explicit per-book caps are preferred allocations for relevant Jev-approved entries, including always-on entries.
-- Uncapped books share the remaining pool. Unused preferred space returns to the common pool.
-- Book priority resolves competing reservations; all three ceilings still apply.
-- After preferred allocations, remaining relevant entries are considered in score order. Original insertion positions/order are retained.
-- Native special entries keep native activation rules; their actual injected text counts toward the separate Jev ceiling.
-- Explicit native budget exemptions remain exempt from World Info/per-book limits, **not** the separate Jev ceiling in managed books.
-- Oversized constants that cannot fit do not reserve space.
-- Whole-entry admission, native activation and recursion can leave space unused.
+#### 1. Jev defaults (leave them alone if everything works!)
 
-#### Jev candidate source and exclusions — details
+Knowing the defaults makes the advanced options easier to understand.
 
-**All eligible entries**
+- **Model:** [TypeSafe Jev 1.14](https://nano-gpt.com/models/decisions/typesafe/jev-1.14)
+- **Recent messages:** 20, excluding system messages
+- **Message/lore reading limits:** 0 (read the full original text)
+- **Total Jev injection budget:** 10,000 tokens
+- **Candidate source:** All eligible lorebook entries
+- **Default selection style:** Balanced
+- **🎁 Bonus:** Off
+- **Partial injection (experimental):** Off
 
-- Ordinary World Info vector recall is skipped in managed books.
-- Excluded books and chat/Data Bank/file vector recall follow their existing settings.
-- A managed book with vector-dependent special entries keeps its whole native collection to preserve special activation and index integrity.
+Choose Strict, Balanced or Generous, or use a custom prompt. Prompts can be named, saved, duplicated, imported and exported.
 
-**Vector / keyword search candidates**
+#### 2. What does Jev read, and how does it choose memories?
 
-- The native vector interceptor runs at its normal position when enabled.
-- An extra local candidate scan finds matched entries; Jev assesses eligible entries in non-excluded books.
-- No second vector search is performed. Existing per-book thresholds may still split native requests.
-- Recursion, group inclusion and budgets can affect candidate discovery and final activation.
+**① First, it reads.**  
+Recent dialogue + always-on background + original candidate lore are sent to Jev. Only eligible entries in active lorebooks are considered; disabled entries are excluded.
 
-**Adaptive (experimental):** the full-plan estimate routes to all entries or native hits plus memory coverage. The compact-entry lane includes entries up to 512 UTF-16 code units; explicit role metadata and concrete title/keyword cues supplement long memories. Comparable recent source positions are limited to the same chat; UID/list order alone is not recency. No second vector pass or additional model stage. The bounded, generation/scope-aware caches do not persist a new index. [Coverage details](docs/jev-adaptive-coverage.md).
+**② It picks the lore needed now.**  
+Jev assesses each candidate individually for inclusion or exclusion in the current scene. The relevance scores of selected entries are also considered.
 
-**Partial injection (experimental):** requires an eligible long structured Scene, built-in criteria and no reading limits. Offered choices preserve original paragraphs, Timeline/Result, setup/end and relevant cues, with gaps marked; no paraphrase. Only valid choices with reported confidence at least 0.85 are applied, after exact source/forced-key checks at final scan. Conservative estimated input-versus-saving and request-size gates can omit the question entirely; full fallback on low/missing confidence or incompatible content. Saved lore, flags, original budget and recursion are untouched. [Partial-injection details](docs/jev-partial-injection.md).
+**③ It fits them into the budgets.**  
+Always-on entry tokens are calculated first, then the remaining budget is allocated according to relevance. The total World Info budget, per-book limits and the total Jev injection budget all apply.
 
-Disabling Jev leaves ordinary activation unchanged. No saved vector data, lore or activation settings are rewritten.
+> [!IMPORTANT]
+> **How much Jev reads and how much is actually injected are separate things!**
+>
+> Even if a reading limit only shows Jev part of an entry, budgeting uses the full original text. Full text is injected by default, and excerpts are possible only when partial injection is enabled.
 
-#### Request limits and error handling
+#### 3. Lorebooks getting too large? Jev candidate sources and vector search
 
-The documented NanoGPT limits and Lorebook Ordering planning estimates:
+**All eligible lorebook entries (default)**  
+Replaces ordinary World Info vector search for Jev-managed books and assesses every eligible entry, including memories missed by normal search.
 
-| Limit | Provider documentation | Local planning target |
-| --- | --- | --- |
-| Whole request | 64K | 56K |
-| Per question | 32K | 28K |
+**Vector / keyword search candidates**  
+Jev assesses only the entries caught by normal search. One additional local candidate scan narrows the list; vector search is not repeated.
 
-Estimates are not exact provider token counts.
+**Switch by input size (experimental)**  
+When selected, Jev automatically decides whether to assess all entries or supplement the search candidates.
 
-- Use one request when it fits. Otherwise split into batches with identical shared context; provider size rejection can split a batch further.
-- All decisions must complete before injection; scores are merged globally.
-- If shared context plus one complete question cannot fit, stop before continuing RP. Reduce recent messages or explicitly enable a reading limit.
-- Missing connection, invalid response, timeout or other request failure: wait for **Retry Jev / Cancel reply**.
-- Retry resends only failed batches, not successful batches or native candidate search.
-- Closing the popup or an unrecoverable local preparation failure cancels the reply.
-- No automatic retry of ordinary errors, no partial-decision injection, no silent keyword fallback.
-- Zero candidates is a valid result. Dry-run previews do not call Jev.
+<p align="left"><img src="assets/readme/mobile/ui-jev-auto-threshold.svg" alt="자동 전환 기준 / Automatic switching threshold" width="480" /></p>
 
-#### What the latest recall report contains
+The default switching threshold (estimated input tokens) is **56,000**.
 
-- Status, candidate and selected counts, unassessed entries.
-- Budget exclusions and actual activation results.
-- Planned/completed batches.
-- Estimated attempted input and provider-reported input/output/cache read/write where reported; coverage and timings are separate. Cache tokens are not added again.
-- Adaptive route, estimated full-plan cost and coverage counts; partial questions/selected/applied and removed **characters**, not saved tokens.
-- Full-text budget estimates and verified individual rendered RP Jev-token sums are different scopes. Without compatible WorldInfo Info evidence, RP inclusion remains unmeasured. Unknown values are not zero and neither report represents an exact API bill.
-- Reading-limit truncation and timings. See [measurement contract and scope](docs/memory-metrics-contract-v1.md).
+- At or below the threshold: Assess all eligible entries
+- Above it: Assess search candidates plus memories that may have been missed
+- If vector search is unavailable or there are no eligible search candidates: Assess all entries
 
-It updates on generation events only. No new DOM observer, polling or repeated UI redraw.
+<details>
+<summary>💡 How are missed memories added to the candidate list?</summary>
 
-## 🔧 What This Fork Changes
+Memories with cues such as old promises, habits or secrets, and concise records are added. Explicit long-term (LT) / NPC records, entries with matching specific titles or keywords, and up to three recent memories with comparable source positions in the same chat are also considered.
 
-**Jev scene-aware recall**  
-**Original STLO v2.2.4**: Not included  
-**Current version**: Optional decision-model recall with shared and per-book budgets
+UIDs or list order alone are not treated as evidence of recency.
 
-**Priority, order, budget modes, random trim**  
-**Original STLO v2.2.4**: Included  
-**Current version**: Retained
+Supplementary candidates undergo the same Jev assessment and three budget limits. No separate AI assessment stage or extra vector search is added. If the supplemented list covers all eligible entries, the report shows full assessment.
 
-**Group-chat overrides and `/stlo`**  
-**Original STLO v2.2.4**: Included  
-**Current version**: Retained
+Long memories without cues may still be missed, and a large number of short records can cost about as much as full assessment. The threshold refers to estimated input, not the injection budget.
 
-**Settings access**  
-**Original STLO v2.2.4**: World Info editor button  
-**Current version**: Extensions-menu picker; character-linked filter and show-all
+</details>
 
-**Constant entries**  
-**Original STLO v2.2.4**: Original order and budget behavior  
-**Current version**: Optional global always-on priority
+<details>
+<summary>💡 Does this replace all existing vector searches?</summary>
 
-**Vector similarity threshold**  
-**Original STLO v2.2.4**: Native global vector setting  
-**Current version**: Optional per-lorebook threshold
+No! Jev-excluded books and chat/data-bank/file vectors keep their existing settings. A book containing special vector entries that need native search may also retain that search.
 
-**Settings layout**  
-**Original STLO v2.2.4**: Upstream interface  
-**Current version**: Compact layout, expandable controls, clickable help
+</details>
 
-**Budget enforcement**  
-**Original STLO v2.2.4**: Upstream implementation  
-**Current version**: Structured scan-time trimming and scan-local settings/token reuse
+#### 4. Long memories too heavy to inject in full? Partial injection (experimental)
 
-[Compare the fork's code changes](https://github.com/AmbasaS2/SillyTavern-LorebookOrdering/compare/c593986c315c60292f8f4b888d1fdda65517ba6c...3ca62a5f98168cad03a6080104cb9f3a45345958) (upstream base to the documented fork code, excluding later documentation commits).
+This selects the needed original paragraphs from a long event record. It does not create a new summary, save it or modify the existing lore.
 
-## Troubleshooting
+Lorebook Jev Recall → Advanced Jev settings → Check **Partial injection (experimental)** (off by default)
 
-- **Always-on entry missing:** check whether its full text fits the book cap and overall budget.
-- **Old memory not recalled:** check active/excluded books, entry eligibility, candidate source and latest Jev report.
-- **🔮 in compatible WorldInfo Info:** means a verified inserted Jev entry in the latest compatible viewer, not every candidate approved by Jev.
+<details>
+<summary>💡 Which memories qualify?</summary>
 
-## 📌 Compatibility and Data
+Only long eligible memories that meet all of these conditions:
+
+- Built-in selection prompt
+- No message/lore reading limits
+- A clear Timeline/Scene/Result structure
+
+Within the existing Jev request, full text and safe paragraph excerpts are offered as choices. Full text is always an option; no new AI request is added.
+
+If the choice is uncertain, the original text has changed or the selection is invalid, the full text is retained. When an excerpt is used, omitted sections are marked.
+
+</details>
+
+<details>
+<summary>💡 Does the space saved by an excerpt let more memories in?</summary>
+
+No. Activation, recursion and budget checks finish using the full original text. Excerpt savings do not admit additional entries. Saved source text is unchanged.
+
+Only excerpts meeting the extension's estimated savings and request-size requirements are offered. The report's removed-character count is not actual token savings.
+
+</details>
+
+> [!IMPORTANT]
+> **Token savings are not guaranteed.**
+>
+> Jev reads extra information to decide on an excerpt, and may ultimately choose the full text. Leave this off if memory quality matters most.
+
+#### 5. Other useful things to know
+
+<details>
+<summary>What happens to special activation rules?</summary>
+
+These rules stay in place:
+
+- Always-on entries (blue lights)
+- Outlet, side prompts and explicit activation instructions
+- Sticky, Cooldown, Delay and recursion-only entries
+- Character and generation-type restrictions
+
+An entry dropped from the final budget may already have triggered another entry during recursive scanning; those earlier effects are not necessarily undone.
+
+</details>
+
+<details>
+<summary>What if there is too much lore or an error occurs?</summary>
+
+**Too many candidates:** Assess them in multiple requests (batches) sharing common context such as recent dialogue and background, then combine the results to determine the final injection.
+
+**Shared context too large:** If even one candidate won't fit, reduce the reading range and try again.
+
+**Zero candidates:** This can be a normal result.
+
+**Token-counting preview:** Jev is not called.
+
+**Retry:** Only the failed batch is requested again.
+
+**Cancel reply:** If you cancel or an unrecoverable error occurs, the RP reply is not generated. The extension does not silently fall back to ordinary keyword recall.
+
+</details>
+
+<details>
+<summary>More details in the latest injection calculation</summary>
+
+- **Assessment and activation:** Candidates, unassessed entries, Jev selections, selections within budget, actual activations and budget exclusions
+- **Automatic switching:** Estimated input, candidate route and supplementary memory counts (when used)
+- **Partial injection:** Excerpt questions, selected and applied excerpts, removed characters (when used; not tokens)
+- **AI usage:** Request batches, attempted input estimates and provider-reported input/output/cache-read/cache-write tokens (when available)
+- **Other:** Reading limits and timing
+
+</details>
+
+---
+
+## 🧩 Works well with
+
+#### [Memory Books (Sloth) / 게으름뱅이 메모리북](https://github.com/AmbasaS2/SillyTavern-MemoryBooks)
+
+Collects memories into **two lorebooks, Nexus and Memory**. Optimized for lazy people.
+
+**How does it work with Lorebook Ordering?**  
+Set per-book budgets and priorities for the memory lorebooks created by Memory Books. With Jev, you can select past events that matter in the current scene.
+
+#### [WorldInfo Info (Sloth) / 게으름뱅이 월드인포인포](https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo)
+
+Use the floating book button in chat to see **lore actually inserted for this reply and its activation reasons**. Lore Insight shows per-book tokens and confirmed exclusion reasons.
+
+**How does it work with Lorebook Ordering?**  
+The viewer marks Jev-selected entries whose injection was verified with 🔮. Lore Insight shows selection scores, candidate routes and budget admission, and passes matching per-entry token measurements and injection evidence to the STLO report.
+
+#### [Lorebook Manager (Sloth) / 로어북 매니저: 게으름뱅이](https://github.com/AmbasaS2/lore-manager)
+
+Read and manage lorebooks in a separate floating window. Easily find entries on mobile, too.
+
+**How does it work with Lorebook Ordering?**  
+Lorebook Ordering decides which lore to inject and how much; Lorebook Manager reads and manages the stored contents.
+
+All integrations are **optional**. Lorebook Ordering also works on its own!
+
+<details>
+<summary>📌 Compatibility, storage and technical reference</summary>
 
 **Tested together (2026-11-30):** SillyTavern 1.19.1 / Chromium (desktop and 390px mobile width), STLO 2.2.4-ambasa.13, WorldInfo Info 1.7.1-ambasa.22, Lorebook Manager 1.4.85-ambasa.103. [Joint stability evidence and limits](https://github.com/AmbasaS2/lore-manager/blob/main/docs/sloth-suite-stability-20261130.md). The STLO and Manager checkpoint version commits follow the verified runtime fixes. The tests use deterministic provider/vector fixtures, not live services; real-device Safari/Termux and cross-device atomic writes are not certified.
 
@@ -476,548 +465,488 @@ It updates on generation events only. No new DOM observer, polling or repeated U
 - STLO 2.x no longer requires the older “evenly” insertion strategy check; the inherited older README and guides may describe earlier behavior. This fork does not enforce that check.
 - Book settings are stored in the lorebook's existing `stlo` data; Protect Always-On, character-specific Jev switches, the shared Jev budget and connection profile ID are stored in extension settings. Settings are applied with the Save button. If a previously configured book unexpectedly opens with default values, load it in the World Info editor first and reopen the settings before saving.
 - Do not enable upstream and this fork simultaneously. Back up your lorebook files before switching. To return to upstream, disable/remove this fork and enable only upstream.
-- Earlier setup diagrams illustrate 2.2.4-ambasa.6 at [b4b8449](https://github.com/AmbasaS2/SillyTavern-LorebookOrdering/commit/b4b84499dc4234858ef80e650450c0b88be15d65); the report layout was refreshed in [PR #4](https://github.com/AmbasaS2/SillyTavern-LorebookOrdering/pull/4) for 2.2.4-ambasa.7. Adaptive and partial injection are experimental and opt-in. They are not a claim of compatibility testing on every SillyTavern version, browser, or extension combination.
 
-## 🧩 Works well with
+- The original `/stlo <lorebook name>` command remains available. The character-linked picker and Show all lorebooks only change the add list, not book connections.
+- Jev is opt-in and does not create or save memories. Recent dialogue, eligible background and candidate text are sent to NanoGPT; subscription usage and provider limits still apply ([NanoGPT support](https://nano-gpt.com/support)).
+- Request planning uses 56K estimated tokens per batch and 28K per shared context + question. The provider may reject an oversized request; ordinary errors need user-approved retry.
+- Additional technical references: [adaptive coverage](docs/jev-adaptive-coverage.md), [partial injection](docs/jev-partial-injection.md), [measurement contract](docs/memory-metrics-contract-v1.md), [original guides](guides/).
+- [Compare the original and documented fork code](https://github.com/AmbasaS2/SillyTavern-LorebookOrdering/compare/c593986c315c60292f8f4b888d1fdda65517ba6c...3ca62a5f98168cad03a6080104cb9f3a45345958).
 
-> [!TIP]
-> Memory Books creates and maintains memories; STLO recalls them like other eligible lore. WorldInfo Info can show verified inserted Jev lore and share compatible token/evidence measurements, and Lorebook Manager can read those entries. None is required. Jev never changes the RP model or the saved lore.
-
-[Lorebook Manager (Sloth) / 로어북 매니저: 게으름뱅이](https://github.com/AmbasaS2/lore-manager) · [Memory Books (Sloth) / 게으름뱅이 메모리북](https://github.com/AmbasaS2/SillyTavern-MemoryBooks) · [WorldInfo Info (Sloth) / 게으름뱅이 월드인포인포](https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo)
-
-The detailed sections below explain optional settings. Compatibility is version-dependent; it does not guarantee every third-party extension or device.
-
-The new options and report labels are localized in the supported interface languages.
+</details>
 
 ---
 
-<a id="-stlo--로어북-예산-관리"></a>
+<a name="korean"></a>
 
 # 📚 게으름뱅이 로어북 예산 관리기
 
-**화면 언어:** 실리태번 화면 언어를 자동으로 따릅니다. 지원하지 않는 언어는 영어로 표시하며 로어북 내용·프롬프트·저장 설정은 그대로입니다.
-
-
 **Jev로 현재 RP에 필요한 로어를 골라 주입하고, 로어북별 우선순위와 토큰 예산까지 관리하는 실리태번 확장입니다.**
 
-[aikohanasaki님의 ST Lorebook Ordering](https://github.com/aikohanasaki/SillyTavern-LorebookOrdering) v2.2.4를 기반으로 만든 포크입니다. 원본에서 제공하는 우선순위, 예산, 세부 순서, 랜덤 트리밍, 그룹 채팅 기능을 그대로 사용하며, Jev를 이용한 로어 선택, 상시 주입 우선 보호, 책별 벡터 설정을 추가했습니다. 원작자님께 감사드립니다.
+[aikohanasaki님의 ST Lorebook Ordering](https://github.com/aikohanasaki/SillyTavern-LorebookOrdering) v2.2.4를 기반으로 만든 포크입니다. 원본의 우선순위, 예산, 순서 조정, 무작위 제외, 그룹 채팅 기능을 유지하고 Jev, 상시 주입 우선 보호, 책별 벡터 설정을 추가했습니다. 원작자님께 감사드립니다.
 
-[원본 STLO](https://github.com/aikohanasaki/SillyTavern-LorebookOrdering)
+[English](#english) / [한국어](#korean)
 
-**딱 두 가지만 기억하세요!**
+**화면 언어:** 실리태번 화면 언어를 자동으로 따릅니다. 지원하지 않는 언어는 영어로 표시하며 로어북 내용, 프롬프트, 저장 설정은 그대로입니다.
 
-| 이런 상황이라면 | 열어 볼 메뉴 |
-| --- | --- |
-| 로어북이 토큰을 너무 많이 쓴다 | **로어북 예산 관리** |
-| 지금 필요한 과거 기억을 못 찾는다 | **로어북 Jev 호출** (선택) |
+## 📥 로어북 예산 관리기 설치하기
 
-두 메뉴는 독립적입니다. 새 캐릭터의 Jev는 기본 꺼짐이에요. 새 기억을 만드는 확장은 아닙니다.
+**현재 버전: 2.2.4-ambasa.14**
 
-## 📥 설치 및 사용 시작
+실리태번 확장 → 확장 설치 → 아래 주소 입력 → 설치 후 새로고침
 
-1. 로어북 파일과 설정을 백업합니다. 원본 STLO가 설치되어 있다면 포크와 동시에 활성화하지 않도록 먼저 비활성화하거나 제거합니다.
-2. 실리태번 **확장 → 확장 설치**에서 아래 주소를 붙여넣습니다.
+```txt
+https://github.com/AmbasaS2/SillyTavern-LorebookOrdering
+```
 
-   ```
-   https://github.com/AmbasaS2/SillyTavern-LorebookOrdering
-   ```
+기존 STLO와 같은 내부 식별자를 사용합니다. 로어북과 설정을 백업한 뒤 기존 확장을 삭제하고 설치해 주세요. (= 동시에 실행하지 마세요!)
 
-3. 설치 후 새로고침합니다. Jev 및 로어북별 예산 트리밍은 `WORLDINFO_SCAN_DONE`을 지원하는 실리태번 버전이 필요합니다. 현재 세 확장 조합은 1.19.1에서 검증했습니다.
-4. **확장 메뉴 → 로어북 예산 관리**에서 필요한 로어북을 카드로 추가하고 예산·우선순위를 한 번에 저장합니다. 캐릭터별 Jev 사용 여부와 공통 설정은 **로어북 Jev 호출**에서 바로 변경합니다.
+안내 이미지는 실제 UI 구조를 바탕으로 만든 예시입니다. 사용 중인 테마에 따라 화면이 다를 수 있습니다.
 
 ## 이 확장, 누가 쓰면 좋을까? ✍️(◔◡◔)
 
-- 캐릭터 설정·세계관·메모리북이 서로 예산을 잡아먹지 않도록 책별 우선순위와 최대 토큰을 조절하고 싶은 분
-- 최근 기억과 필수 파란불 항목을 다른 로어보다 먼저 보호하고 싶은 분
-- 정확한 키워드가 없어도 Jev로 지금 필요한 과거 사건·약속·습관을 불러오고 싶은 분
-- 기존 키워드·벡터 호출을 유지하면서 로어북마다 벡터 유사도 임계값을 다르게 설정하고 싶은 분
-- 그룹 채팅의 발언 캐릭터별로 책의 우선순위·순서·활성화 여부를 관리하고 싶은 분
-- 여러 책의 설정을 한 번에 관리하고 캐릭터별 Jev 사용·책별 제외를 선택하며, 호출 결과에서 판정·선택·예산 제외·입력 토큰·소요 시간을 확인하고 싶은 분
-
-Jev는 선택 기능입니다. 원본 STLO의 책별 우선순위와 예산 관리만 사용해도 됩니다. 이제 Jev 없이도 최근 예산 사용량과 제외 결과를 확인할 수 있어요.
+- 📚 캐릭터 설정, 세계관, 메모리 로어북이 서로 토큰 예산을 잡아먹어서 화나는 사람
+- 🧮 로어북별 우선순위, 최대 토큰을 정해 중요한 책부터 사용하고 싶은 사람
+- 🔵 최근 기억이나 반드시 필요한 상시 주입 항목이 밀려나는 게 싫은 사람
+- 🔮 정확히 같은 키워드가 없어도 현재 장면에 필요한 과거 사건이나 약속을 알잘딱 불러오길 바라는 사람
+- 🎁 가끔은 뜻밖의 기억도 떠올려 줬으면 하는 사람
+- 🔍 로어북마다 벡터 검색 민감도를 따로 설정하고 싶은 사람
+- 🎭 그룹 채팅에서 발언 캐릭터에 따라 로어북 설정을 다르게 적용하고 싶은 사람
+- 📊 어느 책이 예산을 얼마나 쓰고, 어떤 로어가 발동했는지 확인하고 싶은 사람
 
 ## ⚡ 간단 사용 설명
 
-**현재 버전: 2.2.4-ambasa.14.**
+**예산 관리만 사용한다면?**  
+입력창 왼쪽 확장 메뉴 → 로어북 예산 관리 → 로어북 추가 → 우선순위 및 예산 설정 → 저장 → 롤플!
 
-> **책 선택 → 우선순위와 예산 설정 → 저장 → 다시 롤플!**
->
-> 로어북은 RP 모델에 설정과 기억을 전달합니다. 예산 관리기는 책별 우선순위와 최대 주입량을 정해요. Jev는 필요한 로어를 고르는 선택 기능이며, 예산 관리만 쓸 분은 메모리북이나 Jev 연결이 필요 없습니다.
+**Jev도 쓰고 싶다면?**  
+나노GPT 구독 전용 연결 프로필 준비 → 로어북 Jev 호출 → Jev 사용 체크 → 연결 프로필 및 총예산 설정 → 저장 → 롤플!
 
-<p align="left"><img src="assets/readme/mobile/ui-extension-menu.svg" alt="확장 메뉴 / Extensions menu" width="480" /></p>
-
-**A. 기본 예산 관리만 사용하기 (Jev 불필요)**
-
-1. 원본과 동시에 켜지 말고 설치·새로고침합니다. 예산 트리밍과 Jev는 구조화된 스캔 이벤트를 지원하는 실리태번에서 작동합니다 (1.19.1 통합 검증).
-2. 확장 메뉴 → 로어북 예산 관리 → 책 추가 → 우선순위(1~5)·예산·선택적 상시 주입 우선 보호 → 저장.
-3. 평소처럼 롤플하세요. 월드인포인포를 함께 쓴다면 책 버튼으로 실제 주입이 확인된 로어를 확인합니다. 기본 키워드·벡터로 충분하면 여기까지!
-
-**B. 선택: Jev까지 사용하기**
-
-1. 위 예산 설정을 마친 뒤 아래 구독 전용 NanoGPT Custom 연결 프로필을 준비하고 별도 로어북 Jev 호출 메뉴에서 현재 캐릭터의 Jev 사용·프로필·총예산을 설정해 저장합니다.
-2. 평소처럼 롤플하고 최근 호출 결과를 확인합니다. 호환 월드인포인포(.13 이상)에서는 실제 주입이 확인된 Jev 로어에 🔮가 표시됩니다. 현재 함께 검증한 버전은 .22입니다.
-
+<p align="left"><img src="assets/readme/mobile/ko/ui-extension-menu.svg" alt="확장 메뉴" width="480" />
 ## 📖 사용 설명서
 
-> 안내 이미지는 실제 실리태번 확장의 조작 화면을 바탕으로 정리한 한영 병기 UI 목업입니다. 설정값과 로어북은 이해를 돕기 위한 예시입니다.
+### ① 로어북마다 예산 정하기 (Jev 안 써도 됩니다!)
 
-### 1. 로어북 예산 관리기 메뉴 열기
+확장 메뉴 → **로어북 예산 관리** → 로어북 추가
 
-<p align="left"><img src="assets/readme/mobile/ui-budget-manager.svg" alt="예산 관리 화면 / Budget manager" width="480" /></p>
+<p align="left"><img src="assets/readme/mobile/ko/ui-budget-manager.svg" alt="예산 관리 화면" width="480" />
+**우선순위:** 숫자가 높을수록 먼저 고려합니다. (기본 3)
 
-#### 책을 추가하고 저장하기
+**주입 예산:** 책 한 권에 허용할 최대 토큰 수.
 
-- 현재 캐릭터의 기본·추가 연결 책을 먼저 보여 줍니다.
-- **로어북 추가:** 연결된 다른 책을 카드로 추가.
-- **모든 로어북 보기:** 다른 책도 선택 가능. 현재 캐릭터를 특정할 수 없으면 전체 표시.
-- 카드마다 접기·펼치기, 우선순위·예산 요약 확인.
-- X: 편집 목록에서만 제외.
-- 변경한 설정만 저장하며 실패한 책은 다시 시도할 수 있습니다.
+**상시 주입 우선 보호:** 파란불을 먼저 챙기고 싶을 때 체크. (기본 꺼짐)
 
-목록 필터나 카드 제거로 실제 로어북의 연결·활성화 상태가 바뀌거나 책이 삭제되지는 않습니다.
+책마다 원하는 값을 정한 뒤 저장하세요!
 
-원본 명령어 `/stlo 로어북 이름`으로 월드 정보 편집기의 해당 책을 선택하고 설정창을 열 수도 있어요.
+**예를 들어 전체 월드 인포 예산이 8,000토큰이라면?**
 
-#### 메뉴별로 할 수 있는 것
+- **👤 캐릭터 설정:** 우선순위 5 / 전체 예산 공유
+- **🌍 세계관:** 우선순위 4 / 전체 예산 공유
+- **📕 메모리북:** 우선순위 3 / 최대 2,000
 
-**로어북 예산 관리 — 책별 설정**
+중요한 책부터 고려하도록 정해 주는 예시입니다. 2,000토큰은 무조건 채워 주겠다는 뜻이 아니라 **최대치**예요.
 
-| 설정 | 기능 |
-| --- | --- |
-| 로어북 우선순위 (1–5) | 중요한 책을 먼저 처리 (기본 3) |
-| 상시 주입 우선 보호 | 파란불 우선 고려. 공통 옵션, 기본 꺼짐 |
-| 세부 순서 조정 | 순서를 미세 조절 |
-| 예산 | 책의 최대 주입량. Jev 사용 시 우선 배정 기준 |
-| 예산 초과 시 무작위 제외 | 이미 발동한 일반 항목 선택 순서 섞기 |
-| 벡터 유사도 임계값 | 기본 벡터 검색 기준. 빈 칸은 전역값 |
-| 이 로어북은 Jev 판정에서 제외 | 해당 책은 기존 발동 방식 유지. 현재 캐릭터의 Jev 사용 시 표시 (그룹·기존 관리 예외 유지) |
-| 그룹 채팅 설정 | 발언 캐릭터별 우선순위·활성 여부 |
+**예산 방식은 네 가지!**
 
-**로어북 Jev 호출 — 선택 기능**
+<p align="left"><img src="assets/readme/mobile/ko/ui-budget-modes.svg" alt="예산 방식 선택" width="480" />
+- **개별 제한 없음:** 다른 책과 전체 예산 공유
+- **전체 월드 정보 예산의 비율 (%):** 전체 8,000의 25% → 최대 2,000
+- **최대 컨텍스트 크기의 비율 (%):** 모델의 전체 컨텍스트 대비 상한 설정
+- **직접 토큰 수 지정:** 원하는 최대 토큰 수 직접 입력
 
-- 현재 캐릭터 Jev 사용 체크/해제 (그룹은 기존 책별 설정).
-- 전체 주입 예산과 나노GPT 연결 프로필: 공통값.
-- 판정 대상·인식 범위·판정 프롬프트: 공통 고급 설정.
+1. 상시 주입도 기본적으로 전체/책별 예산 안에 들어가야 합니다. 우선 보호는 예산을 무시하는 기능이 아닙니다.
+2. 기존 '예산 무시' 항목은 전체/책별 예산의 예외로 유지됩니다. Jev 적용 책에서는 Jev 총예산에 포함되며, Outlet은 Jev 총예산에서 제외됩니다.
+3. 저는 메모리북의 넥서스(Nexus)와 메모리(Memory)에 쓸 예산을 합쳐 100으로 잡고, 그중 메모리 로어북에 50% 정도를 배정합니다. 기억 외의 로어가 있다면 별도로 조절하시는 것이 좋습니다.
 
-1:1만 한다면 그룹 채팅 설정은 건드릴 필요 없습니다.
+<details>
+<summary>💡 예산 설정을 더 알고 싶다면</summary>
 
-#### 평소에는 이렇게 씁니다
+비율은 1~100%, 직접 토큰 수는 양의 정수입니다. 상시 주입 우선 보호는 모든 책에 공통 적용됩니다. 순서, 무작위 제외, 그룹 설정은 ⑤ 참고. Jev를 쓰지 않는다면 기존 키워드/벡터 호출을 그대로 사용합니다.
 
-예: 전체 월드 정보 예산이 8,000토큰인 경우.
+</details>
 
-| 책 | 우선순위 | 개별 예산 |
-| --- | --- | --- |
-| 👤 캐릭터 설정 | 5 | 전체 예산 공유 |
-| 🌍 세계관 | 4 | 전체 예산 공유 |
-| 📕 메모리북 | 3 | 최대 2,000토큰 |
+---
 
-파란불 기억을 먼저 넣고 싶다면 **상시 주입 우선 보호**를 켜세요. Jev 사용 시 개별 예산을 우선 배정하고 남은 몫은 공유합니다.
+### ② Jev 연결하기 (예산 관리만 쓸 거라면 패스)
 
-- **키워드·벡터로 충분하다면:** Jev OFF. 필요할 때만 책별 벡터 임계값 조절.
-- **Jev를 쓰고 싶다면:** 아래 나노GPT 연결·총예산 설정. Jev 때문에 기존 벡터 임계값을 바꿀 필요는 없습니다.
+> 과거: “다시는 중요한 결정을 혼자 내리지 않겠다.”
+>
+> 현재: “그때 약속해 놓고, 왜 또 나한테 숨겼어?”
 
-설정 저장 후 다시 롤플!
+정확히 같은 키워드가 없어도 Jev가 그 약속이 지금 장면에 필요한지 판단합니다.
 
-- 메모리북이 토큰을 너무 많이 먹으면 → 개별 예산 줄이기.
-- 중요한 파란불 기억이 빠지면 → 개별 예산과 전체 월드 정보 예산 확인.
+**왜 Jev 키는 직접 연동할 수 없고 나노GPT만 되나요?**  
+이 포크에서는 Jev를 나노GPT 구독 전용 경로로만 사용할 수 있습니다. Jev 키를 직접 연동하려면 별도 서버 플러그인까지 설치해야 하는데요… 제가 귀찮았습니다아…  
+실리가 언젠가… 플러그인 없어도 되도록 업데이트해주길… 🦥
 
-### 2. 우선순위와 순서
+#### 1. 현재 캐릭터에서 Jev 켜기
 
-| 설정 | 설명 |
-| --- | --- |
-| 로어북 우선순위 | 1~5, 기본 3. 숫자가 높을수록 먼저 처리 |
-| 세부 순서 조정 | −10,000~+10,000. 양수는 먼저, 음수는 나중 |
-| 그룹 채팅에만 적용 | 세부 순서 조정을 그룹 채팅에서만 사용 |
-| 상시 주입 우선 보호 | 포크에서 추가한 전역 옵션. 체크하면 상시 항목부터 고려 |
+확장 메뉴 → **로어북 Jev 호출**
 
-별도 우선순위나 순서 조정을 설정하지 않으면 실리태번 기본 순서를 유지합니다.
+<p align="left"><img src="assets/readme/mobile/ko/ui-jev-main.svg" alt="로어북 Jev 호출" width="480" />
+- Jev 사용 체크 (새 캐릭터는 기본 꺼짐)
+- 연결 프로필 선택
+- Jev 전체 주입 예산 (토큰) 지정 → 저장
 
-**원본의 처리 순서 계산:** `우선순위 × 10,000 + 세부 순서값 + 항목 순서` (항목 순서값 최대 9,999).
+**처음엔 나머지 설정을 그대로 두셔도 됩니다!**
 
-큰 조정값은 다른 우선순위 단계에 영향을 줄 수 있어요. 작은 값부터 사용하세요. 이 설정은 처리 순서만 바꾸며 실제 프롬프트 삽입 위치나 활성화 조건은 바꾸지 않습니다.
+<details>
+<summary>💡 나노GPT 연결 프로필 준비하기 (이미 있다면 패스)</summary>
 
-#### 🔵 상시 주입 우선 보호
+기존에 사용 중인 구독 전용 Custom 연결 프로필이 있다면 그대로 선택하시면 됩니다.
 
-- 모든 로어북 공통. 기본값은 꺼짐.
-- 켜면 상시 항목의 예산을 먼저 고려합니다.
-- Sticky도 고려하지만 실제 삽입 순서값은 변경하지 않습니다.
-- 기존에 명시적으로 저장한 켜짐/꺼짐 값은 유지합니다.
-- 원래 순서가 좋다면 끄면 됩니다.
+- 나노GPT API 키의 Billing → Subscription only 설정
+- 실리태번 API 연결 → Chat Completion → Custom (OpenAI-compatible) 선택
+- 아래 주소와 API 키 입력 → 연결 프로필 저장
 
-> [!IMPORTANT]
-> **파란불도 무조건 들어가는 것은 아닙니다.** 개별 또는 전체 예산이 부족하면 상시 항목도 제외될 수 있어요. 기존 '예산 무시' 설정은 유지합니다.
+```txt
+https://nano-gpt.com/api/subscription/v1
+```
 
-### 3. 로어북별 예산
+실리태번의 기본 NanoGPT 연결 프로필이 아닌 Custom 연결 프로필을 사용합니다. 메인 롤플 모델을 변경할 필요는 없습니다.
 
-<p align="left"><img src="assets/readme/mobile/ui-budget-modes.svg" alt="예산 방식 선택 / Budget mode selector" width="480" /></p>
+</details>
 
-모든 로어북은 전체 월드 정보 예산을 공유합니다. 개별 예산은 미리 확보되는 공간이 아니라 해당 로어북의 최대 사용량입니다.
+<details>
+<summary>💡 캐릭터마다 적용되나요?</summary>
 
-| 예산 방식 | 책의 최대 사용량 |
-| --- | --- |
-| 개별 제한 없음 (전체 예산 공유) | 별도 STLO 제한 없이 전체 예산 공유 |
-| 전체 월드 정보 예산의 비율 (%) | 전체 월드 정보 예산의 1~100% |
-| 최대 컨텍스트 크기의 비율 (%) | 현재 사용 가능 컨텍스트의 1~100% |
-| 직접 토큰 수 지정 | 양의 정수 토큰 수 |
+1:1 채팅은 캐릭터마다 Jev를 켜고 끌 수 있습니다. 연결 프로필, 총예산, 고급 설정은 공통입니다.  
+그룹 채팅은 책별로 사용 여부를 정합니다. 특정 책만 기존 방식으로 사용하고 싶다면 예산 관리 카드에서 Jev 제외를 선택하세요.
 
-**예시:** 전체 월드 정보 예산 8,000토큰 × 25% = 최대 2,000토큰.
+</details>
 
-실제 활성 항목이 적거나 전체 예산이 부족하면 그보다 적게 들어갑니다.
+#### 2. 제브에게 어떤 기억을 보여 줄까?
 
-#### 예산 초과 시 항목을 무작위로 제외
+- **전체 로어북 항목 (기본값): **기존 검색에서 놓친 기억도 판단 (인풋 토큰이 가장 큼)
+- **벡터/키워드 검색 후보:** 기존 검색에 잡힌 기억만 판단 (벡터를 쓰면 벡터 비용이 나가지만 인풋 토큰은 적어짐)
+- **입력량에 따라 자동 전환 (실험):** 예상 입력량이 56,000토큰 이하면 전체를, 넘으면 검색 후보에 장기 기억 등의 단서를 보강해 판정 (벡터 검색이 불가능하거나 후보가 없으면 전체 판정)
 
-원본 STLO의 랜덤 트리밍 기능입니다.
+처음에는 전체 로어북 항목으로 쓰세요. 로어북이 정말 커졌을 때만 ⑥의 자동 전환을 고려해 보세요.
 
-- 상시 주입 우선 보호 ON: 상시 항목은 기존 순서 유지, 일반 항목 순서는 섞기.
-- 책별 예산 트리밍: 일반 항목 뒤에서 Jev 선택 항목을 판정 점수순으로 고려.
+**Jev가 읽을 로어의 양이 아니라, 골라낸 로어를 주입할 최대 토큰 수입니다.**  
+Jev 적용 책의 상시 주입 로어도 포함하며 전체 월드 인포 예산과 책별 예산도 함께 적용합니다.
 
-#### 예산에서 제외하는 방식
+<details>
+<summary>🧮 예산은 어떻게 적용될까?</summary>
 
-최종 프롬프트 문자열에서 삭제하지 않고 활성화 항목 구조에서 직접 제외합니다. 재귀 검색에서 이미 다른 로어를 발동시킨 항목이 최종 예산에서 제외돼도 앞선 발동 효과까지 모두 취소되지는 않습니다.
+전체 월드 인포 예산, 책별 예산, Jev 총예산을 모두 만족해야 합니다. 책별 최대치는 우선 배정의 기준이며 남는 공간은 공유합니다.
 
-### 4. 선택 기능: Jev로 현재 장면에 필요한 로어 골라 주입
+예를 들어 Memory의 최대 3,000토큰 중 파란불에 2,000토큰을 썼다면 추가 기억은 최대 1,000토큰입니다. 전체 예산과 Jev 예산도 충족해야 합니다. 기본은 전문 주입이며 부분 주입을 사용해도 전문 기준 예산은 그대로입니다.
 
-**Jev가 필요한 상황?**
+후보가 너무 많아 모델 또는 인풋 한도의 예산을 초과하게 되면 요청을 나누어 처리합니다. 선택된 로어도 실제 발동과 주입 조건을 통과해야 롤플 모델에 들어갑니다.
 
-예전 약속: “다시는 중요한 결정을 혼자 내리지 않을게.”
+</details>
 
-한참 뒤의 대사: “왜 또 나한테 숨겼어?”
+#### 🎁 보너스 체크박스 (선택 사항입니다)
 
-같은 키워드가 나오지 않아도 [TypeSafe Jev 1.14](https://nano-gpt.com/models/decisions/typesafe/jev-1.14)가 예전 약속이 지금 필요한지 판정합니다. 둘만의 농담, 풀리지 않은 갈등, 캐릭터의 습관도 같은 방식으로 고려할 수 있어요.
+지금 장면에 필요한 기억 말고도 예전의 장난, 별명, 오래된 추억이 불쑥 떠오르면 재밌지 않을까? 싶어서 넣은 기능입니다.
 
-**Jev는 이미 저장된 로어를 골라 주는 판정 모델입니다.**
+로어북 Jev 호출 → **Jev 고급 설정** → 기본 판정 성향 옆 🎁 **보너스** 체크 → 저장.
 
-- 선택된 항목을 점수순으로 예산에 맞게 추려 실리태번에 전달합니다.
-- 큰 입력은 자동으로 나눕니다.
-- 실제 RP 답변은 평소 사용하던 모델이 생성합니다.
-- 별도 벡터 인덱스나 서버 플러그인은 필요 없습니다.
-- 새 기억을 만들거나 기존 로어를 요약·수정하지 않습니다.
+<p align="left"><img src="assets/readme/mobile/ko/ui-jev-bonus.svg" alt="보너스" width="480" />
+**Jev가 지금 장면에 재미나 의외성을 더할 기억도 함께 찾습니다.**
 
-기존 Jev 출처 표시(월드인포인포 .4 / STLO .1부터 호환)는 유지되며, 호환 월드인포인포 .13 이상 / STLO .6 이상에서는 주입 확인 및 계측 연동까지 지원합니다. 표시를 위해 별도 검색·AI 호출이 발생하지 않으며 두 확장은 단독 사용도 가능해요.
+- 기본 꺼짐. 취향에 따라 켜세요!
+- 오래된 별명이나 둘만의 농담처럼 장면을 더 재미있게 만들 기억도 함께 고려합니다.
+- 캐릭터와 상황에 어울리는 기억을 고릅니다.
 
-#### 사용 설정
+무작위 추첨이나 별도의 추가 슬롯이 아닙니다. 선택 기준을 넓히는 옵션일 뿐이고 기존 예산 규칙이 똑같이 적용됩니다.
 
-<p align="left"><img src="assets/readme/mobile/ui-jev-settings.svg" alt="Jev 설정 / Jev settings" width="480" /></p>
+---
 
-결과가 궁금할 때는 **로어북 예산 관리 → 최근 주입 계산 보기**를 누르세요. 호환 챗탑바의 저울 버튼에서도 열 수 있습니다.
+### ③ 다시 롤플! 궁금할 때만 호출 결과 확인하기 (통제광 전용)
 
-**1단계. 나노GPT 연결 준비**
+**로어북 예산 관리 → 최근 주입 계산 보기**  
+또는 호환 챗탑바의 메모리북 옆 ⚖️ 아이콘
 
-1. 나노GPT 구독 API 키 준비.
-2. 잔액 결제를 막으려면 **Billing → Subscription only** 설정.
-3. 실리태번 API 연결 → **Chat Completion → Custom (OpenAI-compatible)**.
-4. 주소 `https://nano-gpt.com/api/subscription/v1`와 해당 주소에 저장한 키를 연결 프로필로 저장.
+**Jev를 쓴다면?**
 
-일반 나노GPT API 주소나 실리태번 NanoGPT 전용 연결 프로필은 현재 선택할 수 없습니다.
+<p align="left"><img src="assets/readme/mobile/ko/ui-jev-report.svg" alt="Jev 검색 결과" width="480" />
+- **기억 검색 결과:** 판정 완료 → Jev 선택 → 예산 내 선택 → 실제 발동 순으로 각 단계의 로어 수 확인
+- **Jev 주입 예산 사용량:** 설정한 주입 예산 중 몇 토큰을 사용했고 얼마나 남았는지 (원문 전체 기준 추정치)
+- **Jev AI 사용량:** Jev가 기억을 판단하는 데 사용한 입력+출력 토큰, 요청 횟수, 소요 시간
+- **실제 주입 여부:** 발동한 Jev 로어가 이번 롤플 프롬프트에 실제로 들어갔는지, 제외됐는지, 확인할 수 없는지
 
-**2단계. 현재 캐릭터에서 Jev 켜기**
+**Jev를 안 쓴다면?**
 
-1. 1:1 캐릭터 채팅 → 확장 메뉴 → **로어북 Jev 호출**.
-2. **Jev 사용** 체크.
-3. 나노GPT 연결 프로필·Jev 전체 주입 예산 (토큰) 지정.
-4. 설정 저장. 별도로 책을 고를 필요는 없어요.
+<p align="left"><img src="assets/readme/mobile/ko/ui-budget-report.svg" alt="최근 로어북 예산 보고서" width="480" />
+같은 버튼으로 최근 로어북 예산 보고서를 엽니다. 발동된 로어와 예산 때문에 제외된 항목을 확인하고 책별 예산도 살펴볼 수 있습니다. 예산 검사 기록이 있을 때 사용할 수 있습니다.
 
-평소처럼 롤플하면 STLO가 `typesafe/jev-1.14`를 자동 지정합니다. 메인 RP API나 프로필의 일반 채팅 모델을 바꿀 필요 없습니다.
+**이번 롤플에 진짜 들어갔는지도 보고 싶다면?**
 
-> 🦥 **왜 Jev 키는 직접 연동할 수 없고 나노GPT만 되나요?** 이 포크에서는 Jev를 나노GPT 구독 전용 경로로만 사용할 수 있습니다. Jev 키를 직접 연동하려면 별도 서버 플러그인까지 설치해야 하는데요… 제가 귀찮았습니다. 실리태번이 언젠가 플러그인 없이 Jev 키를 직접 연동할 수 있게 해 주는 그날까지 느긋하게 기다리겠습니다. (괜히 게으름뱅이가 아닙니다. 🦥)
+호환 월드인포인포(.13 이상)를 같이 쓰세요. 주입 확인 근거와 동일 본문의 토큰 계측을 공유합니다. 근거가 없으면 미계측으로 남아요.
 
-| 적용 범위 | 설정 |
-| --- | --- |
-| 1:1 채팅 | 현재 캐릭터별 ON/OFF. ON은 활성화된 책 중 제외하지 않은 적격 항목 적용. 미설정 캐릭터는 기존 책별 설정과 무관하게 OFF |
-| 그룹 채팅 | 로어북 예산 관리의 책별 Jev 설정 사용 |
-| 공통 설정 | 총예산·연결 프로필·고급 설정 |
+<details>
+<summary>💡 보고서를 더 자세히 읽고 싶을 때</summary>
 
-#### 어떤 로어를 Jev에게 보여 줄까요?
+책별 전문 기준 한도, 사용량, 잔여량, 발동 수와 스캔 탈락 수, 최근 8회 완료/취소 실행 숫자 기록, 후보 및 예산 판정 및 부분 주입 상세(사용 시), 요청, 사용량, 시간을 펼쳐 확인할 수 있습니다.
 
-| 판정 대상 | 차이 |
-| --- | --- |
-| **전체 로어북 항목 (기본값)** | 기존 검색에서 놓친 일반 로어까지 평가 |
-| **벡터·키워드 검색 후보** | 기존 검색에 걸린 적격 항목만 평가. 놓친 항목은 되살릴 수 없음 |
-| **입력량에 따라 자동 전환 (실험)** | 예상 입력량이 기준 이하면 전체를 판정하고, 넘으면 검색 결과에 기억 후보를 보태 판정 |
+Jev를 끄면 일반 예산 검사 보고서가 열립니다. Jev 사용량이나 최종 RP 주입량을 표시하지 않습니다.
 
-특정 책만 기존 호출 방식으로 쓰고 싶다면 예산 관리 카드의 Jev 제외 옵션을 사용하세요.
+Jev가 읽은 입력, 전문 기준 예산, 실제 RP에 들어간 개별 본문 토큰은 서로 다른 숫자예요. 공급자 보고값과 호스트 추정값은 다르며 캐시 토큰은 중복 더하지 않습니다. 미계측은 0이 아니고 청구액을 확정하지 못합니다. 보고서를 여는 데 새 AI 요청은 없습니다.
 
-**로어북이 너무 커졌다면? 입력량에 따라 자동 전환 (실험)**
+특수 발동 규칙은 그대로이며 비활성 항목은 판정하지 않습니다. 저장된 원문이나 발동 설정을 변경하지 않아요.
 
-Jev 판정 대상에서 **입력량에 따라 자동 전환 (실험)**을 선택하면 **자동 전환 기준 (예상 입력 토큰)**이 나타납니다. 기본값은 56,000입니다. 실제 주입량은 별도의 Jev 전체 예산으로 제한합니다.
+</details>
 
-- 전체 판정 예상 입력량이 기준 이하면 적격 항목 전체를 판단합니다.
-- 기준을 넘으면 기존 검색 후보에 오래된 약속·습관 등 장기 기억 단서, 짧은 기록, 명시적인 LT/NPC 역할, 제목·키워드 일치, 같은 채팅의 비교 가능한 최근 기록을 더합니다.
-- 벡터 검색을 사용할 수 없거나 적격 검색 결과가 없으면 전체 판단으로 돌아갑니다.
+---
 
-추가 후보도 Jev의 기존 판정과 모든 예산을 통과해야 합니다. 기억을 완벽하게 찾아낸다는 보장은 없어요. 기본 전체 판단이 잘 맞는 분은 그대로 쓰세요!
+### ④ 책마다 벡터 검색 민감도 조절하기 (선택 사항)
 
-**긴 기억 전체를 넣기 부담스럽다면? 부분 주입 (실험)**
+로어북 예산 관리 → 해당 책 → **고급 설정 → 벡터 유사도 임계값**.
 
-Jev 고급 설정 → **부분 주입 (실험)**을 체크합니다. 기본값은 꺼짐.
+<p align="left"><img src="assets/readme/mobile/ko/ui-book-advanced.svg" alt="고급 설정" width="480" />
+**임계값 설정**
 
-Timeline/Scene/Result 형식의 적격 긴 기억에서만, 내장 판정 프롬프트를 쓰고 읽기 제한이 없을 때 안전한 발췌를 고를 수 있습니다. 기존 Jev 요청에서 원문 문단을 고르는 방식으로 불확실하면 전문을 유지해요. 원본 로어를 요약하거나 수정하는 기능이 아닙니다.
+- **낮게:** 좀 더 폭넓게
+- **높게:** 더 비슷한 내용만
+- **빈 칸:** 실리태번 전체 설정값 사용
 
-> [!IMPORTANT]
-> 예산과 발동은 여전히 전문 기준입니다. 발췌로 남은 공간에 다른 로어를 더 넣지 않아요. 판정 입력이 늘 수 있어서 실제 절약량이나 비용 절감을 보장하지 않습니다. 두 실험 옵션 모두 필요한 분만 켜 보세요.
+0~1 사이에서 지정하고 저장하세요. 실리태번 벡터 저장소 설정이 필요합니다.
 
-특수 벡터 항목과 세부 조건은 아래 7번을 참고하세요.
+<details>
+<summary>💡 책마다 다른 값을 쓸 경우</summary>
 
-#### 예산은 세 가지를 함께 적용합니다
+같은 값은 한 번의 벡터 검색으로 처리합니다. 다른 값은 검색을 나눠 중복을 제거하고 결과를 번갈아 합칩니다. 전체 검색 최대 개수 한도는 공유합니다. 별도의 벡터 토큰 예산은 생기지 않으며 요청이 늘면 비용과 시간도 늘 수 있습니다.
 
-| 예산 | 의미 |
-| --- | --- |
-| 실리태번 전체 월드 정보 예산 | 모든 책을 합친 상한 |
-| STLO 로어북별 예산 | 각 책의 최대 사용량 |
-| Jev 전체 주입 예산 (기본 10,000토큰) | Jev 적용 책의 실제 주입 상한 (Outlet 제외), 그 책의 상시 항목부터 계산 |
+</details>
 
-**세 개를 합쳐서 더 많이 넣는 것이 아닙니다!**
+---
 
-메모리북 예산이 3,000토큰이고 파란불 기억이 이미 2,000토큰 들어갔다면?
+### ⑤ 순서 조정, 무작위 제외, 그룹 채팅 (선택 사항)
 
-- Jev가 추가로 고를 수 있는 기억: **최대 1,000토큰**
-- Jev 총예산을 10,000으로 정해도 책별 한도는 그대로입니다.
-- 기존 책별 예산을 Jev 선택 항목에 우선 배정하며 사용하지 못한 몫은 공유합니다.
+기본 예산 관리에 익숙해진 뒤 필요한 분만 설정하세요!
 
-세부 배정 방식과 예산 무시 항목은 7번에서 설명합니다.
+#### 🎛️ 책의 순서를 더 조절하고 싶다면
 
-#### 평소에는 롤플하고 결과만 확인하기
+고급 설정 → 순서 조정 사용
 
-설정 후에는 평소처럼 롤플하세요. 궁금할 때 **최근 주입 계산 보기**를 누르면 됩니다.
+−10,000~+10,000  
+양수는 먼저, 음수는 나중에 처리합니다. 값이 너무 크면 우선순위 구간을 넘어갈 수 있으므로 작은 값부터 쓰세요. 그룹 채팅에서만 적용하도록 선택할 수도 있습니다.
 
-- **판정 완료 → Jev 선택 → 예산 내 선택 → 실제 발동:** Jev가 몇 개의 로어를 판정했고, 그중 몇 개를 선택해 예산 안에 넣었으며, 실제로 몇 개가 발동했는지.
-- **Jev 주입 예산 사용량:** 설정한 주입 예산 중 몇 토큰을 사용했고 얼마나 남았는지. 발동한 Jev 로어의 원문 토큰은 원문 전체 기준의 추정치입니다.
-- **Jev AI 사용량:** 기억을 판단할 때 사용한 입력·출력 토큰(공급자 보고값), AI 요청 횟수, 소요 시간.
-- **실제 주입 여부:** 발동한 Jev 로어가 실제 요청에 들어갔는지, 빠졌는지, 확인할 수 없는지. 호환 월드인포인포의 확인 근거를 사용하며 발동이 곧 주입이라는 뜻은 아니에요!
-- 로어북별 예산, 최근 실행 비교, 후보·예산 상세, 부분 주입 상세(사용 시), 기술 진단 정보는 기본 접힘입니다. 기존 추정치·캐시·사용량·시간의 상세 수치를 유지합니다.
+#### 🎲 같은 로어만 반복해서 선택된다면
 
-<p align="left"><img src="assets/readme/mobile/ui-jev-report.svg" alt="Jev 검색 결과 / Jev search result" width="480" /></p>
+로어북 예산 관리 → 원하는 책 선택 → 개별 제한 없음이 아닌 예산 방식 선택 → 토큰 수 또는 비율 입력란 아래에 **'예산 초과 시 항목을 무작위로 제외'** 체크박스가 나타납니다.
 
-**Jev를 끄고 예산 관리만 쓴다면?**
+무작위 제외는 이미 발동한 항목의 예산 처리 순서를 섞는 기능입니다.
 
-최근 예산 검사 기록이 있다면 같은 보고서 열기 동작으로 **최근 로어북 예산 보고서**를 볼 수 있습니다. 일반 로어의 실제 발동 수와 STLO 예산 탈락 수, 책별 한도·사용·잔여량을 확인해요. Jev 사용량이나 최종 RP 주입량을 지어내지 않습니다.
+상시 주입 우선 보호가 꺼져 있고 Jev도 적용되지 않은 책은 파란불도 무작위 제외 대상이 됩니다.
 
-<p align="left"><img src="assets/readme/mobile/ui-budget-report.svg" alt="최근 로어북 예산 보고서 / Budget-only report" width="480" /></p>
+상시 주입 우선 보호를 켜거나 해당 책에 Jev를 적용하면 파란불 순서는 유지하고, 기존 방식으로 발동한 일반 항목만 섞습니다. Jev가 고른 항목은 판정 순서를 유지합니다.
 
-입력창 왼쪽 확장 메뉴에서 **로어북 예산 관리**를 열고 제목 오른쪽의 **최근 주입 계산 보기**를 누르세요. 보고서가 있으면 호환 챗탑바의 메모리북 옆 저울 아이콘에서도 열 수 있어요. 최근 실행 비교는 현재 채팅·세션의 최근 8회 숫자 기록이며, 보고서를 여는 것만으로 새 AI 요청이나 토큰 계산이 시작되지는 않습니다.
+#### 🎭 그룹 채팅에서 발언 캐릭터마다 다르게
 
-오류가 나면 **Jev 재시도 / 답변 취소**를 선택합니다. 실패한 묶음만 재시도하고 키워드 호출로 몰래 대체하지 않아요. 후보 0개는 정상 결과일 수도 있습니다.
+책 카드 → 그룹 채팅 설정 → 캐릭터 추가 → 우선순위와 순서 지정  
+지정한 캐릭터가 발언할 때만 사용하도록 체크할 수 있습니다.
 
-#### 💸 Jev API 비용과 입력량
+별도 지정이 없는 캐릭터는 책의 기본 설정을 따릅니다. 발언 캐릭터 제한을 켰는데 지정된 캐릭터가 없으면 그룹 발언에서 책이 제외됩니다. 1:1은 일반 설정을 따릅니다.
 
-> [!IMPORTANT]
-> **Jev가 읽을 로어의 양이 아니라, 골라낸 로어를 주입할 최대 토큰 수입니다.** 예를 들어 Jev가 50,000토큰 분량의 후보를 읽고 3,000토큰의 주입 예산 안에서 로어를 고를 수 있어요. Jev 적용 책의 상시 로어도 포함하고 다른 예산 한도도 지킵니다.
+저장된 로어의 주입 위치나 발동 조건은 변경하지 않습니다. 다만 이번 생성에서 적용되는 처리 순서와 주입 순서에는 영향을 줄 수 있습니다.
 
-- 최근 대화·일반 상시 주입 배경·후보 로어 본문이 나노GPT를 거쳐 Jev 모델에 전달됩니다.
-- 별도 판정 요청으로 시간이 추가될 수 있습니다.
-- 구독 포함 여부와 사용량 한도는 [나노GPT 구독·결제 정책](https://nano-gpt.com/support)을 확인하세요. 구독이라고 무조건 무제한·무료인 것은 아닙니다.
+---
 
-입력 제한과 오류 처리의 자세한 설명은 7번에 정리했습니다.
+### ⑥ Jev 고급 설정과 실제 판정 방식 (제대로 공부하고 싶은 사람만)
 
-### 5. 선택 기능: 로어북별 벡터 유사도 임계값
+#### 1. Jev의 기본 설정 (잘 된다면 그대로!)
 
-<p align="left"><img src="assets/readme/mobile/ui-book-advanced.svg" alt="고급 설정 / Advanced book settings" width="480" /></p>
+기본값부터 알아 두면 고급 설정을 이해하기 쉽습니다.
 
-Jev를 사용하지 않을 때 기존 벡터화된 로어북을 검색하는 유사도 기준입니다. 실리태번의 벡터 저장소 설정 자체를 대체하거나 로어북을 자동으로 벡터화하지 않습니다.
+- **사용 모델:** TypeSafe Jev 1.14
+- **최근 메시지 수:** 시스템 메시지를 제외한 20개
+- **메시지/로어 글자 제한:** 0 (원문 전체를 읽음)
+- **Jev 전체 주입 예산:** 10,000토큰
+- **판정 대상:** 전체 로어북 항목
+- **기본 판정 성향:** 균형
+- **🎁 보너스:** 꺼짐
+- **부분 주입 (실험):** 꺼짐
 
-- 미입력: 전역 벡터 유사도 임계값을 사용합니다.
-- 0~1 입력: 해당 로어북의 검색 임계값을 지정합니다. 일반적으로 높을수록 관련성이 높은 후보만 남습니다.
-- 다시 전역값을 쓰려면 입력칸을 비우고 저장합니다.
+판정 성향은 엄격/균형/관대 중에서 선택하거나 사용자 프롬프트를 사용할 수 있습니다. 프롬프트는 이름을 정해 저장, 복제, 가져오기, 내보내기가 가능해요.
 
-메모리 로어북 0.35, 세계관 로어북 0.60과 같은 설정이 가능합니다. 위 값은 설정 예시이며 특정 모델의 권장값이 아닙니다.
+#### 2. Jev는 대체 뭘 읽고, 어떻게 기억을 고를까?
 
-**임계값은 검색 후보를 결정하는 기준이고, 예산은 활성화된 로어가 얼마나 주입될 수 있는지의 상한입니다.** 기존의 로어북별 예산을 활용하며, 벡터 전용 토큰 예산을 별도로 추가하거나 검색 최대 항목 수를 책마다 늘리는 기능은 아닙니다.
+**① 먼저 읽습니다.**  
+최근 대화 + 상시 주입 배경 + 판정 대상 로어의 원문을 Jev에 보냅니다. 활성화된 로어북의 판정 가능한 항목만 대상이고, 비활성 항목은 제외합니다.
 
-**여러 책의 값이 다르면?**
+**② 지금 필요한 로어를 고릅니다.**  
+Jev가 후보 하나하나를 보고 이번 장면에 포함할지 제외할지 판단합니다. 선택된 로어의 관련성 점수도 반영합니다.
 
-- 같은 임계값: 단일 벡터 검색.
-- 다른 임계값: 값별 요청 분리 → 순환 배분 방식으로 합치기 → 중복 제거.
-- 합산 결과는 전역 최대 항목 수를 넘지 않습니다.
-- 응답에는 유사도 점수가 없으므로 그룹 간 점수순 재정렬은 하지 않습니다.
+**③ 예산에 맞게 추립니다.**  
+상시 주입 로어의 토큰을 먼저 계산하고, 남은 예산을 관련성에 따라 배분합니다. 실리태번 전체 월드 인포 예산, 책별 예산, Jev 전체 주입 예산을 모두 지킵니다.
 
-임계값 그룹이 늘어나면 벡터 제공자에 따라 요청 수, 비용, 지연이 늘어날 수 있습니다. 필요 없다면 입력하지 않는 것을 권합니다. 채팅 벡터화 등 다른 벡터 요청에는 적용되지 않습니다.
+**Jev가 읽는 분량과 실제 주입할 분량은 별개입니다!**
 
-### 6. 그룹 채팅
+글자 제한으로 Jev에게 로어의 일부만 보여 주더라도 예산은 선택된 로어의 원문 전체를 기준으로 계산합니다. 기본적으로 원문 전체를 주입하며, 부분 주입 기능을 켠 경우에만 발췌할 수 있습니다.
 
-1. **그룹 채팅 캐릭터별 설정 → 캐릭터 추가**.
-2. 각 캐릭터 카드에서 우선순위·세부 순서를 지정.
-3. 필요하면 **지정한 캐릭터가 말할 때만 사용** 체크.
+#### 3. 로어북이 너무 커졌다면? Jev 판정 대상과 벡터 검색
 
-- 지정되지 않은 캐릭터는 해당 책의 기본값 사용.
-- 옵션을 켰는데 배정된 캐릭터가 없으면 그룹 채팅 발언에서 책 제외.
-- 1:1 채팅은 일반 설정 사용.
-- 기존 저장 설정은 그대로 불러옵니다.
+**전체 로어북 항목 (기본값)**  
+Jev 대상 책의 일반 월드 인포 벡터 검색을 대체하고 모든 적격 로어를 판정합니다. 기존 검색에서 놓친 기억도 볼 수 있어요.
 
-### 7. 참고: Jev 고급 설정과 실제 판정 방식
+**벡터/키워드 검색 후보**  
+기존 검색에 걸린 로어만 Jev가 판정합니다. 추가 로컬 스캔 1회로 후보를 좁히지만 벡터 검색을 다시 실행하지는 않습니다.
 
-기본 설정만으로 만족스럽게 사용 중이라면 여기부터는 필요한 부분만 읽으세요.
+**입력량에 따라 자동 전환 (실험)**  
+Jev 판정 대상에서 선택하면 전체를 읽을지, 검색 후보를 보강해서 읽을지 자동으로 결정합니다.
 
-#### 판정 대상과 주입
+<p align="left"><img src="assets/readme/mobile/ko/ui-jev-auto-threshold.svg" alt="자동 전환 기준" width="480" />
+자동 전환 기준(예상 입력 토큰)의 기본값은 **56,000**입니다.
 
-| 설정 | 기본값 |
-| --- | --- |
-| 최근 대화 | 시스템 메시지를 제외한 최근 최대 20개 |
-| 메시지·로어 읽기 제한 | 0 = 무제한 (원문 전체) |
-| 전체 주입 예산 | 10,000토큰 |
-| 판정 프롬프트 | 균형형 |
-| 판정 대상 | 전체 로어북 항목 |
-| 적응형 임계값 (선택 시) | 56,000 추정 입력 토큰 |
-| 부분 주입 (실험) | 꺼짐 |
+- 기준 이하: 전체 로어북 항목 판정
+- 기준 초과: 검색 후보 + 검색에서 놓쳤을 수 있는 기억 후보 판정
+- 벡터 검색을 쓸 수 없거나 적격 후보가 없음: 전체 판정
 
-**Jev가 읽는 것**
+<details>
+<summary>💡 검색에서 놓친 기억을 어떻게 보강하나요?</summary>
 
-- 최근 대화 + Jev 적용 책의 일반 상시 주입 항목을 공통 배경으로 사용.
-- 후보 한 항목마다 독립적인 포함/제외 질문을 전달합니다.
-- 읽기 제한을 사용하더라도 전문 기준으로 예산을 판정합니다. 기본은 전문 주입이며, 선택적인 부분 주입은 안전한 발췌 질문을 기존 요청 범위 안에서만 추가합니다.
+오래된 약속, 습관, 비밀 같은 단서가 있는 기억이나 짧은 기록을 추가로 후보에 넣습니다. LT(장기 기억)/NPC로 명시된 항목, 구체적인 제목이나 키워드가 일치하는 항목, 같은 채팅에서 출처 위치로 최근 여부를 비교할 수 있는 기억(최대 3개)도 고려합니다.
 
-**판정 대상**
+UID나 목록 순서만으로 최근 기억이라고 판단하지는 않습니다.
 
-- 현재 활성화된 책의 적격 일반 항목만.
-- 초록불·벡터 표시 항목 모두 가능.
-- 비활성 항목 제외.
-- 활성화되지 않은 모든 로어북을 임의로 검색하지 않습니다.
+이렇게 추가한 후보도 Jev의 판정과 세 예산을 똑같이 적용받습니다. 별도의 AI 판정 단계나 벡터 검색은 추가되지 않습니다. 모든 적격 항목이 후보가 되면 보고서에는 전체 판정으로 표시합니다.
 
-**특수 발동 규칙은 기존 방식대로 처리합니다.**
+단서가 없는 긴 기억은 놓칠 수 있고, 짧은 기록이 많으면 비용이 전체 판정과 비슷할 수 있어요. 자동 전환 기준은 예상 입력량이지 주입 예산이 아닙니다.
 
-- 상시 주입, Outlet, 관리형 사이드 프롬프트
-- 명시적 활성화 데코레이터
-- Sticky·쿨다운·지연·재귀 전용
-- 캐릭터 필터·트리거 제한
+</details>
 
-저장된 로어북은 수정하지 않으며 기억을 자동 생성하지 않습니다.
+<details>
+<summary>💡 기존 벡터 검색은 모두 사라지나요?</summary>
 
-#### 🎛️ 고급 설정과 프롬프트
+아니요! Jev에서 제외한 책과 채팅/데이터뱅크/파일 벡터는 기존 설정을 유지합니다. 특수 벡터 항목에 기존 검색이 필요한 책은 그 검색도 보존될 수 있습니다.
 
-최근 대화 개수, 선택적 읽기 제한, 엄격 / 균형 / 관대 또는 사용자 지정 판정 프롬프트를 고를 수 있습니다. 균형형은 기존 판정 기준을 유지합니다.
+</details>
 
-- 프롬프트: 이름별 저장·전체 보기·이름 변경·복제·가져오기·내보내기·삭제.
-- 바깥의 설정 저장 버튼으로 적용.
-- 입력량이 늘면 호출 횟수가 같아도 시간과 비용이 늘 수 있어요.
-- 이전 별도 Jev 확보 예산 값은 데이터에 남아 있지만 사용하지 않습니다. 기존 책별 예산이 최대치 겸 우선 배정량입니다.
+#### 4. 긴 기억이 통째로 들어가는 게 부담스럽다면? 부분 주입 (실험)
 
-#### 🧮 우선 배정과 예산 예외
+긴 사건 기록에서 필요한 원문 문단만 골라 넣는 기능입니다. 새로 요약해서 저장하거나 기존 로어를 수정하는 기능은 아니에요.
 
-- 개별 예산은 Jev 승인 항목의 우선 배정 기준이자 최대치입니다. 상시 항목도 포함합니다.
-- 사용하지 못한 몫은 공통 예산으로 돌아갑니다. 배정 충돌은 책 중요도 기준.
-- 세 가지 상한과 항목 단위 주입 조건을 모두 유지합니다.
-- 우선 배정 이후 남은 공간은 판정 점수순으로 채웁니다. 원래 삽입 위치와 순서는 유지합니다.
-- 특수 항목은 기존 발동 규칙을 따르지만 실제 주입된 본문은 Jev 예산에 포함됩니다.
-- 기존 예산 무시 항목: 월드 정보·책별 예산의 예외는 유지하되 Jev 적용 책의 별도 총예산에는 포함됩니다.
-- 예산에 들어갈 수 없는 상시 항목은 미리 확보하지 않습니다.
-- 기존 발동·재귀 규칙과 항목 단위 주입으로 공간이 남을 수 있습니다.
+로어북 Jev 호출 → Jev 고급 설정 → **부분 주입 (실험)** 체크 (기본 꺼짐)
 
-#### 🔍 Jev 판정 대상과 제외 설정 — 세부 규칙
+<details>
+<summary>💡 어떤 기억에 적용되나요?</summary>
 
-**전체 로어북 항목**
+아래 조건을 모두 충족하는 긴 기억에만 적용합니다.
 
-- Jev 적용 책의 일반 월드 인포 벡터 검색을 대체합니다.
-- Jev 제외 책과 채팅·데이터뱅크/파일 벡터는 기존 설정을 유지합니다.
-- 벡터 검색이 필요한 특수 항목이 포함된 책은 인덱스·발동 규칙을 보호하기 위해 책 단위의 기존 검색을 유지합니다.
+- 내장 판정 프롬프트 사용
+- 메시지/로어 읽기 제한 없음
+- Timeline/Scene/Result 구조가 분명한 적격 기억
 
-**벡터·키워드 검색 후보**
+기존 Jev 요청 안에서 원문 전체와 안전한 문단 발췌를 선택지로 제시합니다. 원문 전체도 항상 선택할 수 있고 새 AI 요청은 추가하지 않습니다.
 
-- 기존 벡터 검색은 설정대로 한 번 실행.
-- 선택 모드에서만 로컬 후보 스캔 1회 추가. 벡터 검색을 반복하지 않습니다.
-- 기존 책별 벡터 임계값에 따라 요청 자체는 나뉠 수 있습니다.
-- 검색에서 놓친 항목은 되살리지 못합니다.
-- 재귀·그룹·예산 규칙이 후보 및 최종 활성화에 영향을 줍니다.
+판정이 불확실하거나 원문이 바뀌었거나 선택이 유효하지 않으면 원문 전체를 유지합니다. 발췌할 때는 원문 문단을 골라 생략된 부분을 표시합니다.
 
-**입력량에 따라 자동 전환 (실험)**
+</details>
 
-전체 예상 입력량으로 판단 범위를 정합니다. 기준 초과 시 기존 검색에 장기 기억 단서·512 UTF-16 코드 단위 이하의 짧은 기록·명시적인 LT/NPC 메타데이터·구체적인 제목/키워드 일치·같은 채팅에서 출처 위치를 비교할 수 있는 최근 기록 최대 3개를 보강합니다. UID나 목록 순서만으로 최근성을 정하지 않아요. 보강 결과가 전체와 같으면 전체 판단으로 표시됩니다. 추가 벡터 검색이나 별도 AI 단계는 없고, 메타데이터 없는 긴 암시적 기억은 여전히 놓칠 수 있습니다. [적응형 세부 기록](docs/jev-adaptive-coverage.md)
+<details>
+<summary>💡 발췌하고 남은 예산에 다른 기억을 더 넣나요?</summary>
 
-**부분 주입 (실험)**
+아니요. 발동, 재귀, 예산 검사를 원문 전체 기준으로 먼저 끝냅니다. 발췌로 공간이 남아도 다른 로어를 추가로 넣지 않습니다. 저장된 원문 역시 그대로 유지합니다.
 
-내장 프롬프트·읽기 제한 없음·적격 긴 Timeline/Scene/Result가 조건입니다. 기존 Jev 묶음 안에서 전문과 발췌 선택지를 제시할 수 있으며 입력/절약 추정치와 요청 크기 조건을 통과할 때만 질문을 넣습니다. 설정된 0.85 이상의 선택 확신, 유효한 응답, 최종 스캔의 정확한 원문/선택 항목 일치를 모두 확인한 경우에만 원문 문단을 발췌합니다. Timeline/Result·중요 맥락을 유지하고 생략 구간을 표시하며, 불확실하면 전문 유지. 원문·UID·발동·재귀·전문 예산 규칙을 바꾸지 않습니다. [부분 주입 세부 기록](docs/jev-partial-injection.md)
+확장 자체의 추정치와 요청 크기 조건에 맞는 발췌만 제안합니다. 보고서에 표시되는 줄인 문자 수는 실제 토큰 절감량이 아닙니다.
 
-Jev OFF: 기존 검색 방식 유지. 저장된 벡터·로어·발동 설정은 변경하지 않습니다.
+</details>
 
-#### 📊 요청 크기와 오류 처리
+**토큰이 무조건 절약되는 것은 아닙니다.**
 
-| 범위 | 나노GPT 모델 안내 | 로컬 계획 추정치 |
-| --- | --- | --- |
-| 요청 전체 | 64K | 56K |
-| 공통 배경 + 질문 하나 | 32K | 28K |
+Jev가 발췌를 판단하기 위해 추가 정보를 읽어야 하고, 결과적으로 발췌하지 않을 수도 있어요. 중요한 기억의 품질이 우선이라면 꺼 두세요.
 
-- 한도에 맞으면 1회 요청. 크면 질문을 여러 묶음으로 분할.
-- 모든 판정 완료 후 예산 적용.
-- 단일 질문도 한도를 넘으면 원문을 임의로 자르지 않고 중단.
-- 일반 오류·시간 초과: **Jev 재시도 / 답변 취소** 선택.
-- 재시도: 실패한 묶음만 요청.
-- 팝업 닫기·복구 불가 오류: 답변 취소.
-- 부분 결과로 진행하거나 조용히 키워드 검색으로 대체하지 않습니다.
-- 후보 없음은 정상일 수 있습니다. 프롬프트 미리보기용 dry-run에서는 Jev를 호출하지 않습니다.
+#### 5. 그 밖에 알아 두면 좋은 것
 
-#### 📋 최근 호출 결과의 자세한 항목
+<details>
+<summary>기존 로어의 특수 발동 규칙은 어떻게 되나요?</summary>
 
-- 후보·판정·미판정 수
-- 선택·활성화 개수와 예산 제외
-- 요청 묶음 완료 수
-- 시도한 요청의 입력 추정과 공급자가 보고한 입력·출력·캐시 읽기/쓰기 토큰 (보고된 값만)
-- 적응형 후보 경로·예상 입력량·보강 후보 수, 부분 주입 질문/선택/적용 및 줄인 **문자 수** (토큰 아님)
-- 전문 기준 책별/공통 Jev 예산, 실제 발동·STLO 스캔 탈락, RP 포함 확인/제외/미확인
-- 호환 월드인포인포(.13 이상)가 전송 직전 요청 근거와 동일 문자열의 개별 토큰 추정을 공유하면 RP 확인 계측을 표시합니다. 발동이 곧 주입은 아니며, 근거가 없으면 미계측입니다.
-- 읽기 제한으로 줄인 항목, 소요 시간
+다음 규칙은 그대로 유지합니다.
 
-공급자 usage와 호스트 토큰 추정은 다른 숫자입니다. 캐시 토큰을 중복 더하지 않으며, 미계측은 0이 아니고 실제 청구액을 확정하지 않습니다. [계측 범위와 연동 기록](docs/memory-metrics-contract-v1.md)
+- 상시 주입(파란불)
+- Outlet, 사이드 프롬프트, 명시적 활성화 지시
+- Sticky, Cooldown, Delay, 재귀 전용
+- 캐릭터 및 생성 유형 제한
 
-최근 주입 계산은 로어북 예산 관리와 호환 챗탑바에서 확인할 수 있습니다. 생성 이벤트에만 반응하며 새 DOM 옵저버·폴링·반복 재렌더링은 사용하지 않습니다.
+재귀 스캔에서 이미 다른 로어를 발동시킨 항목이 최종 예산에서 제외되더라도 앞선 발동 효과가 모두 취소되는 것은 아닙니다.
 
-## 🔧 원본과 달라진 점
+</details>
 
-**Jev 로어 선택**  
-**원본 STLO v2.2.4**: 미포함  
-**포크**: 현재 장면에 필요한 로어 판정 및 예산 내 주입
+<details>
+<summary>로어가 많거나 오류가 발생하면 어떻게 하나요?</summary>
 
-**우선순위·세부 순서·예산·랜덤 트리밍**  
-**원본 STLO v2.2.4**: 지원  
-**포크**: 유지
+**후보가 많을 때:** 최근 대화와 배경 같은 공통 맥락을 공유하는 여러 요청(배치)으로 나눠 판정하고, 결과를 합쳐 최종 주입량을 정합니다.
 
-**그룹 채팅 설정, /stlo**  
-**원본 STLO v2.2.4**: 지원  
-**포크**: 유지
+**공통 맥락이 너무 클 때:** 후보 하나도 넣을 수 없다면 읽기 범위를 줄여 다시 시도하세요.
 
-**설정 접근**  
-**원본 STLO v2.2.4**: 월드 정보 편집기 버튼  
-**포크**: 확장 메뉴, 현재 캐릭터 연결 책 필터
+**후보가 0개일 때:** 정상 결과일 수도 있습니다.
 
-**상시 주입**  
-**원본 STLO v2.2.4**: 기존 순서·예산 처리  
-**포크**: 전역 우선 보호 선택 추가
+**토큰 계산용 미리보기:** Jev를 호출하지 않습니다.
 
-**벡터 유사도 임계값**  
-**원본 STLO v2.2.4**: ST 전역 설정  
-**포크**: 로어북별 설정 선택 추가
+**재시도:** 실패한 배치만 다시 요청합니다.
 
-**설정 UI**  
-**원본 STLO v2.2.4**: 기존 구성  
-**포크**: 좁은 화면에 맞춘 구성, 클릭형 도움말
+**답변 취소:** 답변 취소를 선택하거나 복구할 수 없는 오류가 발생하면 롤플 답변도 생성하지 않습니다. 기존 키워드 호출 방식으로 자동 대체하지 않습니다.
 
-**예산 트리밍**  
-**원본 STLO v2.2.4**: 기존 구현  
-**포크**: 활성화 항목 구조에서 제외, 스캔 내 설정·토큰 계산 재사용
+</details>
 
-[원본 기반 코드와 포크 코드 비교](https://github.com/AmbasaS2/SillyTavern-LorebookOrdering/compare/c593986c315c60292f8f4b888d1fdda65517ba6c...3ca62a5f98168cad03a6080104cb9f3a45345958)
+<details>
+<summary>최근 주입 계산에서 더 자세히 볼 수 있는 정보</summary>
 
-## 📌 호환성 및 저장
+- **판정 및 발동:** 판정 대상 수, 미판정 수, Jev 선택 수, 예산 내 선택 수, 실제 발동 수, 예산 제외 수
+- **자동 전환:** 예상 입력량, 후보 선정 경로, 추가한 기억 후보 수 (사용 시)
+- **부분 주입:** 발췌 질문 수, 선택 수, 최종 적용 수, 줄인 문자 수 (사용 시, 토큰 수는 아님)
+- **AI 사용량:** 요청 배치 수, 요청 시도 입력량 추정치, 공급자 보고 입력/출력/캐시 읽기/쓰기 토큰 (있는 경우)
+- **기타:** 읽기 제한 적용 여부와 소요 시간
 
-**함께 검증한 버전 (2026-11-30):** 실리태번 1.19.1 / Chromium (PC 및 모바일 폭 390px), STLO 2.2.4-ambasa.13, 월드인포인포 1.7.1-ambasa.22, 로어북 매니저 1.4.85-ambasa.103. [통합 안정성 검증과 한계](https://github.com/AmbasaS2/lore-manager/blob/main/docs/sloth-suite-stability-20261130.md)를 참고하세요. STLO와 매니저의 버전 표기 갱신은 검증한 기능 수정 이후에 이루어졌습니다. 모의 AI 및 벡터 응답으로 검증했으며 실제 Safari/Termux, 기기 간 동시 저장은 보장하지 않습니다.
-
-안내 그림의 한국어·영어 보고서 및 Jev 설정 문구는 2.2.4-ambasa.12 기준입니다. (기능·계산 방식 변경 없음.)
-
-- Jev와 로어북별 예산 트리밍에는 `WORLDINFO_SCAN_DONE`이 필요합니다. 해당 이벤트가 없는 버전에서는 최종 프롬프트 문자열 제거를 대체 수단으로 사용하지 않습니다. 이벤트가 없는 구버전에는 안전하지 않은 사전 스캔 대체 제한을 적용하지 않고 기존 실리태번 동작을 유지합니다.
-- STLO 2.x부터 이전 버전의 '균등 정렬' 강제 확인은 제거되었습니다. 기존 가이드에는 이전 버전의 동작이 설명되어 있을 수 있습니다.
-- 로어북별 설정은 기존 로어북의 `stlo` 데이터에 저장하고, 상시 주입 우선 보호, 캐릭터별 Jev 사용 여부, Jev 전체 주입 예산과 연결 프로필 ID는 확장 설정에 저장합니다. 설정 저장 버튼을 눌러 변경 사항을 반영합니다. 전에 설정한 책이 기본값으로 열린다면 바로 저장하지 말고 월드 정보 편집기에서 책을 불러온 후 다시 확인하세요.
-- 원본과 포크를 동시에 활성화하지 마세요. 전환 전 로어북 파일을 백업하세요.
-- 기존 설정 안내 그림은 2.2.4-ambasa.6의 [b4b8449](https://github.com/AmbasaS2/SillyTavern-LorebookOrdering/commit/b4b84499dc4234858ef80e650450c0b88be15d65) 기준입니다. 2.2.4-ambasa.7에서 [PR #4](https://github.com/AmbasaS2/SillyTavern-LorebookOrdering/pull/4)로 실행 결과창의 표시를 정리했습니다. 적응형과 부분 주입은 선택적인 실험 기능입니다. 모든 기기와 확장 조합의 호환성을 검증했다는 의미는 아닙니다.
+</details>
 
 ---
 
 ## 🧩 함께 쓰면 좋은 확장
 
-> [!TIP]
-> 메모리북은 기억을 저장하고 STLO는 그 기억을 포함한 기존 로어를 호출합니다. 호환 월드인포인포(.13 이상)에서는 실제 주입이 확인된 Jev 로어를 읽고 호환 계측 결과를 연동하며, 로어북 매니저에서는 저장된 내용을 읽을 수 있습니다. 모두 선택 사항이며 STLO는 원문과 RP 모델을 변경하지 않습니다.
+#### [게으름뱅이 메모리북 / Memory Books (Sloth)](https://github.com/AmbasaS2/SillyTavern-MemoryBooks)
 
-[Lorebook Manager (Sloth) / 로어북 매니저: 게으름뱅이](https://github.com/AmbasaS2/lore-manager) · [Memory Books (Sloth) / 게으름뱅이 메모리북](https://github.com/AmbasaS2/SillyTavern-MemoryBooks) · [WorldInfo Info (Sloth) / 게으름뱅이 월드인포인포](https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo)
+넥서스와 메모리, **두 가지 로어북으로 나눠 기억을 수집하는 확장**입니다.  
+게으른 사람에게 최적화되어 있습니다.
 
-아래에서 필요한 설정만 자세히 읽으세요. 지원 버전 기준이며 모든 기기·다른 확장 조합을 보장하는 것은 아닙니다.
+**로어북 예산 관리기와 어떤 호환?**  
+게으름뱅이 메모리북이 저장해 둔 기억 로어북에 책별 예산과 우선순위를 지정할 수 있습니다. Jev까지 사용하면 지금 장면에 필요한 과거 사건을 골라 호출할 수 있습니다.
 
-새 기능과 보고서의 화면 언어는 실리태번의 지원 언어 설정을 따릅니다.
+#### [게으름뱅이 월드인포인포 / WorldInfo Info (Sloth)](https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo)
+
+채팅 화면에 떠 있는 책 버튼으로 **이번 답변에 실제로 주입된 로어와 발동 이유**를 확인하는 확장입니다.  
+로어 인사이트에서는 로어북별 토큰과 확인된 제외 이유도 볼 수 있습니다.
+
+**로어북 예산 관리기와 어떤 호환?**  
+게으름뱅이 인포인포에서는 예산 관리기의 Jev가 고른 항목 중 실제 주입이 확인된 로어를 🔮로 표시합니다.  
+로어 인사이트에 선택 점수, 후보 경로, 예산 통과를 보여 주고, 동일한 개별 토큰 계측과 실제 주입 근거를 STLO 보고서에도 전달합니다.
+
+#### [로어북 매니저: 게으름뱅이 / Lorebook Manager (Sloth)](https://github.com/AmbasaS2/lore-manager)
+
+로어북을** 별도의 플로팅 창을 통해** 가독성 좋게 읽고 관리할 수 있는 확장입니다.  
+모바일에서도 쉽게 로어 항목을 찾아낼 수 있습니다.
+
+**로어북 예산 관리기와 어떤 호환?**  
+어떤 로어를 얼마나 주입할지는 예산 관리기가, 저장된 내용을 읽고 관리하는 일은 로어북 매니저가 담당합니다.
+
+**실리태번 로어북 4종 연동**
+
+다만 모든 연동은 **선택 사항**이며, 로어북 예산 관리기는 단독으로도 사용할 수 있습니다!
+
+---
+
+<details>
+<summary>📌 호환성, 저장 및 기술 참고</summary>
+
+**함께 검증한 버전 (2026-11-30):** 실리태번 1.19.1 / Chromium (PC 및 모바일 폭 390px), STLO 2.2.4-ambasa.13, 월드인포인포 1.7.1-ambasa.22, 로어북 매니저 1.4.85-ambasa.103. [통합 안정성 검증과 한계](https://github.com/AmbasaS2/lore-manager/blob/main/docs/sloth-suite-stability-20261130.md)를 참고하세요. STLO와 매니저의 버전 표기 갱신은 검증한 기능 수정 이후에 이루어졌습니다. 모의 AI 및 벡터 응답으로 검증했으며 실제 Safari/Termux, 기기 간 동시 저장은 보장하지 않습니다.
+
+
+- Jev와 로어북별 예산 트리밍에는 `WORLDINFO_SCAN_DONE`이 필요합니다. 해당 이벤트가 없는 버전에서는 최종 프롬프트 문자열 제거를 대체 수단으로 사용하지 않습니다. 이벤트가 없는 구버전에는 안전하지 않은 사전 스캔 대체 제한을 적용하지 않고 기존 실리태번 동작을 유지합니다.
+- STLO 2.x부터 이전 버전의 '균등 정렬' 강제 확인은 제거되었습니다. 기존 가이드에는 이전 버전의 동작이 설명되어 있을 수 있습니다.
+- 로어북별 설정은 기존 로어북의 `stlo` 데이터에 저장하고, 상시 주입 우선 보호, 캐릭터별 Jev 사용 여부, Jev 전체 주입 예산과 연결 프로필 ID는 확장 설정에 저장합니다. 설정 저장 버튼을 눌러 변경 사항을 반영합니다. 전에 설정한 책이 기본값으로 열린다면 바로 저장하지 말고 월드 정보 편집기에서 책을 불러온 후 다시 확인하세요.
+- 원본과 포크를 동시에 활성화하지 마세요. 전환 전 로어북 파일을 백업하세요.
+
+- 기존 `/stlo <로어북 이름>` 명령어도 사용할 수 있습니다. 캐릭터 연결 책 필터와 모든 로어북 보기는 추가 목록만 바꾸며 책의 연결은 변경하지 않습니다.
+- Jev는 선택 기능이며 기억을 새로 만들거나 저장하지 않습니다. 최근 대화, 적격 배경 및 후보 원문은 나노GPT에 전달되며, 구독 사용량과 공급자 한도가 적용됩니다. [나노GPT 지원 안내](https://nano-gpt.com/support)
+- 요청 계획은 묶음당 56K, 공통 맥락 + 질문 하나당 28K 추정 토큰을 사용합니다. 실제 공급자 한도를 초과할 수 있으며 일반 오류의 재시도에는 사용자 선택이 필요합니다.
+- 더 자세한 기술 기록: [자동 전환](docs/jev-adaptive-coverage.md), [부분 주입](docs/jev-partial-injection.md), [계측 규칙](docs/memory-metrics-contract-v1.md), [원작 가이드](guides/)
+- [원본과 포크 코드 비교](https://github.com/AmbasaS2/SillyTavern-LorebookOrdering/compare/c593986c315c60292f8f4b888d1fdda65517ba6c...3ca62a5f98168cad03a6080104cb9f3a45345958)
+
+</details>
+
+---
 
 ## 🙏 Credits, Original Documentation & License
 
