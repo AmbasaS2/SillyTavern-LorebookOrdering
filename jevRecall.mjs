@@ -725,13 +725,31 @@ export async function requestJevRecall(prepared, connection, headers, signal, fe
     return { decisions: selected, ...extractJevUsage(data?.usage,decoded?.usage) };
 }
 
-export async function fitJevRecall(entries, worlds, ranked, { budget, worldInfoBudget, bookBudgets, countTokens, countEntryTokens = entry=>countTokens(entry.content+'\n'), bookPriorities = new Map(), diagnostics = null }) {
+// Only reject constants whose native eligibility is definitively false.
+// Uncertain timed effects, probability and host-specific state remain the
+// responsibility of the real scan; never reroll or perform another scan.
+export function isDefinitelyInactiveConstant(entry, {type, characterName, tags} = {}) {
+    if (Array.isArray(entry.triggers) && entry.triggers.length && typeof type === 'string' && !entry.triggers.includes(type)) return true;
+    const filter = entry.characterFilter;
+    if (Array.isArray(filter?.names) && filter.names.length && typeof characterName === 'string' && characterName) {
+        const included = filter.names.includes(characterName);
+        if (filter.isExclude ? included : !included) return true;
+    }
+    if (Array.isArray(filter?.tags) && filter.tags.length && Array.isArray(tags)) {
+        const included = tags.some(tag => filter.tags.includes(tag));
+        if (filter.isExclude ? included : !included) return true;
+    }
+    if (Array.isArray(entry.decorators) && entry.decorators.includes('@@dont_activate') && !entry.decorators.includes('@@activate')) return true;
+    return false;
+}
+
+export async function fitJevRecall(entries, worlds, ranked, { budget, worldInfoBudget, bookBudgets, countTokens, countEntryTokens = entry=>countTokens(entry.content+'\n'), bookPriorities = new Map(), diagnostics = null, activationContext = {} }) {
     const accepted = new Map();
     if (!ranked.length) return accepted;
     const candidates = new Map();
     const constants = new Map();
     for (const entry of entries) {
-        if (entry.constant && injectable(entry)) constants.set(jevEntryKey(entry), entry);
+        if (entry.constant && injectable(entry) && !isDefinitelyInactiveConstant(entry, activationContext)) constants.set(jevEntryKey(entry), entry);
         else if (isJevCandidate(entry, worlds)) candidates.set(jevEntryKey(entry), entry);
     }
     const relevantConstants = [...constants.values()].filter(entry =>

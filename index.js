@@ -231,16 +231,19 @@ async function countWithLoreInsight(text,padding){
     }
     return padding===undefined?getTokenCountAsync(text):getTokenCountAsync(text,padding);
 }
-async function countBudgetEntry(entry){
+async function countBudgetEntry(entry, owner=jevGeneration){
     const m=currentMetrics();
     const content=typeof entry?.content==='string'?entry.content:'';
-    if(!m||jevGeneration?.metrics!==m||!isCurrentJev(jevGeneration)||!entry||typeof entry!=='object')return getEntryTokenCountCached(entry);
+    if(!m||owner?.metrics!==m||!isCurrentJev(owner)||!entry||typeof entry!=='object')return getEntryTokenCountCached(entry);
     const text=content+'\n';
     const tokenizer=metricsTokenizer();
     let count;
     if(canShareMetrics(m,tokenizer)){
-        count=await m.ledger.measure({target:jevEntryKey(entry),text,tokenizer},()=>countWithLoreInsight(text),
-            ()=>currentMetrics()===m&&metricsTokenizer()===tokenizer);
+        count=await m.ledger.measure({target:jevEntryKey(entry),text,tokenizer},()=>isCurrentJev(owner)?countWithLoreInsight(text):null,
+            ()=>isCurrentJev(owner)&&currentMetrics()===m&&metricsTokenizer()===tokenizer);
+        // An expired report handle must not turn a legitimate measurement
+        // for an older independent scan into a false zero-token failure.
+        if(count==null&&!isCurrentJev(owner))return getEntryTokenCountCached(entry);
         count=count??0;
     }else{
         // Unknown tokenizer cannot safely share across cloned entries. If
@@ -769,7 +772,7 @@ function guardNativeVectorInterceptor() {
         }
         if (nativeVectorPass?.run === run) return nativeVectorPass.done;
         let release;
-        const pass = { run, snapshot: null, receipt: null, done: new Promise(resolve => { release = resolve; }) };
+        const pass = { run, scanClaimed: false, snapshot: null, receipt: null, done: new Promise(resolve => { release = resolve; }) };
         nativeVectorPass = pass;
         const vectorStarted=performance.now();
         try {
@@ -1700,23 +1703,31 @@ async function handleWorldInfoEntriesLoaded(eventData) {
         const speaker = EXTENSION_STATE.currentSpeakingCharacter;
         const origin = jevGeneration;
         const pass = nativeVectorPass;
+        // ST 1.19.1 provides no caller/source in this event. A native pass
+        // performs one World Info entries load; do not claim every other
+        // overlapping load or overwrite the first activation receipt.
+        // Claim before awaiting so concurrent handlers cannot both claim.
+        const ownsVectorLoad = Boolean(pass && !pass.scanClaimed);
+        if (ownsVectorLoad) pass.scanClaimed = true;
         if (pass && pass.run !== origin && !origin?.selection) {
-            // The new real reply waits for the previous native pass. Do not
-            // let its late scan publish settings into the next generation.
-            if (typeof eventSource.makeFirst === 'function') pass.snapshot = loreArrays(eventData).flat();
+            if (ownsVectorLoad && typeof eventSource.makeFirst === 'function') pass.snapshot = loreArrays(eventData).flat();
             return;
         }
         const stillCurrent = () => chatId === getCurrentChatId() &&
             speaker === EXTENSION_STATE.currentSpeakingCharacter && origin === jevGeneration;
         if (!await applyPriorityOrdering(eventData, stillCurrent) || !stillCurrent()) {
-            if (pass && pass === nativeVectorPass && typeof eventSource.makeFirst === 'function')
+            if (ownsVectorLoad && pass === nativeVectorPass && typeof eventSource.makeFirst === 'function')
                 pass.snapshot = loreArrays(eventData).flat();
             return;
         }
         const run = jevGeneration;
-        if (pass && pass.run === run && nativeVectorPass === pass) {
-            if (run?.enabled && isCurrentJev(run)) omitJevVectorCollections(eventData, run);
-            if (typeof eventSource.makeFirst === 'function') pass.snapshot = loreArrays(eventData).flat();
+        if (pass && pass === nativeVectorPass) {
+            // Keep subsequent unowned loads intact. The first-load assumption
+            // remains necessary on hosts without explicit scan origin.
+            if (ownsVectorLoad && pass.run === run) {
+                if (run?.enabled && isCurrentJev(run)) omitJevVectorCollections(eventData, run);
+                if (typeof eventSource.makeFirst === 'function') pass.snapshot = loreArrays(eventData).flat();
+            }
             return;
         }
         if (run?.preview && isCurrentJev(run) && !run.preview.entries) {
@@ -2032,9 +2043,16 @@ async function prepareJevGeneration(run, chat, contextSize, abort, type) {
             return [world, override?.priority ?? book?.priority ?? PRIORITY_LEVELS.DEFAULT];
         }));
         const diagnostics = new Map();
+        // Match the native character/trigger filters without another native
+        // scan, tag-map mutation, tokenizer call or provider request.
+        let characterName;
+        try { characterName = getCharaFilename(); } catch { /* Unknown: reserve conservatively. */ }
+        const avatar = characters?.[this_chid]?.avatar;
+        const tagMap = getContext()?.tagMap;
+        const tags = avatar && tagMap && Array.isArray(tagMap[avatar]) ? tagMap[avatar] : undefined;
         const accepted = await fitJevRecall(entries, worlds, ranked, {
-            budget, worldInfoBudget: worldInfoBudget || Infinity, bookBudgets, countTokens: getTokenCountAsync, countEntryTokens:countBudgetEntry,
-            bookPriorities, diagnostics,
+            budget, worldInfoBudget: worldInfoBudget || Infinity, bookBudgets, countTokens: getTokenCountAsync, countEntryTokens:entry=>countBudgetEntry(entry,run),
+            bookPriorities, diagnostics, activationContext:{type,characterName,tags},
         });
         if (!isCurrentJev(run)) { abort(true); return; }
         run.metrics.limits=new Map(bookBudgets);
@@ -3715,6 +3733,48 @@ function registerPerLoopBudgetTrimmer() {
         // Its public budget text can be reconciled; the private recursion
         // buffer is already populated and cannot safely be rewritten here.
         const recursionScans = new WeakMap();
+        const budgetScans = new WeakMap();
+        // The host keeps this array for the entire native scan. Capture only
+        // small budget scalars once per book; never clone lore or fetch it.
+        // Unlike the latest global settings, this survives another scan,
+        // a settings save, recursion, and an asynchronous tokenizer yield.
+        const scanBudgetContext = (args, entries) => {
+            const sorted = Array.isArray(args?.sortedEntries) ? args.sortedEntries : null;
+            const identity = sorted ?? (entries instanceof Map ? entries : null);
+            let context = identity ? budgetScans.get(identity) : null;
+            if (!context) {
+                const run = jevGeneration;
+                const speaker = EXTENSION_STATE.currentSpeakingCharacter;
+                const settings = new Map(), worlds = new Set();
+                const add = (world, saved) => {
+                    if (typeof world !== 'string' || !world || settings.has(world)) return;
+                    const override = speaker && saved?.characterOverrides?.[speaker];
+                    const effective = override?.budgetMode && override.budgetMode !== 'default' ? override : saved;
+                    const item = { budgetMode: effective?.budgetMode ?? 'default', budget: effective?.budget ?? null,
+                        randomTrim: Boolean(saved?.randomTrim) };
+                    settings.set(world, item);
+                    if (item.budgetMode !== 'default' && Number(item.budget) > 0) worlds.add(world);
+                };
+                const addWorld = world => {
+                    if (typeof world !== 'string' || !world || settings.has(world)) return;
+                    add(world, getCachedLorebook(world)?.[EXTENSION_NAME]);
+                };
+                if (sorted) {
+                    for (const entry of sorted) addWorld(entry?.world);
+                } else {
+                    // Older/foreign event payloads may omit sortedEntries.
+                    // Capture the current small settings snapshot once.
+                    for (const [world, saved] of EXTENSION_STATE.scanWorldSettings) add(world, saved);
+                }
+                const jev = run?.selection;
+                context = { run, jev, protect: getProtectAlwaysOn(), settings, worlds, addWorld,
+                    contextSize: jev?.contextSize ?? (typeof getMaxContextSize === 'function' ? getMaxContextSize() : null) };
+                if (identity) budgetScans.set(identity, context);
+            }
+            // A companion may contribute an entry absent from sortedEntries.
+            if (entries instanceof Map) for (const entry of entries.values()) context.addWorld(entry?.world);
+            return context;
+        };
         const reconcileRecursiveBudgetText = (args, trimmedKeys) => {
             const sorted = args?.sortedEntries;
             const successful = args?.new?.successful;
@@ -3756,19 +3816,25 @@ function registerPerLoopBudgetTrimmer() {
         };
         const onScanDone = async (args) => {
             try {
-                const run = jevGeneration;
-                if (run?.preview && isCurrentJev(run)) {
+                const current = jevGeneration;
+                const entries = args?.activated?.entries;
+                const sorted = Array.isArray(args?.sortedEntries) ? args.sortedEntries : null;
+                const identity = sorted ?? (entries instanceof Map ? entries : null);
+                // An already-bound native scan is never reclassified as
+                // another generation's preview.
+                if (!(identity && budgetScans.has(identity)) && current?.preview && isCurrentJev(current)) {
                     for (const entry of args?.new?.all ?? []) {
-                        if (entry?.world && entry.uid != null) run.preview.candidates.add(jevEntryKey(entry));
+                        if (entry?.world && entry.uid != null) current.preview.candidates.add(jevEntryKey(entry));
                     }
                     return;
                 }
-                const entries = args?.activated?.entries;
+                const {run,jev,protect,settings:settingsCache,worlds:budgetWorlds,contextSize} = scanBudgetContext(args,entries);
+                const hasExplicitBudgets = budgetWorlds.size > 0;
                 if (!(entries instanceof Map) || entries.size === 0) {
-                    if(run&&isCurrentJev(run)&&args?.state?.next===0&&(run.enabled||EXTENSION_STATE.scanHasExplicitBudgets)){
-                        const total=Number(args?.budget?.current)||calculateTotalWIBudget(run.selection?.contextSize);
-                        for(const [world,settings] of EXTENSION_STATE.scanWorldSettings){
-                            const limit=await calculateLorebookBudget(settings,total,run.selection?.contextSize);
+                    if(run&&isCurrentJev(run)&&args?.state?.next===0&&(run.enabled||hasExplicitBudgets)){
+                        const total=Number(args?.budget?.current)||calculateTotalWIBudget(contextSize);
+                        for(const [world,settings] of settingsCache){
+                            const limit=await calculateLorebookBudget(settings,total,contextSize);
                             if(!isCurrentJev(run))return;
                             run.metrics.limits.set(world,limit);
                         }
@@ -3780,16 +3846,11 @@ function registerPerLoopBudgetTrimmer() {
                     return;
                 }
 
-                const protect = getProtectAlwaysOn();
-                const jev = jevGeneration?.selection;
-                const settingsCache = EXTENSION_STATE.scanWorldSettings;
                 let reserved = false;
-                let hasUnknownWorld = false;
                 let hasTemporaryOrder = false;
                 for (const entry of entries.values()) {
                     if (Object.hasOwn(entry, '__stloJevInsertionOrder')) hasTemporaryOrder = true;
                     if (entry.__stloReservedConstant === true || entry.__stloReservedJev === true) reserved = true;
-                    if (entry?.world && !settingsCache.has(entry.world)) hasUnknownWorld = true;
                 }
                 const finishOrder = () => {
                     if (args?.state?.next !== 0) return;
@@ -3801,14 +3862,14 @@ function registerPerLoopBudgetTrimmer() {
                         delete entry.__stloReservedJev;
                     }
                 };
-                if (!reserved && !EXTENSION_STATE.scanHasExplicitBudgets && !hasUnknownWorld && !jev?.worlds.size) {
+                if (!reserved && !hasExplicitBudgets && !jev?.worlds.size) {
                     if (hasTemporaryOrder) finishOrder();
                     return;
                 }
 
                 const nativeBudget = Number(args?.budget?.current);
                 const totalBudget = Number.isFinite(nativeBudget) && nativeBudget > 0
-                    ? nativeBudget : calculateTotalWIBudget();
+                    ? nativeBudget : calculateTotalWIBudget(contextSize);
                 const byWorld = new Map();
                 for (const [key, entry] of entries) {
                     if (!entry?.world) continue;
@@ -3826,7 +3887,7 @@ function registerPerLoopBudgetTrimmer() {
                     sourceRank.set(key, index);
                 }
                 const countBudgetTokens = async entry => {
-                    const count = await countBudgetEntry(entry);
+                    const count = await countBudgetEntry(entry,run);
                     if (!Number.isFinite(count) || count < 0 || (count === 0 && String(entry.content ?? '').trim())) return Infinity;
                     return count;
                 };
@@ -3853,13 +3914,11 @@ function registerPerLoopBudgetTrimmer() {
 
                 // Preserve ordinary per-book ordering. Spend the remaining
                 // budget on Jev picks in relevance order.
-                if (EXTENSION_STATE.scanHasExplicitBudgets || hasUnknownWorld) {
+                if (hasExplicitBudgets) {
                     for (const [world, list] of byWorld) {
-                        if (settingsCache.has(world) && !EXTENSION_STATE.scanBudgetWorlds.has(world)) {
-                            continue; // A default-budget book needs no trimming.
-                        }
-                        const settings = settingsCache.get(world) ?? await getLorebookSettings(world);
-                        const perBudget = await calculateLorebookBudget(settings, totalBudget, jev?.contextSize);
+                        if (!budgetWorlds.has(world)) continue; // Shared budget, no separate cap.
+                        const settings = settingsCache.get(world);
+                        const perBudget = await calculateLorebookBudget(settings, totalBudget, contextSize);
                         if(run?.metrics&&isCurrentJev(run))run.metrics.limits.set(world,perBudget);
                         if (!Number.isFinite(perBudget) || perBudget < 0) continue;
 
@@ -3950,12 +4009,15 @@ function registerPerLoopBudgetTrimmer() {
                 // All native activation, recursion and budget decisions used
                 // full text. Only now may the separate opt-in excerpt replace
                 // a generation-local copy; never edit activated.text or books.
-                if(run&&isCurrentJev(run)&&args?.state?.next===0&&(run.enabled||EXTENSION_STATE.scanHasExplicitBudgets||reserved)){
+                if(run&&isCurrentJev(run)&&args?.state?.next===0&&(run.enabled||hasExplicitBudgets||reserved)){
                     for(const [world,settings] of settingsCache){
-                        if(!run.metrics.limits.has(world)||EXTENSION_STATE.scanBudgetWorlds.has(world))
-                            run.metrics.limits.set(world,await calculateLorebookBudget(settings,totalBudget,jev?.contextSize));
+                        if(!run.metrics.limits.has(world)||budgetWorlds.has(world)){
+                            const limit=await calculateLorebookBudget(settings,totalBudget,contextSize);
+                            if(!isCurrentJev(run))break;
+                            run.metrics.limits.set(world,limit);
+                        }
                     }
-                    stageScanMetrics(run,entries.values(),originallyIgnored);
+                    if(isCurrentJev(run))stageScanMetrics(run,entries.values(),originallyIgnored);
                 }
                 finishOrder();
                 if (dropped) stloDebug('Trimmed WI entries structurally:', dropped);

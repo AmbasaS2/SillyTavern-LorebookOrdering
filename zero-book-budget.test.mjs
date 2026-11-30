@@ -40,7 +40,8 @@ function registerTests(test, assert, source, fitJevRecall, jevEntryKey, summariz
         const scanState={scanWorldSettings:new Map([['A',percentage],['B',{budgetMode:'default'}]]),scanBudgetWorlds:new Set(['A']),scanHasExplicitBudgets:true};
         let callback;const errors=[];
         const register=production('registerPerLoopBudgetTrimmer',{
-            EXTENSION_STATE:scanState,jevGeneration:null,getProtectAlwaysOn:()=>false,
+            EXTENSION_STATE:scanState,EXTENSION_NAME:'stlo',jevGeneration:null,getProtectAlwaysOn:()=>false,
+            getCachedLorebook:world=>({stlo:scanState.scanWorldSettings.get(world)}),
             calculateLorebookBudget:calculate,calculateTotalWIBudget:()=>99,jevEntryKey,countBudgetEntry:async()=>1,
             eventSource:{on(_event,cb){callback=cb;}},event_types:{WORLDINFO_SCAN_DONE:'done'},eventListeners:[],
             stloDebug(){},console:{warn(...args){errors.push(args);}}
@@ -74,6 +75,7 @@ test('an empty scan cannot report zero activations to a newer generation after i
         const budget=new Promise(resolve=>{releaseBudget=resolve;});
         const context={
             old, EXTENSION_STATE:{scanWorldSettings:new Map([['A',{}],['B',{}]]),scanHasExplicitBudgets:true},
+            getProtectAlwaysOn:()=>false,
             eventSource:{on(_event,fn){callback=fn;}},event_types:{WORLDINFO_SCAN_DONE:'scan'},eventListeners:[],
             calculateLorebookBudget:async()=>{started();return budget;},calculateTotalWIBudget:()=>100,
             stageScanMetrics:run=>staged.push(run),console:{warn(...args){errors.push(args);}},reports,
