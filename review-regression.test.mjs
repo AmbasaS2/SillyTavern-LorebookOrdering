@@ -69,3 +69,10 @@ test('mixed recursion preserves retained identical text, delayed scans and unown
     await h.scan(args);assert.equal(args.activated.text,'another extension supplied text\n');assert.equal(args.state.next,2);
     assert.deepEqual(h.errors,[]);
 });
+
+test('native receipt correction reuses the existing force-activation listener',()=>{
+    const setup=extract('setupEventHandlers');
+    assert.match(setup,/eventSource\.makeFirst\(event_types\.WORLDINFO_FORCE_ACTIVATE, rememberForcedEntries\)/);
+    assert.doesNotMatch(setup,/eventSource\.(?:on|makeFirst)\(event_types\.WORLDINFO_FORCE_ACTIVATE, restrictNativeVectorActivations\)/);
+    assert.match(extract('rememberForcedEntries'),/restrictNativeVectorActivations\(entries\)/);
+});

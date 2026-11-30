@@ -852,6 +852,8 @@ function startJevGeneration(type, _options, dryRun) {
     }
 }
 function rememberForcedEntries(entries) {
+    // Reuse this existing listener; only verified native receipts are changed.
+    if (typeof eventSource.makeFirst === 'function') restrictNativeVectorActivations(entries);
     const run = jevGeneration;
     if (!run?.enabled || run.options.mode !== 'filtered' || run.replaying || !isCurrentJev(run) || !Array.isArray(entries)) return;
     for (const entry of entries) {
@@ -1141,10 +1143,10 @@ function setupEventHandlers() {
     // Filter only a verified native vector receipt before the host consumes
     // its existing activation event. No custom event or polling.
     if (typeof eventSource.makeFirst === 'function') {
-        eventSource.makeFirst(event_types.WORLDINFO_FORCE_ACTIVATE, restrictNativeVectorActivations);
-        eventListeners.push({ source: eventSource, event: event_types.WORLDINFO_FORCE_ACTIVATE, handler: restrictNativeVectorActivations });
+        eventSource.makeFirst(event_types.WORLDINFO_FORCE_ACTIVATE, rememberForcedEntries);
+    } else {
+        eventSource.on(event_types.WORLDINFO_FORCE_ACTIVATE, rememberForcedEntries);
     }
-    eventSource.on(event_types.WORLDINFO_FORCE_ACTIVATE, rememberForcedEntries);
     eventSource.on(event_types.WORLD_INFO_ACTIVATED, recordJevActivated);
     eventSource.on(event_types.GENERATE_AFTER_DATA, guardUnpreparedJevReply);
     globalThis.stlo_jevInterceptor = stloJevInterceptor;
@@ -3718,7 +3720,9 @@ function registerPerLoopBudgetTrimmer() {
             const successful = args?.new?.successful;
             const actual = args?.activated?.text;
             if (!Array.isArray(sorted) || !Array.isArray(successful) || typeof actual !== 'string') return;
-            const previous = recursionScans.get(sorted) ?? { chunks: [], text: '' };
+            const known = recursionScans.get(sorted);
+            if (!known && !actual && args.state.next === 0) return;
+            const previous = known ?? { chunks: [], text: '' };
             const chunk = args.state.next !== 0 ? successful.filter(e => !e.preventRecursion)
                 .map(e => ({ key: jevEntryKey(e), text: String(e.content ?? '') })) : [];
             const added = chunk.map(e => e.text).join('\n');
