@@ -6,7 +6,8 @@ import * as stloTokenizers from '../../../tokenizers.js';
 import { getStringHash, getCharaFilename } from '../../../utils.js';
 import { extension_settings, getContext } from '../../../extensions.js';
 import { characters, this_chid, main_api, getCurrentChatId, getMaxContextSize, getRequestHeaders, saveSettingsDebounced, stopGeneration, getCharacterCardFields } from '../../../../script.js';
-import { loadWorldInfo, saveWorldInfo, worldInfoCache, world_info, world_info_character_strategy, world_info_insertion_strategy, world_info_budget, world_info_budget_cap, world_names, selected_world_info, METADATA_KEY, getSortedEntries, checkWorldInfo, world_info_include_names, showWorldEditor } from '../../../world-info.js';
+import { loadWorldInfo, worldInfoCache, world_info, world_info_character_strategy, world_info_insertion_strategy, world_info_budget, world_info_budget_cap, world_names, selected_world_info, METADATA_KEY, getSortedEntries, checkWorldInfo, world_info_include_names, showWorldEditor } from '../../../world-info.js';
+import * as stloWorldInfo from '../../../world-info.js';
 import { power_user } from '../../../power-user.js';
 import { NOTE_MODULE_NAME } from '../../../authors-note.js';
 import { POPUP_TYPE, Popup } from '../../../popup.js';
@@ -66,7 +67,7 @@ function setProtectAlwaysOn(value) {
 // Cleanup tracking
 let eventListeners = [];
 let jevGeneration = null;
-let nativeVectorPasses = 0;
+let nativeVectorPass = null;
 let guardedVectorInterceptor = null;
 let lastJevReport = null;
 let metricsCurrent=null;
@@ -732,30 +733,61 @@ function syncJevTopBar() {
     if (button.dataset.status !== report.phase) button.dataset.status = report.phase;
 }
 
+// The native interceptor cannot be aborted by STLO. Do not overlap an
+// older native pass with a new real reply, and do not poll or rerun it.
+async function waitForPriorNativeVectorPass(run) {
+    const pass = nativeVectorPass;
+    if (!pass || pass.run === run) return true;
+    const signal = AbortSignal.any([run.controller.signal, AbortSignal.timeout(60000)]);
+    if (signal.aborted) return false;
+    let onAbort;
+    try {
+        return await Promise.race([
+            pass.done.then(() => true),
+            new Promise(resolve => {
+                onAbort = () => resolve(false);
+                signal.addEventListener('abort', onAbort, { once: true });
+            }),
+        ]);
+    } finally {
+        if (onAbort) signal.removeEventListener('abort', onAbort);
+    }
+}
+
 function guardNativeVectorInterceptor() {
     const interceptor = globalThis.vectors_rearrangeChat;
     if (typeof interceptor !== 'function') return false;
     if (interceptor === guardedVectorInterceptor) return true;
     guardedVectorInterceptor = async function (chat, contextSize, abort, type) {
         const run = jevGeneration;
-        if (!run?.enabled || !isCurrentJev(run)) return interceptor.call(this, chat, contextSize, abort, type);
-        nativeVectorPasses++;
+        if (!run || !isCurrentJev(run) || !['normal', 'continue', 'regenerate', 'swipe'].includes(type))
+            return interceptor.call(this, chat, contextSize, abort, type);
+        if (!await waitForPriorNativeVectorPass(run) || !isCurrentJev(run)) {
+            abort(true);
+            if (isCurrentJev(run)) stopGeneration();
+            return;
+        }
+        if (nativeVectorPass?.run === run) return nativeVectorPass.done;
+        let release;
+        const pass = { run, snapshot: null, receipt: null, done: new Promise(resolve => { release = resolve; }) };
+        nativeVectorPass = pass;
         const vectorStarted=performance.now();
         try {
             await interceptor.call(this, chat, contextSize, abort, type);
         } catch (error) {
-            if (run?.awaitingVector && isCurrentJev(run)) {
+            if (run.awaitingVector && isCurrentJev(run)) {
                 await abortJevPreparation(run, abort, error);
                 return;
             }
             throw error;
         } finally {
-            nativeVectorPasses--;
-            if(run?.metrics?.active&&isCurrentJev(run))updateJevReport(run,{nativeVectorMs:(run.report.nativeVectorMs??0)+Math.round(performance.now()-vectorStarted)});
+            if (nativeVectorPass === pass) nativeVectorPass = null;
+            pass.snapshot = null;
+            pass.receipt = null;
+            release();
+            if(run.enabled&&run.metrics?.active&&isCurrentJev(run))updateJevReport(run,{nativeVectorMs:(run.report.nativeVectorMs??0)+Math.round(performance.now()-vectorStarted)});
         }
-        // Native vector storage runs at its original loading order. Reuse its
-        // results; never invoke the native interceptor ourselves or twice.
-        if (run?.awaitingVector && isCurrentJev(run)) {
+        if (run.awaitingVector && isCurrentJev(run)) {
             run.awaitingVector = false;
             await prepareJevGeneration(run, chat, contextSize, abort, type);
         }
@@ -833,6 +865,13 @@ async function stloJevInterceptor(chat, contextSize, abort, type) {
     if (!run || !HAS_WORLDINFO_SCAN_DONE || !isCurrentJev(run) || !['normal', 'continue', 'regenerate', 'swipe'].includes(type)) return;
     run.intercepting = true;
     try {
+        if (!await waitForPriorNativeVectorPass(run) || !isCurrentJev(run)) {
+            abort(true);
+            if (isCurrentJev(run)) stopGeneration();
+            return;
+        }
+        // Individual book thresholds also apply with Jev disabled.
+        const nativeAvailable = hasEnabledVectorRecall() && guardNativeVectorInterceptor();
         run.enabled = run.characterRecall ?? await hasActiveJevLorebook(getContext());
         if (!isCurrentJev(run)) { abort(true); return; }
         if (!run.enabled) {
@@ -843,7 +882,6 @@ async function stloJevInterceptor(chat, contextSize, abort, type) {
         run.metrics.active=true;
         run.metrics.recallEnabled=true;
         updateJevReport(run, { phase: 'preparing', mode: run.options.mode });
-        const nativeAvailable = hasEnabledVectorRecall() && guardNativeVectorInterceptor();
         if(run.options.mode==='adaptive'){
             const entries=await getSortedEntries();
             if(!isCurrentJev(run)){abort(true);return;}
@@ -1100,6 +1138,12 @@ function setupEventHandlers() {
     eventSource.on(event_types.GENERATION_STARTED, startJevGeneration);
     eventSource.on(event_types.GENERATION_STOPPED, onJevStopped);
     eventSource.on(event_types.GENERATION_ENDED, finishJevGeneration);
+    // Filter only a verified native vector receipt before the host consumes
+    // its existing activation event. No custom event or polling.
+    if (typeof eventSource.makeFirst === 'function') {
+        eventSource.makeFirst(event_types.WORLDINFO_FORCE_ACTIVATE, restrictNativeVectorActivations);
+        eventListeners.push({ source: eventSource, event: event_types.WORLDINFO_FORCE_ACTIVATE, handler: restrictNativeVectorActivations });
+    }
     eventSource.on(event_types.WORLDINFO_FORCE_ACTIVATE, rememberForcedEntries);
     eventSource.on(event_types.WORLD_INFO_ACTIVATED, recordJevActivated);
     eventSource.on(event_types.GENERATE_AFTER_DATA, guardUnpreparedJevReply);
@@ -1428,6 +1472,71 @@ function getCachedVectorThreshold(world, fallback) {
     return fallback;
 }
 
+// ST flattens native query hashes across collections before activating.
+// Capture only the result already read by the native interceptor.
+function vectorScanBody(entry) {
+    const raw = typeof entry.content === 'string' ? entry.content : '';
+    if (!raw.startsWith('@@')) return raw;
+    const lines = raw.split('\n');
+    const firstBody = lines.findIndex(line => !line.startsWith('@@'));
+    return firstBody < 0 ? raw : lines.slice(firstBody).join('\n');
+}
+
+function attachNativeVectorReceipt(response, pass, groups, groupHits = null) {
+    if (!pass?.snapshot || !response?.ok || typeof response.json !== 'function') return response;
+    const json = response.json.bind(response);
+    try {
+        response.json = async (...args) => {
+            const data = await json(...args);
+            if (nativeVectorPass === pass) {
+                const hashes = new Set(Object.values(data || {}).flatMap(item => Array.isArray(item?.hashes) ? item.hashes : []));
+                if (hashes.size) pass.receipt = { hashes, groups, groupHits };
+            }
+            return data;
+        };
+    } catch { /* Keep native behavior if this response cannot be wrapped. */ }
+    return response;
+}
+
+function restrictNativeVectorActivations(entries) {
+    const pass = nativeVectorPass;
+    const receipt = pass?.receipt;
+    if (!receipt || !Array.isArray(entries) || !entries.length) return;
+    const current = isCurrentJev(pass.run);
+    if (current && !receipt.groupHits) return;
+    // Match the complete native payload, not just hashes. Leave other
+    // extensions' force-activation events and uncertain receipts untouched.
+    const expected = new Map();
+    let size = 0;
+    for (const entry of pass.snapshot ?? []) {
+        const body = vectorScanBody(entry);
+        if (!receipt.hashes.has(getStringHash(body))) continue;
+        const key = JSON.stringify([entry.world, entry.uid, body]);
+        expected.set(key, (expected.get(key) ?? 0) + 1);
+        size++;
+    }
+    if (size !== entries.length) return;
+    for (const entry of entries) {
+        if (!Array.isArray(entry?.decorators) || !Number.isFinite(entry.hash)) return;
+        const key = JSON.stringify([entry.world, entry.uid, entry.content]);
+        const count = expected.get(key) ?? 0;
+        if (!count) return;
+        expected.set(key, count - 1);
+    }
+    pass.receipt = null;
+    if (!current) { entries.length = 0; return; }
+    // Preserve native same-threshold semantics. A hash must have passed
+    // the threshold group of its own queried collection.
+    let write = 0;
+    for (const entry of entries) {
+        const id = 'world_' + getStringHash(entry.world);
+        const threshold = receipt.groups.get(id);
+        if (threshold !== undefined && !receipt.groupHits.get(threshold)?.has(getStringHash(entry.content))) continue;
+        entries[write++] = entry;
+    }
+    entries.length = write;
+}
+
 function installPerLorebookVectorThresholds() {
     if (window.fetch.__stloPerLorebookThresholds) return;
     const nativeFetch = window.fetch.bind(window);
@@ -1453,9 +1562,12 @@ function installPerLorebookVectorThresholds() {
         const originalThreshold = Number.isFinite(Number(request.threshold))
             ? Number(request.threshold) : 0;
         const groups = new Map();
+        const thresholds = new Map();
+        const pass = typeof nativeVectorPass === 'undefined' ? null : nativeVectorPass;
         for (const id of request.collectionIds) {
             const world = worldByCollection.get(id);
             const threshold = getCachedVectorThreshold(world, originalThreshold);
+            thresholds.set(id, threshold);
             if (!groups.has(threshold)) groups.set(threshold, []);
             groups.get(threshold).push(id);
         }
@@ -1464,9 +1576,10 @@ function installPerLorebookVectorThresholds() {
         // native request even if they explicitly set the same value.
         if (groups.size === 1) {
             const threshold = groups.keys().next().value;
-            return threshold === originalThreshold
+            const response = await (threshold === originalThreshold
                 ? nativeFetch(input, init)
-                : nativeFetch(input, { ...init, body: JSON.stringify({ ...request, threshold }) });
+                : nativeFetch(input, { ...init, body: JSON.stringify({ ...request, threshold }) }));
+            return attachNativeVectorReceipt(response, pass, thresholds);
         }
 
         const results = await Promise.all(
@@ -1520,10 +1633,14 @@ function installPerLorebookVectorThresholds() {
             }
         }
 
-        return new Response(JSON.stringify(merged), {
+        const response = new Response(JSON.stringify(merged), {
             status: 200,
             headers: { 'Content-Type': 'application/json' },
         });
+        if (!pass?.snapshot) return response;
+        const groupHits = new Map([...groups].map(([threshold, ids]) => [threshold,
+            new Set(ids.flatMap(id => Array.isArray(allById.get(id)?.hashes) ? allById.get(id).hashes : []))]));
+        return attachNativeVectorReceipt(response, pass, thresholds, groupHits);
     };
     wrappedFetch.__stloPerLorebookThresholds = true;
     window.fetch = wrappedFetch;
@@ -1580,12 +1697,24 @@ async function handleWorldInfoEntriesLoaded(eventData) {
         const chatId = getCurrentChatId();
         const speaker = EXTENSION_STATE.currentSpeakingCharacter;
         const origin = jevGeneration;
+        const pass = nativeVectorPass;
+        if (pass && pass.run !== origin && !origin?.selection) {
+            // The new real reply waits for the previous native pass. Do not
+            // let its late scan publish settings into the next generation.
+            if (typeof eventSource.makeFirst === 'function') pass.snapshot = loreArrays(eventData).flat();
+            return;
+        }
         const stillCurrent = () => chatId === getCurrentChatId() &&
             speaker === EXTENSION_STATE.currentSpeakingCharacter && origin === jevGeneration;
-        if (!await applyPriorityOrdering(eventData, stillCurrent) || !stillCurrent()) return;
+        if (!await applyPriorityOrdering(eventData, stillCurrent) || !stillCurrent()) {
+            if (pass && pass === nativeVectorPass && typeof eventSource.makeFirst === 'function')
+                pass.snapshot = loreArrays(eventData).flat();
+            return;
+        }
         const run = jevGeneration;
-        if (nativeVectorPasses > 0) {
+        if (pass && pass.run === run && nativeVectorPass === pass) {
             if (run?.enabled && isCurrentJev(run)) omitJevVectorCollections(eventData, run);
+            if (typeof eventSource.makeFirst === 'function') pass.snapshot = loreArrays(eventData).flat();
             return;
         }
         if (run?.preview && isCurrentJev(run) && !run.preview.entries) {
@@ -2037,13 +2166,23 @@ async function setLorebookSettings(worldName, settings) {
             const existing = loaded[EXTENSION_NAME] || {};
             const worldData = { ...loaded, [EXTENSION_NAME]: { ...existing, ...settings } };
             optimistic = structuredClone(worldData);
-            await saveWorldInfo(worldName, worldData, true);
+            // Native saveWorldInfo(..., true) cancels ST's shared debounced
+            // save even if a different book is pending. Use the same host
+            // endpoint without touching that debounce.
+            worldInfoCache.set(worldName, optimistic);
+            const response = await fetch('/api/worldinfo/edit', {
+                method: 'POST', headers: getRequestHeaders(),
+                body: JSON.stringify({ name: worldName, data: worldData }),
+            });
+            if (!response.ok) throw Error('Could not save the selected lorebook.');
             const persisted = await readLorebookSettingsFile(worldName);
             if (!equalBookSetting(persisted, optimistic)) throw Error('Saved lorebook does not match.');
             // Do not replace a newer native cache edit while verification was pending.
             if (!worldInfoCache.has(worldName) || equalBookSetting(worldInfoCache.get(worldName), optimistic)) {
                 worldInfoCache.set(worldName, persisted);
             }
+            // Preserve the host's notification contract after disk verification.
+            await eventSource.emit(event_types.WORLDINFO_UPDATED, worldName, persisted);
             // Rebind only the selected native editor. A normal refresh would
             // keep its old closure and a later native write could undo STLO.
             await rebindSavedWorldEditor(worldName, persisted);
@@ -3570,6 +3709,47 @@ function registerBudgetEnforcementHandlers() {
  */
 function registerPerLoopBudgetTrimmer() {
     try {
+        // Host scan identity is its sorted-entry array, not the current chat.
+        // Its public budget text can be reconciled; the private recursion
+        // buffer is already populated and cannot safely be rewritten here.
+        const recursionScans = new WeakMap();
+        const reconcileRecursiveBudgetText = (args, trimmedKeys) => {
+            const sorted = args?.sortedEntries;
+            const successful = args?.new?.successful;
+            const actual = args?.activated?.text;
+            if (!Array.isArray(sorted) || !Array.isArray(successful) || typeof actual !== 'string') return;
+            const previous = recursionScans.get(sorted) ?? { chunks: [], text: '' };
+            const chunk = args.state.next !== 0 ? successful.filter(e => !e.preventRecursion)
+                .map(e => ({ key: jevEntryKey(e), text: String(e.content ?? '') })) : [];
+            const added = chunk.map(e => e.text).join('\n');
+            const expected = added ? added + '\n' + previous.text : previous.text;
+            // Other extensions and newer hosts may change this text. Only
+            // reconcile when the exact structured contributions are known.
+            if (actual !== expected) { recursionScans.delete(sorted); return; }
+            const chunks = added ? [chunk, ...previous.chunks] : previous.chunks;
+            let removed = false;
+            const retained = trimmedKeys.size ? chunks.map(items => items.filter(item => {
+                if (!trimmedKeys.has(item.key)) return true;
+                removed = true;
+                return false;
+            })) : chunks;
+            const text = removed ? retained.map(items => items.map(e => e.text).join('\n'))
+                .filter(Boolean).map(value => value + '\n').join('') : expected;
+            if (removed) {
+                args.activated.text = text;
+                // Only suppress a plain recursion pass if every known
+                // source was removed, and no native delayed/minimum scan
+                // needs to run. Mixed sources retain native recursion.
+                if (!text && typeof stloWorldInfo !== 'undefined'
+                    && args.state.next === stloWorldInfo.scan_state?.RECURSION
+                    && stloWorldInfo.world_info_min_activations === 0
+                    && args.recursionDelay?.currentLevel === 0 && args.recursionDelay?.availableLevels?.length === 0) {
+                    args.state.next = stloWorldInfo.scan_state.NONE;
+                }
+            }
+            if (args.state.next === 0) recursionScans.delete(sorted);
+            else recursionScans.set(sorted, { chunks: retained, text });
+        };
         const onScanDone = async (args) => {
             try {
                 const run = jevGeneration;
@@ -3633,6 +3813,7 @@ function registerPerLoopBudgetTrimmer() {
                 }
 
                 let dropped = 0;
+                const trimmedKeys = new Set();
                 const scanEntries = new Map();
                 const sourceRank = new Map();
                 for (const [index, entry] of (args?.sortedEntries || []).entries()) {
@@ -3648,6 +3829,7 @@ function registerPerLoopBudgetTrimmer() {
                 const discard = ({ key, entry },reason) => {
                     if (!entries.has(key)) return;
                     entries.delete(key);
+                    trimmedKeys.add(jevEntryKey(entry));
                     if(run?.metrics&&reason&&isCurrentJev(run))run.metrics.trims.set(jevEntryKey(entry),reason);
                     entry.disable = true; // Keep a dropped entry out of recursion rescans.
                     const original = scanEntries.get(jevEntryKey(entry));
@@ -3759,6 +3941,7 @@ function registerPerLoopBudgetTrimmer() {
                     }
                 }
 
+                reconcileRecursiveBudgetText(args, trimmedKeys);
                 // The core builds the final prompt from activated.entries.
                 // All native activation, recursion and budget decisions used
                 // full text. Only now may the separate opt-in excerpt replace

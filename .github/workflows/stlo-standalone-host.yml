@@ -1,7 +1,23 @@
 name: Standalone STLO host regression
 on:
   push:
-    branches: [test/stlo-standalone-host]
+    branches: [main, test/stlo-standalone-host]
+    paths:
+      - '*.js'
+      - '*.mjs'
+      - 'manifest.json'
+      - 'locales/**'
+      - 'ci/**'
+      - '.github/workflows/stlo-standalone-host.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - '*.js'
+      - '*.mjs'
+      - 'manifest.json'
+      - 'locales/**'
+      - 'ci/**'
+      - '.github/workflows/stlo-standalone-host.yml'
   workflow_dispatch:
 jobs:
   host:

@@ -31,14 +31,20 @@ function harness({ failWrite = false, failVerify = false, selected = '0' } = {})
         toastr: { warning() {} }, translate: x=>x, slothToastTitle: ()=> 'STLO',
         EXTENSION_NAME: 'stlo', EXTENSION_STATE: state, world_names: ['Book'], worldInfoCache: cache,
         loadWorldInfo: async name => structuredClone(cache.get(name) ?? disk.get(name)),
-        saveWorldInfo: async (name, data, immediately) => {
-            assert.equal(immediately, true);
-            writes.push(name);
-            cache.set(name, structuredClone(data));
-            if (!failWrite) disk.set(name, structuredClone(data));
-        },
+        saveWorldInfo: async () => { throw Error('must not cancel the host debounce'); },
+        event_types: { WORLDINFO_UPDATED: 'updated' },
+        eventSource: { emit: async (event, name, data) => {
+            assert.equal(event, 'updated');
+            assert.deepEqual(JSON.parse(JSON.stringify(data)), disk.get(name));
+        } },
         getRequestHeaders: () => ({}),
         fetch: async (route, opts) => {
+            if (route === '/api/worldinfo/edit') {
+                const { name, data } = JSON.parse(opts.body);
+                writes.push(name);
+                if (!failWrite) disk.set(name, data);
+                return { ok: !failWrite };
+            }
             assert.equal(route, '/api/worldinfo/get');
             const name = JSON.parse(opts.body).name;
             reads.push(name);
