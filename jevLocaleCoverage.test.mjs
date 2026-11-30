@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
 
 test('all eleven shipped locales contain every English UI translation key',()=>{
     const base=new URL('./locales/',import.meta.url);
@@ -16,5 +17,31 @@ test('all eleven shipped locales contain every English UI translation key',()=>{
             const placeholders=value=>[...value.matchAll(/\$\{\d+\}/g)].map(x=>x[0]).sort();
             assert.deepEqual(placeholders(values[key]),placeholders(en[key]),name+' placeholders: '+key);
         }
+    }
+});
+
+test('locale loading uses the shipped English catalog and retains regional Chinese', async()=>{
+    const source=readFileSync(new URL('./index.js',import.meta.url),'utf8');
+    const start=source.indexOf('async function loadStloLocale()');
+    const end=source.indexOf("// SillyTavern's applyLocale",start);
+    assert.ok(start>=0&&end>start);
+    const base=new URL('./',import.meta.url);
+    const shipped=new Set(readdirSync(new URL('locales/',base)));
+
+    for(const [locale,expected] of [['en-US',['en.json']],['en_GB',['en.json']],['zh-Hant',['zh-hant.json','zh-tw.json']],['ko-KR',['ko-kr.json']]]){
+        const requests=[];
+        const applied=[];
+        await runInNewContext(source.slice(start,end)+'\nloadStloLocale();',{
+            getCurrentLocale:()=>locale,
+            fetch:async url=>{
+                const filename=url.pathname.split('/').at(-1);
+                requests.push(filename);
+                return {ok:shipped.has(filename),json:async()=>({loaded:filename})};
+            },
+            addLocaleData:(language,data)=>applied.push([language,data.loaded]),
+            applyLocale:()=>{},stloDebug:()=>{},window:{},console,URL,AbortController,setTimeout,clearTimeout,EXT_BASE_URL:base,
+        });
+        assert.deepEqual(requests,expected,locale);
+        assert.deepEqual(applied,[[locale.toLowerCase(),expected.at(-1)]],locale);
     }
 });
