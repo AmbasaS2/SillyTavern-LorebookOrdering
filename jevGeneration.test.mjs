@@ -792,10 +792,10 @@ test('a tokenizer identity observed to change cannot revive a previous measureme
 });
 
 test('readable Jev report keeps partial usage and unconfirmed activation distinct',()=>{
-    const first=source.indexOf('function metricUsageText('),last=source.indexOf('function syncJevTopBar()',first);
+    const first=source.indexOf('function reportModeLabel('),last=source.indexOf('function syncJevTopBar()',first);
     const makeNode=()=>({children:[],attrs:{},append(...nodes){this.children.push(...nodes);},setAttribute(k,v){this.attrs[k]=v;}});
     let panel;
-    const sandbox={document:{createElement:makeNode},translate:t=>t,jevStatusLabel:phase=>phase,
+    const sandbox={document:{createElement:makeNode},translate:t=>t,jevStatusLabel:phase=>phase,getCurrentLocale:()=> 'en',
         metricsHistory:[],currentJevReport:()=>({phase:'ready',metricsId:1,activationObserved:false,candidates:71,assessed:70,selected:4,accepted:3,injected:0,requests:2,successfulRequests:2,
             actualInputTokens:56494,usageReportedBatches:1,estimatedInputTokens:94218,requestMs:3473,elapsedMs:3755,sharedJevBudget:10000,sharedJevUsed:null,
             bookBudgets:[],bookBudgetObserved:false,finalRecallBudgetTokens:null,
@@ -837,4 +837,34 @@ test('an explicit host stop still cancels paid recall and prevents injection',as
     assert.equal(h.activated().length,0);
     assert.equal(h.bridge().context(),null);
     assert.equal(h.report().phase,'cancelled');
+});
+
+test('all shipped STLO locales have matching keys and interpolation placeholders',()=>{
+    const locales=['en','ko-kr','ja-jp','zh-cn','zh-tw','es-es','de-de','fr-fr','id-id','ms-my','ru-ru'];
+    const dictionary=locale=>JSON.parse(readFileSync(new URL('./locales/'+locale+'.json',import.meta.url),'utf8'));
+    const en=dictionary('en'),keys=Object.keys(en).sort();
+    const placeholders=value=>[...value.matchAll(/\$\{\d+\}/g)].map(m=>m[0]).sort();
+    for(const locale of locales){
+        const data=dictionary(locale);
+        assert.deepEqual(Object.keys(data).sort(),keys,locale);
+        for(const key of keys)assert.deepEqual(placeholders(data[key]),placeholders(en[key]),locale+': '+key);
+    }
+});
+
+test('STLO toast title, report mode, number formatting and HTTP errors follow the UI locale',()=>{
+    const names=['slothToastTitle','reportModeLabel','stloDisplayLocale','tKey','jevFailureReason'];
+    const fragments=names.map(name=>{
+        const match=source.match(new RegExp('^function '+name+'\\([^\\n]*\\) \\{[\\s\\S]*?^\\}','m'));
+        assert.ok(match,name+' must be included');
+        return match[0];
+    }).join('\n');
+    for(const locale of ['ko-kr','fr-fr','ja-jp','de-de']){
+        const data=JSON.parse(readFileSync(new URL('./locales/'+locale+'.json',import.meta.url),'utf8'));
+        const translate=(fallback,key)=>data[key]??fallback;
+        const out=runInNewContext(fragments+"\n({title:slothToastTitle(),mode:reportModeLabel('filtered'),status:jevFailureReason(new Error('Jev is unavailable (503).')),number:(1234.5).toLocaleString(stloDisplayLocale())})",{translate,getCurrentLocale:()=>locale});
+        assert.equal(out.title,'🦥 '+data['stlo.menu.budget']);
+        assert.equal(out.mode,data['stlo.metrics.modeFiltered']);
+        assert.equal(out.status,data['stlo.jev.unavailableHttp'].replace('${0}','503'));
+        assert.equal(out.number,(1234.5).toLocaleString(locale));
+    }
 });
