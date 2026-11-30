@@ -3583,10 +3583,16 @@ function registerPerLoopBudgetTrimmer() {
                 if (!(entries instanceof Map) || entries.size === 0) {
                     if(run&&isCurrentJev(run)&&args?.state?.next===0&&(run.enabled||EXTENSION_STATE.scanHasExplicitBudgets)){
                         const total=Number(args?.budget?.current)||calculateTotalWIBudget(run.selection?.contextSize);
-                        for(const [world,settings] of EXTENSION_STATE.scanWorldSettings)run.metrics.limits.set(world,await calculateLorebookBudget(settings,total,run.selection?.contextSize));
+                        for(const [world,settings] of EXTENSION_STATE.scanWorldSettings){
+                            const limit=await calculateLorebookBudget(settings,total,run.selection?.contextSize);
+                            if(!isCurrentJev(run))return;
+                            run.metrics.limits.set(world,limit);
+                        }
                         stageScanMetrics(run,[],()=>false);
                     }
-                    if (run?.selection && args?.state?.next === 0) recordJevActivated([],true);
+                    // An empty scan may resume after a different reply has started.
+                    // Never publish its zero activation count to the new run.
+                    if (run?.selection && args?.state?.next === 0 && isCurrentJev(run)) recordJevActivated([],true);
                     return;
                 }
 
