@@ -3,6 +3,10 @@
 **← [Back to README](README.md)**
 
 ## Unreleased — review fixes (2026-11-30)
+- Reserve Jev's constant-entry budget only when native character/trigger/decorator conditions do not definitively reject the entry. Unknown timing and probability retain conservative native handling.
+- Freeze small budget scalars, speaker, protection and generation selection for each native scan's sorted-entry array. Read cached metadata once per book (no book fetch or full entry clone); concurrent saves and recursive scans cannot change already captured caps. No tokenization on default-only scans.
+- Claim only one entries-loaded event per native vector pass, before any await, leaving subsequent overlapping lookups intact. ST 1.19.1 does not identify event callers: if a foreign lookup occurs first, the original ambiguity remains. Do not add polling, another vector query, a native function patch or an extra scan to infer the caller.
+- The host's early shared-budget rejection still precedes STLO's structural per-book trim. Re-admitting skipped entries would require a new supported admission hook or risky extra scanning/tokenization; retain native behavior and document the limitation rather than introducing a performance regression.
 - Preserve other books' pending native saves by writing and verifying only the selected book through the host's World Info endpoint, then emitting its existing update event and rebinding the selected editor.
 - Keep native vector pass ownership generation-local; wait for an older in-flight pass only on overlap, with cancellation/timeout. For distinct threshold groups, filter an exactly matched native activation receipt before core consumption; unrelated or unverifiable events retain native behavior. No added query.
 - Reconcile structurally identified discarded recursive text in the public scan budget and stop a plain recursion pass when every source was removed. ST 1.19.1 populates a private recursive buffer before its public scan event: mixed retained/discarded sources can still trigger later matches. No core patch, extra scan, polling or provider request is introduced. The existing UI warning remains accurate.
