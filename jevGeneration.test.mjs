@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import * as recall from './jevRecall.mjs';
 import * as metrics from './jevMetrics.mjs';
+import { markStloPopup } from './stloPopupLayout.mjs';
 
 const source = readFileSync(new URL('./index.js',import.meta.url),'utf8');
 const entry = (world,uid,content,extra={}) => ({world,uid,content,key:['lantern'],comment:world+uid,order:100,constant:false,...extra});
@@ -41,6 +42,7 @@ function harness({mode='all',enabled=true,vectors=true,responses=[1],decisions,f
         return {dataset:{},title:'',children:[],parentElement:null,
             get nextElementSibling(){return this.parentElement?.children[this.parentElement.children.indexOf(this)+1]??null;},
             append(...children){for(const child of children)this.insertBefore(child,null);},
+            prepend(...children){for(const child of children.reverse())this.insertBefore(child,this.children[0]??null);},
             insertBefore(child,anchor){
                 if(child.parentElement)child.parentElement.children.splice(child.parentElement.children.indexOf(child),1);
                 this.children.splice(anchor?this.children.indexOf(anchor):this.children.length,0,child);
@@ -53,9 +55,9 @@ function harness({mode='all',enabled=true,vectors=true,responses=[1],decisions,f
     const doc={getElementById:id=>elements.get(id)||null,createElement:makeNode};
     const popupResponses=[...responses];
     let lastPopupPanel=null;
-    class Popup { constructor(_panel,_type,_input,opts){this.opts=opts;lastPopupPanel=_panel;} async show(){counters.popup++;return popupResponses.shift()??0;} async completeCancelled(){} }
+    class Popup { constructor(_panel,_type,_input,opts){this.opts=opts;this.dlg={classList:{add(){}}};lastPopupPanel=_panel;} async show(){counters.popup++;return popupResponses.shift()??0;} async completeCancelled(){} }
     const sandbox={
-        ...recall,...metrics,Map,Set,Array,Object,Promise,URL,AbortController,AbortSignal,structuredClone,performance,
+        ...recall,...metrics,markStloPopup,Map,Set,Array,Object,Promise,URL,AbortController,AbortSignal,structuredClone,performance,
         main_api:'openai',stloTokenizers:{getTokenizerModel:()=> 'fixture-tokenizer'},
         eventSource,event_types:events,extension_settings:settings,document:doc,Popup,POPUP_TYPE:{CONFIRM:2,TEXT:1},NOTE_MODULE_NAME:'note',
         characters:[{avatar:'avatar.png'},{avatar:'other.png'}],this_chid:0,getCurrentChatId:()=>chatId,getContext:()=>ctx,
@@ -800,7 +802,7 @@ test('readable Jev report keeps partial usage and unconfirmed activation distinc
             actualInputTokens:56494,usageReportedBatches:1,estimatedInputTokens:94218,requestMs:3473,elapsedMs:3755,sharedJevBudget:10000,sharedJevUsed:null,
             bookBudgets:[],bookBudgetObserved:false,finalRecallBudgetTokens:null,
             rpInjection:{confirmed:0,excluded:0,unknown:3,complete:false,measured:0,tokens:null}}),
-        Popup:class{constructor(node){panel=node;}show(){}},POPUP_TYPE:{TEXT:1}};
+        markStloPopup,Popup:class{constructor(node){panel=node;this.dlg={classList:{add(){}}};}show(){}},POPUP_TYPE:{TEXT:1}};
     runInNewContext(source.slice(first,last)+'\nopenJevReport();',sandbox);
     const walk=n=>[n,...n.children.flatMap(walk)],nodes=walk(panel);
     const has=t=>nodes.some(n=>n.textContent===t);

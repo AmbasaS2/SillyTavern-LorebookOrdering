@@ -1,3 +1,4 @@
+import { markStloPopup } from './stloPopupLayout.mjs';
 // Jev's prompt library is staged in the settings dialog. The generation engine
 // still consumes the same normalized {preset, prompt} options as before.
 import { JEV_PRESETS, normalizeJevOptions } from './jevRecall.mjs';
@@ -128,7 +129,7 @@ export function mountJevPromptLibrary({ target, model, generosity, Popup, POPUP_
     const askName = async (title, initial = '') => {
         const heading = document.createElement('h3');
         heading.textContent = title;
-        const popup = new Popup(heading, POPUP_TYPE.INPUT, initial, { okButton: tr('Save', 'promptSave'), cancelButton: tr('Cancel', 'promptCancel') });
+        const popup = markStloPopup(new Popup(heading, POPUP_TYPE.INPUT, initial, { okButton: tr('Save', 'promptSave'), cancelButton: tr('Cancel', 'promptCancel'), allowVerticalScrolling: true }), 'compact');
         const answer = await popup.show();
         return typeof answer === 'string' ? answer.trim() : null;
     };
@@ -148,7 +149,8 @@ export function mountJevPromptLibrary({ target, model, generosity, Popup, POPUP_
     button('delete').addEventListener('click', () => void run(async () => {
         const panel = document.createElement('div');
         panel.textContent = tr('Delete this prompt?', 'promptDeleteConfirm') + ' ' + model.current().name;
-        if (await new Popup(panel, POPUP_TYPE.CONFIRM, '').show() === 1 && isOpen()) model.remove();
+        panel.className = 'stlo-confirm-panel';
+        if (await markStloPopup(new Popup(panel, POPUP_TYPE.CONFIRM, '', { allowVerticalScrolling: true }), 'compact').show() === 1 && isOpen()) model.remove();
     }));
     button('export').addEventListener('click', () => {
         if (!available()) return;
@@ -177,10 +179,10 @@ export function mountJevPromptLibrary({ target, model, generosity, Popup, POPUP_
         area.readOnly = readonly;
         area.setAttribute('aria-label', model.current().name);
         panel.append(heading, area);
-        const popup = new Popup(panel, readonly ? POPUP_TYPE.TEXT : POPUP_TYPE.CONFIRM, '', {
-            wide: true, allowVerticalScrolling: true, okButton: readonly ? false : tr('Apply', 'promptApply'),
+        const popup = markStloPopup(new Popup(panel, readonly ? POPUP_TYPE.TEXT : POPUP_TYPE.CONFIRM, '', {
+            wide: false, allowVerticalScrolling: true, okButton: readonly ? false : tr('Apply', 'promptApply'),
             cancelButton: readonly ? tr('Close', 'close') : tr('Cancel', 'promptCancel'),
-        });
+        }), 'editor');
         const fit = () => { area.style.height = ''; area.style.height = (area.scrollHeight + area.offsetHeight - area.clientHeight) + 'px'; };
         area.addEventListener('input', fit);
         const result = popup.show();
