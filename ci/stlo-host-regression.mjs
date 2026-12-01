@@ -72,13 +72,13 @@ function configure(caseId,home){
  }
  write(path.join(home,'settings.json'),s);
 }
-const cases=process.argv.slice(2).length?process.argv.slice(2):['group','au','cancel','stop','settings'];
+const cases=process.argv.slice(2).length?process.argv.slice(2):['group','au','cancel','stop','settings','ui'];
 const cfg=path.join(root,'config.yaml');
 fs.copyFileSync(path.join(host,'default/config.yaml'),cfg);
 let browser;
 const failures=[];
 try{
- browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+ browser=await chromium.launch({headless:true,args:['--no-sandbox'],...(process.env.STLO_CHROMIUM_PATH?{executablePath:process.env.STLO_CHROMIUM_PATH}:{})});
  for(const caseId of cases){
    const data=path.join(root,caseId),home=path.join(data,'default-user');
    configure(caseId,home);
@@ -192,6 +192,70 @@ try{
        assert.deepEqual(result.reopened,{mode:'adaptive',budget:'3210',threshold:'43210',partial:true,recent:'17'});
        await close(true);await pause(1500);assert.deepEqual(stlo(),saved,'unchanged save changed settings');result.savedBytes=Buffer.byteLength(JSON.stringify(saved));
        assert.equal(result.rp.length,0);assert.equal(result.decisions.length,0);
+     }else if(caseId==='ui'){
+       const check=async(size,maxWidth)=>{
+         const dlg=page.locator('dialog[open].stlo-popup-'+size).last();
+         await dlg.waitFor({state:'visible'});
+         await pause(250);
+         const bounds=await dlg.evaluate(el=>({width:el.getBoundingClientRect().width,left:el.getBoundingClientRect().left,right:el.getBoundingClientRect().right,view:innerWidth,scroll:el.querySelector('.popup-content').scrollWidth,client:el.querySelector('.popup-content').clientWidth}));
+         assert.ok(bounds.width<=Math.min(maxWidth,bounds.view-24)+1,JSON.stringify(bounds));
+         assert.ok(bounds.left>=0&&bounds.right<=bounds.view+1,JSON.stringify(bounds));
+         assert.ok(bounds.scroll<=bounds.client+2,JSON.stringify(bounds));
+         return bounds;
+       };
+       const close=async size=>{
+         const dlg=page.locator('dialog[open].stlo-popup-'+size).last();
+         const cancel=dlg.locator('.popup-button-cancel:visible');
+         const dismiss=dlg.locator('.popup-button-close:visible');
+         if(await cancel.count())await cancel.first().click();
+         else if(await dismiss.count())await dismiss.first().click();
+         else if(size==='editor')await dlg.locator('.popup-button-ok:visible').click();
+         else throw Error('Expected a visible cancel button');
+         await dlg.waitFor({state:'hidden'});
+       };
+       result.layouts=[];
+       for(const width of [1280,390,320]){
+         await page.setViewportSize({width,height:900});
+         await page.locator('#stlo_jev_settings_menu_item').evaluate(e=>e.click());
+         await page.waitForFunction(()=>document.querySelector('#stlo-jev-prompt-choice')?.options.length>0);
+         const settings=await check('standard',540);
+         await page.locator('details.stlo-jev-advanced').first().evaluate(e=>e.open=true);
+         const preset=page.locator('#stlo-jev-preset');
+         assert.deepEqual(await preset.locator('option').evaluateAll(opts=>opts.map(o=>o.value)),['strict','balanced','generous']);
+         assert.ok((await preset.locator('option').first().textContent()).startsWith('◎'));
+         const neutral=await preset.evaluate(el=>getComputedStyle(el).color);
+         await preset.selectOption('strict');
+         assert.equal(await preset.inputValue(),'strict');
+         assert.notEqual(await preset.evaluate(el=>getComputedStyle(el).color),neutral);
+         await page.screenshot({path:path.join(evidence,'jev-'+width+'.png')});
+         await page.locator('[data-jev-prompt-action="expand"]').click();
+         const editor=await check('editor',680);
+         await page.screenshot({path:path.join(evidence,'prompt-'+width+'.png')});
+         await close('editor');
+         await close('standard');
+         await page.locator('#stlo_budget_menu_item').evaluate(e=>e.click());
+         const manager=await check('standard',540);
+         await page.locator('.stlo-book-editor .stlo-priority-select').first().waitFor();
+         const priority=page.locator('.stlo-book-editor .stlo-priority-select').first();
+         assert.deepEqual(await priority.locator('option').evaluateAll(opts=>opts.map(o=>o.value)),['5','4','null','2','1']);
+         await priority.selectOption('5');
+         assert.equal(await priority.inputValue(),'5');
+         assert.ok((await priority.locator('option:checked').textContent()).startsWith('⇈'));
+         const budget=page.locator('.stlo-book-editor .stlo-budget-mode-select').first();
+         await budget.selectOption('percentage_context');
+         assert.equal(await budget.inputValue(),'percentage_context');
+         await page.screenshot({path:path.join(evidence,'budget-'+width+'.png')});
+         await page.locator('.stlo-manager-report').click();
+         const report=await check('standard',540);
+         // Both windows share the standard class; close only the top report.
+         await page.locator('dialog[open]').last().locator('.popup-button-ok:visible,.popup-button-close:visible,.popup-button-cancel:visible').first().click();
+         await page.waitForFunction(()=>!document.querySelector('dialog[open] .stlo-jev-report'));
+         await page.locator('dialog[open] .popup-button-cancel:visible').last().click();
+         await page.waitForFunction(()=>!document.querySelector('dialog[open] .stlo-book-manager'));
+         result.layouts.push({width,settings:settings.width,editor:editor.width,manager:manager.width,report:report.width});
+       }
+       assert.equal(result.rp.length,0);assert.equal(result.decisions.length,0);
+       assert.equal(result.errors.length,0);
      }else throw Error('Unknown case '+caseId);
      result.booksSame=before.every((hash,i)=>hash===digest(path.join(home,'worlds',[aBook,bBook][i]+'.json')));
      assert.ok(result.booksSame,'stored book changed');
