@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="306" viewBox="0 0 480 334" role="img" aria-label="확인된 주입 로어 / Verified inserted lore">
+<title>확인된 주입 로어 / Verified inserted lore</title><desc>Korean/English bilingual illustration based on the extension UI; sample data, not a screenshot.</desc>
+<style>text{font-family:'Noto Sans CJK KR','Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',Arial,sans-serif}</style>
+<rect x="0" y="0" width="480" height="334" rx="13" fill="#eef2f4" stroke="none"/>
+<rect x="14" y="13" width="452" height="308" rx="12" fill="#fbfcfd" stroke="#d6dfe5"/>
+<rect x="87" y="32" width="362" height="280" rx="10" fill="#ffffff" stroke="#d6dfe5"/>
+<rect x="26" y="32" width="49" height="45" rx="8" fill="#ffffff" stroke="#4c79a8"/>
+<path d="M42 46h7l1 2 1-2h7v15h-7l-1 2-1-2h-7z M50 48v15" fill="none" stroke="#4c79a8" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="71" cy="34" r="11" fill="#4c79a8"/>
+<text x="71" y="38" font-size="12" font-weight="650" fill="#ffffff" text-anchor="middle">3</text>
+<text x="100" y="55" font-size="17" font-weight="600" fill="#24313b" text-anchor="start">확인된 주입 로어</text>
+<text x="100" y="71" font-size="12" font-weight="400" fill="#63727e" text-anchor="start">Verified inserted lore</text>
+<path d="M99 84L437 84" stroke="#d6dfe5" stroke-width="1" fill="none" stroke-linecap="round"/>
+<text x="101" y="106" font-size="15" font-weight="650" fill="#24313b" text-anchor="start">Memory</text>
+<circle cx="108" cy="125" r="5" fill="#4c79a8"/>
+<text x="121" y="130" font-size="15" font-weight="400" fill="#24313b" text-anchor="start">The first promise</text>
+<text x="435" y="130" font-size="13" font-weight="600" fill="#63727e" text-anchor="end">📌 3</text>
+<circle cx="108" cy="154" r="5" fill="#4c79a8"/>
+<text x="121" y="159" font-size="15" font-weight="400" fill="#24313b" text-anchor="start">A rainy evening</text>
+<text x="101" y="195" font-size="15" font-weight="650" fill="#24313b" text-anchor="start">World Atlas</text>
+<circle cx="108" cy="214" r="5" fill="#4c79a8"/>
+<text x="121" y="219" font-size="15" font-weight="400" fill="#24313b" text-anchor="start">Old Observatory</text>
+<path d="M99 270L437 270" stroke="#d6dfe5" stroke-width="1" fill="none" stroke-linecap="round"/>
+<text x="435" y="296" font-size="15" font-weight="650" fill="#24313b" text-anchor="end">Total 1,248</text>
+</svg>

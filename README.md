@@ -6,13 +6,13 @@
 
 This fork is based on [ST Lorebook Ordering by aikohanasaki](https://github.com/aikohanasaki/SillyTavern-LorebookOrdering) v2.2.4. It retains the original priority, budget, order adjustment, random trimming and group-chat features, and adds Jev-based selection, always-on protection and per-book vector settings. Many thanks to the original creator!
 
-[English](#english) / [한국어](#korean)
+[English](#english) / [한국어](#korean) · [Four-extension guide / 4종 연동 설명서](docs/four-extensions-guide.md)
 
 **Interface language:** Automatically follows SillyTavern's UI language (English fallback). Lorebook contents, prompts and saved settings are not translated.
 
 ## 📥 Install Lorebook Ordering
 
-**Current version: 2.2.4-ambasa.15** — English locale startup. [Version history](CHANGELOG.md).
+**Current version: 2.2.4-ambasa.17**. [Version history](CHANGELOG.md).
 
 SillyTavern Extensions → Install extension → paste the URL below → install and reload
 
@@ -45,7 +45,7 @@ Extensions menu to the left of the input box → Lorebook Budget Management → 
 **Want Jev as well?**  
 Prepare a NanoGPT subscription-only connection profile → Lorebook Jev Recall → Enable Jev → Select the profile and total injection budget → Save → RP!
 
-<p align="left"><img src="assets/readme/mobile/ui-extension-menu.svg" alt="확장 메뉴 / Extensions menu" width="480" /></p>
+<p align="left"><img src="assets/readme/mobile/ui-extension-menu.svg" alt="확장 메뉴 / Extensions menu" width="440" /></p>
 
 ## 📖 How to use
 
@@ -53,7 +53,7 @@ Prepare a NanoGPT subscription-only connection profile → Lorebook Jev Recall �
 
 Extensions menu → **Lorebook Budget Management** → Add lorebook
 
-<p align="left"><img src="assets/readme/mobile/ui-budget-manager.svg" alt="예산 관리 화면 / Budget manager" width="480" /></p>
+<p align="left"><img src="assets/readme/mobile/ui-budget-manager.svg" alt="예산 관리 화면 / Budget manager" width="440" /></p>
 
 **Priority:** Higher numbers are considered first (default: 3).
 
@@ -73,7 +73,7 @@ This is an example of giving important books priority. The 2,000 tokens are a **
 
 **Four budget modes!**
 
-<p align="left"><img src="assets/readme/mobile/ui-budget-modes.svg" alt="예산 방식 선택 / Budget mode selector" width="480" /></p>
+<p align="left"><img src="assets/readme/mobile/ui-budget-modes.svg" alt="예산 방식 선택 / Budget mode selector" width="440" /></p>
 
 - **No individual cap:** Share the total budget with the other books
 - **Percentage of the World Info budget:** 25% of 8,000 → maximum 2,000
@@ -110,7 +110,7 @@ Maybe one day SillyTavern will make that possible without a plugin... 🦥
 
 Extensions menu → **Lorebook Jev Recall**
 
-<p align="left"><img src="assets/readme/mobile/ui-jev-main.svg" alt="로어북 Jev 호출 / Lorebook Jev Recall" width="480" /></p>
+<p align="left"><img src="assets/readme/mobile/ui-jev-main.svg" alt="로어북 Jev 호출 / Lorebook Jev Recall" width="440" /></p>
 
 - Enable Jev (off by default for new characters)
 - Select the connection profile
@@ -174,7 +174,7 @@ Wouldn't it be fun if, alongside the memories needed for the current scene, an o
 
 Lorebook Jev Recall → **Advanced Jev settings** → Check 🎁 **Bonus** beside the default selection style → Save
 
-<p align="left"><img src="assets/readme/mobile/ui-jev-bonus.svg" alt="보너스 / Bonus" width="480" /></p>
+<p align="left"><img src="assets/readme/mobile/ui-jev-bonus.svg" alt="보너스 / Bonus" width="440" /></p>
 
 **Jev also looks for memories that could make the scene more entertaining or surprising.**
 
@@ -193,7 +193,7 @@ Or use the ⚖️ icon beside Memory Books on a compatible chat top bar.
 
 **Using Jev?**
 
-<p align="left"><img src="assets/readme/mobile/ui-jev-report.svg" alt="Jev 검색 결과 / Jev search result" width="480" /></p>
+<p align="left"><img src="assets/readme/mobile/ui-jev-report.svg" alt="Jev 검색 결과 / Jev search result" width="440" /></p>
 
 - **Memory search result:** Assessed → Jev selected → Within budget → Activated, showing the number of entries at each stage
 - **Jev injection budget usage:** How many of the configured injection tokens were used and how many remain (full-text estimate)
@@ -202,7 +202,7 @@ Or use the ⚖️ icon beside Memory Books on a compatible chat top bar.
 
 **Not using Jev?**
 
-<p align="left"><img src="assets/readme/mobile/ui-budget-report.svg" alt="최근 로어북 예산 보고서 / Budget-only report" width="480" /></p>
+<p align="left"><img src="assets/readme/mobile/ui-budget-report.svg" alt="최근 로어북 예산 보고서 / Budget-only report" width="440" /></p>
 
 The same button opens the latest lorebook budget report. You can inspect activated entries, entries excluded by the budget and individual book budgets. A budget-check record must exist.
 
@@ -229,7 +229,7 @@ Special activation rules are preserved, disabled entries are not assessed, and s
 
 Lorebook Budget Management → Choose a book → **Advanced settings → Vector similarity threshold**
 
-<p align="left"><img src="assets/readme/mobile/ui-book-advanced.svg" alt="고급 설정 / Advanced book settings" width="480" /></p>
+<p align="left"><img src="assets/readme/mobile/ui-book-advanced.svg" alt="고급 설정 / Advanced book settings" width="440" /></p>
 
 **Threshold settings**
 
@@ -324,7 +324,7 @@ Jev assesses only the entries caught by normal search. One additional local cand
 **Switch by input size (experimental)**  
 When selected, Jev automatically decides whether to assess all entries or supplement the search candidates.
 
-<p align="left"><img src="assets/readme/mobile/ui-jev-auto-threshold.svg" alt="자동 전환 기준 / Automatic switching threshold" width="480" /></p>
+<p align="left"><img src="assets/readme/mobile/ui-jev-auto-threshold.svg" alt="자동 전환 기준 / Automatic switching threshold" width="440" /></p>
 
 The default switching threshold (estimated input tokens) is **56,000**.
 
@@ -486,27 +486,15 @@ All integrations are **optional**. Lorebook Ordering also works on its own!
 
 # 📚 게으름뱅이 로어북 예산 관리기
 
-**Jev로 현재 RP에 필요한 로어를 골라 주입하고, 로어북별 우선순위와 토큰 예산까지 관리하는 실리태번 확장입니다.**
+<b>로어북 예산 관리기 설치하기</b>
 
-[aikohanasaki님의 ST Lorebook Ordering](https://github.com/aikohanasaki/SillyTavern-LorebookOrdering) v2.2.4를 기반으로 만든 포크입니다. 원본의 우선순위, 예산, 순서 조정, 무작위 제외, 그룹 채팅 기능을 유지하고 Jev, 상시 주입 우선 보호, 책별 벡터 설정을 추가했습니다. 원작자님께 감사드립니다.
-
-[English](#english) / [한국어](#korean)
-
-**화면 언어:** 실리태번 화면 언어를 자동으로 따릅니다. 지원하지 않는 언어는 영어로 표시하며 로어북 내용, 프롬프트, 저장 설정은 그대로입니다.
-
-## 📥 로어북 예산 관리기 설치하기
-
-**현재 버전: 2.2.4-ambasa.15** — 영어 로캘 초기화 개선. [변경 이력](CHANGELOG.md).
-
-실리태번 확장 → 확장 설치 → 아래 주소 입력 → 설치 후 새로고침
+[GitHub 다운로드](https://github.com/AmbasaS2/SillyTavern-LorebookOrdering)
 
 ```txt
 https://github.com/AmbasaS2/SillyTavern-LorebookOrdering
 ```
 
-기존 STLO와 같은 내부 식별자를 사용합니다. 로어북과 설정을 백업한 뒤 기존 확장을 삭제하고 설치해 주세요. (= 동시에 실행하지 마세요!)
-
-안내 이미지는 실제 UI 구조를 바탕으로 만든 예시입니다. 사용 중인 테마에 따라 화면이 다를 수 있습니다.
+기존 STLO와 같은 내부 식별자를 사용합니다. <br />기존 확장을 삭제한 후 설치해 주세요. <br />(= 동시에 실행하지 마세요!)
 
 ## 이 확장, 누가 쓰면 좋을까? ✍️(◔◡◔)
 
@@ -521,48 +509,44 @@ https://github.com/AmbasaS2/SillyTavern-LorebookOrdering
 
 ## ⚡ 간단 사용 설명
 
-**호환성:** Jev와 로어북별 예산 트리밍에는 실리태번의 `WORLDINFO_SCAN_DONE` 이벤트가 필요합니다. 아래 통합 실행 검증에는 실리태번 1.19.1을 사용했습니다. 이 이벤트가 없는 구버전에서는 개별 책의 예산 트리밍과 Jev를 사용할 수 없으며, 기존 실리태번의 발동 및 예산 처리가 유지됩니다. '균등 정렬' 삽입 전략을 따로 설정할 필요는 없습니다.
+<b>예산 관리만 사용한다면?</b><br />입력창 왼쪽 확장 메뉴 → 로어북 예산 관리 → 로어북 추가 → 우선순위 및 예산 설정 → 저장 → 롤플!
 
-**예산 관리만 사용한다면?**  
-입력창 왼쪽 확장 메뉴 → 로어북 예산 관리 → 로어북 추가 → 우선순위 및 예산 설정 → 저장 → 롤플!
+<b>Jev도 쓰고 싶다면?</b><br />나노GPT 구독 전용 연결 프로필 준비 → 로어북 Jev 호출 → Jev 사용 체크 → 연결 프로필 및 총예산 설정 → 저장 → 롤플!
 
-**Jev도 쓰고 싶다면?**  
-나노GPT 구독 전용 연결 프로필 준비 → 로어북 Jev 호출 → Jev 사용 체크 → 연결 프로필 및 총예산 설정 → 저장 → 롤플!
-
-<p align="left"><img src="assets/readme/mobile/ko/ui-extension-menu.svg" alt="확장 메뉴" width="480" /></p>
+<img src="assets/readme/final/ko/ko-medium-stlo-menu-440.svg" width="440" alt="확장 메뉴" />
 
 ## 📖 사용 설명서
 
-### ① 로어북마다 예산 정하기 (Jev 안 써도 됩니다!)
+## ① 로어북마다 예산 정하기 (Jev 안 써도 됩니다!)
 
-확장 메뉴 → **로어북 예산 관리** → 로어북 추가
+확장 메뉴 → <b>로어북 예산 관리</b> → 로어북 추가
 
-<p align="left"><img src="assets/readme/mobile/ko/ui-budget-manager.svg" alt="예산 관리 화면" width="480" /></p>
+<img src="assets/readme/final/ko/ko-medium-four-ui-budget-manager-440-blue.svg" width="440" alt="로어북 예산 관리" />
 
-**우선순위:** 숫자가 높을수록 먼저 고려합니다. (기본 3)
+<b>우선순위:</b> 숫자가 높을수록 먼저 고려합니다. (기본 3)
 
-**주입 예산:** 책 한 권에 허용할 최대 토큰 수.
+<b>주입 예산:</b> 책 한 권에 허용할 최대 토큰 수.
 
-**상시 주입 우선 보호:** 파란불을 먼저 챙기고 싶을 때 체크. (기본 꺼짐)
+<b>상시 주입 우선 보호:</b> 파란불을 먼저 챙기고 싶을 때 체크. (기본 꺼짐)
 
 책마다 원하는 값을 정한 뒤 저장하세요!
 
-**예를 들어 전체 월드 인포 예산이 8,000토큰이라면?**
+<b>예를 들어 전체 월드 인포 예산이 8,000토큰이라면?</b>
 
-- **👤 캐릭터 설정:** 우선순위 5 / 전체 예산 공유
-- **🌍 세계관:** 우선순위 4 / 전체 예산 공유
-- **📕 메모리북:** 우선순위 3 / 최대 2,000
+- <b>👤 캐릭터 설정:</b> 우선순위 5 / 전체 예산 공유
+- <b>🌍 세계관:</b> 우선순위 4 / 전체 예산 공유
+- <b>📕 메모리북:</b> 우선순위 3 / 최대 2,000
 
-중요한 책부터 고려하도록 정해 주는 예시입니다. 2,000토큰은 무조건 채워 주겠다는 뜻이 아니라 **최대치**예요.
+중요한 책부터 고려하도록 정해 주는 예시입니다. 2,000토큰은 무조건 채워 주겠다는 뜻이 아니라 <b>최대치</b>예요.
 
-**예산 방식은 네 가지!**
+<b>예산 방식은 네 가지!</b>
 
-<p align="left"><img src="assets/readme/mobile/ko/ui-budget-modes.svg" alt="예산 방식 선택" width="480" /></p>
+<img src="assets/readme/final/ko/ko-medium-stlo-modes-440.svg" width="440" alt="로어북 주입 예산 방식" />
 
-- **개별 제한 없음:** 다른 책과 전체 예산 공유
-- **전체 월드 정보 예산의 비율 (%):** 전체 8,000의 25% → 최대 2,000
-- **최대 컨텍스트 크기의 비율 (%):** 모델의 전체 컨텍스트 대비 상한 설정
-- **직접 토큰 수 지정:** 원하는 최대 토큰 수 직접 입력
+- <b>개별 제한 없음:</b> 다른 책과 전체 예산 공유
+- <b>전체 월드 정보 예산의 비율 (%):</b> 전체 8,000의 25% → 최대 2,000
+- <b>최대 컨텍스트 크기의 비율 (%):</b> 모델의 전체 컨텍스트 대비 상한 설정
+- <b>직접 토큰 수 지정:</b> 원하는 최대 토큰 수 직접 입력
 
 1. 상시 주입도 기본적으로 전체/책별 예산 안에 들어가야 합니다. 우선 보호는 예산을 무시하는 기능이 아닙니다.
 2. 기존 '예산 무시' 항목은 전체/책별 예산의 예외로 유지됩니다. Jev 적용 책에서는 Jev 총예산에 포함되며, Outlet은 Jev 총예산에서 제외됩니다.
@@ -571,35 +555,31 @@ https://github.com/AmbasaS2/SillyTavern-LorebookOrdering
 <details>
 <summary>💡 예산 설정을 더 알고 싶다면</summary>
 
-비율은 1~100%, 직접 토큰 수는 양의 정수입니다. 상시 주입 우선 보호는 모든 책에 공통 적용됩니다. 순서, 무작위 제외, 그룹 설정은 ⑤ 참고. Jev를 쓰지 않는다면 기존 키워드/벡터 호출을 그대로 사용합니다.
-
+비율은 1\~100%, 직접 토큰 수는 양의 정수입니다. 상시 주입 우선 보호는 모든 책에 공통 적용됩니다. 순서, 무작위 제외, 그룹 설정은 ⑤ 참고. Jev를 쓰지 않는다면 기존 키워드/벡터 호출을 그대로 사용합니다.
 </details>
 
 ---
 
-### ② Jev 연결하기 (예산 관리만 쓸 거라면 패스)
+## ② Jev 연결하기 (예산 관리만 쓸 거라면 패스)
 
 > 과거: “다시는 중요한 결정을 혼자 내리지 않겠다.”
 >
 > 현재: “그때 약속해 놓고, 왜 또 나한테 숨겼어?”
 
 정확히 같은 키워드가 없어도 Jev가 그 약속이 지금 장면에 필요한지 판단합니다.
+<b>왜 Jev 키는 직접 연동할 수 없고 나노GPT만 되나요?</b><br />이 포크에서는 Jev를 나노GPT 구독 전용 경로로만 사용할 수 있습니다. Jev 키를 직접 연동하려면 별도 서버 플러그인까지 설치해야 하는데요… 제가 귀찮았습니다아… <br />실리가 언젠가… 플러그인 없어도 되도록 업데이트해주길… 🦥
 
-**왜 Jev 키는 직접 연동할 수 없고 나노GPT만 되나요?**  
-이 포크에서는 Jev를 나노GPT 구독 전용 경로로만 사용할 수 있습니다. Jev 키를 직접 연동하려면 별도 서버 플러그인까지 설치해야 하는데요… 제가 귀찮았습니다아…  
-실리가 언젠가… 플러그인 없어도 되도록 업데이트해주길… 🦥
+<b>1. 현재 캐릭터에서 Jev 켜기</b>
 
-#### 1. 현재 캐릭터에서 Jev 켜기
+확장 메뉴 → <b>로어북 Jev 호출</b>
 
-확장 메뉴 → **로어북 Jev 호출**
-
-<p align="left"><img src="assets/readme/mobile/ko/ui-jev-main.svg" alt="로어북 Jev 호출" width="480" /></p>
+<img src="assets/readme/final/ko/ko-medium-jev-settings-v12-440.svg" width="440" alt="로어북 Jev 호출" />
 
 - Jev 사용 체크 (새 캐릭터는 기본 꺼짐)
 - 연결 프로필 선택
 - Jev 전체 주입 예산 (토큰) 지정 → 저장
 
-**처음엔 나머지 설정을 그대로 두셔도 됩니다!**
+<b>처음엔 나머지 설정을 그대로 두셔도 됩니다!</b>
 
 <details>
 <summary>💡 나노GPT 연결 프로필 준비하기 (이미 있다면 패스)</summary>
@@ -615,28 +595,23 @@ https://nano-gpt.com/api/subscription/v1
 ```
 
 실리태번의 기본 NanoGPT 연결 프로필이 아닌 Custom 연결 프로필을 사용합니다. 메인 롤플 모델을 변경할 필요는 없습니다.
-
 </details>
 
 <details>
 <summary>💡 캐릭터마다 적용되나요?</summary>
 
-1:1 채팅은 캐릭터마다 Jev를 켜고 끌 수 있습니다. 연결 프로필, 총예산, 고급 설정은 공통입니다.  
-그룹 채팅은 책별로 사용 여부를 정합니다. 특정 책만 기존 방식으로 사용하고 싶다면 예산 관리 카드에서 Jev 제외를 선택하세요.
-
+1:1 채팅은 캐릭터마다 Jev를 켜고 끌 수 있습니다. 연결 프로필, 총예산, 고급 설정은 공통입니다.<br />그룹 채팅은 책별로 사용 여부를 정합니다. 특정 책만 기존 방식으로 사용하고 싶다면 예산 관리 카드에서 Jev 제외를 선택하세요.
 </details>
 
-#### 2. 제브에게 어떤 기억을 보여 줄까?
+<b>2. 제브에게 어떤 기억을 보여 줄까?</b>
 
-- **전체 로어북 항목 (기본값):** 기존 검색에서 놓친 기억도 판단 (인풋 토큰이 가장 큼)
-- **벡터/키워드 검색 후보:** 기존 검색에 잡힌 기억만 판단 (벡터를 쓰면 벡터 비용이 나가지만 인풋 토큰은 적어짐)
-- **입력량에 따라 자동 전환 (실험):** 예상 입력량이 56,000토큰 이하면 전체를, 넘으면 검색 후보에 장기 기억 등의 단서를 보강해 판정 (벡터 검색이 불가능하거나 후보가 없으면 전체 판정)
+- <b>전체 로어북 항목 (기본값): </b>기존 검색에서 놓친 기억도 판단 (인풋 토큰이 가장 큼)
+- <b>벡터/키워드 검색 후보:</b> 기존 검색에 잡힌 기억만 판단 (벡터를 쓰면 벡터 비용이 나가지만 인풋 토큰은 적어짐)
+- <b>입력량에 따라 자동 전환 (실험):</b> 예상 입력량이 56,000토큰 이하면 전체를, 넘으면 검색 후보에 장기 기억 등의 단서를 보강해 판정 (벡터 검색이 불가능하거나 후보가 없으면 전체 판정)
 
 처음에는 전체 로어북 항목으로 쓰세요. 로어북이 정말 커졌을 때만 ⑥의 자동 전환을 고려해 보세요.
 
-**Jev가 읽을 로어의 양이 아니라, 골라낸 로어를 주입할 최대 토큰 수입니다.**  
-Jev 적용 책의 상시 주입 로어도 포함하며 전체 월드 인포 예산과 책별 예산도 함께 적용합니다.
-
+<b>Jev가 읽을 로어의 양이 아니라, 골라낸 로어를 주입할 최대 토큰 수입니다.</b><br />Jev 적용 책의 상시 주입 로어도 포함하며 전체 월드 인포 예산과 책별 예산도 함께 적용합니다.
 <details>
 <summary>🧮 예산은 어떻게 적용될까?</summary>
 
@@ -645,18 +620,17 @@ Jev 적용 책의 상시 주입 로어도 포함하며 전체 월드 인포 예�
 예를 들어 Memory의 최대 3,000토큰 중 파란불에 2,000토큰을 썼다면 추가 기억은 최대 1,000토큰입니다. 전체 예산과 Jev 예산도 충족해야 합니다. 기본은 전문 주입이며 부분 주입을 사용해도 전문 기준 예산은 그대로입니다.
 
 후보가 너무 많아 모델 또는 인풋 한도의 예산을 초과하게 되면 요청을 나누어 처리합니다. 선택된 로어도 실제 발동과 주입 조건을 통과해야 롤플 모델에 들어갑니다.
-
 </details>
 
-#### 🎁 보너스 체크박스 (선택 사항입니다)
+<b>🎁 보너스 체크박스 (선택 사항입니다)</b>
 
 지금 장면에 필요한 기억 말고도 예전의 장난, 별명, 오래된 추억이 불쑥 떠오르면 재밌지 않을까? 싶어서 넣은 기능입니다.
 
-로어북 Jev 호출 → **Jev 고급 설정** → 기본 판정 성향 옆 🎁 **보너스** 체크 → 저장.
+로어북 Jev 호출 → <b>Jev 고급 설정</b> → 기본 판정 성향 옆 🎁 <b>보너스</b> 체크 → 저장.
 
-<p align="left"><img src="assets/readme/mobile/ko/ui-jev-bonus.svg" alt="보너스" width="480" /></p>
+<img src="assets/readme/final/ko/ko-medium-stlo-bonus-440.svg" width="440" alt="Jev 고급 설정에서 보너스 켜기" />
 
-**Jev가 지금 장면에 재미나 의외성을 더할 기억도 함께 찾습니다.**
+<b>Jev가 지금 장면에 재미나 의외성을 더할 기억도 함께 찾습니다.</b>
 
 - 기본 꺼짐. 취향에 따라 켜세요!
 - 오래된 별명이나 둘만의 농담처럼 장면을 더 재미있게 만들 기억도 함께 고려합니다.
@@ -666,27 +640,26 @@ Jev 적용 책의 상시 주입 로어도 포함하며 전체 월드 인포 예�
 
 ---
 
-### ③ 다시 롤플! 궁금할 때만 호출 결과 확인하기 (통제광 전용)
+## ③ 다시 롤플! 궁금할 때만 호출 결과 확인하기 (통제광 전용)
 
-**로어북 예산 관리 → 최근 주입 계산 보기**  
-또는 호환 챗탑바의 메모리북 옆 ⚖️ 아이콘
+<b>로어북 예산 관리 → 최근 주입 계산 보기</b><br />또는 호환 챗탑바의 메모리북 옆 ⚖️ 아이콘
 
-**Jev를 쓴다면?**
+<b>Jev를 쓴다면?</b>
 
-<p align="left"><img src="assets/readme/mobile/ko/ui-jev-report.svg" alt="Jev 검색 결과" width="480" /></p>
+<img src="assets/readme/final/ko/ko-medium-jev-report-v12-440-blue.svg" width="440" alt="Jev 검색 결과" />
 
-- **기억 검색 결과:** 판정 완료 → Jev 선택 → 예산 내 선택 → 실제 발동 순으로 각 단계의 로어 수 확인
-- **Jev 주입 예산 사용량:** 설정한 주입 예산 중 몇 토큰을 사용했고 얼마나 남았는지 (원문 전체 기준 추정치)
-- **Jev AI 사용량:** Jev가 기억을 판단하는 데 사용한 입력+출력 토큰, 요청 횟수, 소요 시간
-- **실제 주입 여부:** 발동한 Jev 로어가 이번 롤플 프롬프트에 실제로 들어갔는지, 제외됐는지, 확인할 수 없는지
+- <b>기억 검색 결과:</b> 판정 완료 → Jev 선택 → 예산 내 선택 → 실제 발동 순으로 각 단계의 로어 수 확인
+- <b>Jev 주입 예산 사용량:</b> 설정한 주입 예산 중 몇 토큰을 사용했고 얼마나 남았는지 (원문 전체 기준 추정치)
+- <b>Jev AI 사용량:</b> Jev가 기억을 판단하는 데 사용한 입력+출력 토큰, 요청 횟수, 소요 시간
+- <b>실제 주입 여부:</b> 발동한 Jev 로어가 이번 롤플 프롬프트에 실제로 들어갔는지, 제외됐는지, 확인할 수 없는지
 
-**Jev를 안 쓴다면?**
+<b>Jev를 안 쓴다면?</b>
 
-<p align="left"><img src="assets/readme/mobile/ko/ui-budget-report.svg" alt="최근 로어북 예산 보고서" width="480" /></p>
+<img src="assets/readme/final/ko/ko-medium-stlo-budget-report-440-blue.svg" width="440" alt="Jev 미사용 예산 검사 결과" />
 
 같은 버튼으로 최근 로어북 예산 보고서를 엽니다. 발동된 로어와 예산 때문에 제외된 항목을 확인하고 책별 예산도 살펴볼 수 있습니다. 예산 검사 기록이 있을 때 사용할 수 있습니다.
 
-**이번 롤플에 진짜 들어갔는지도 보고 싶다면?**
+<b>이번 롤플에 진짜 들어갔는지도 보고 싶다면?</b>
 
 호환 월드인포인포(.13 이상)를 같이 쓰세요. 주입 확인 근거와 동일 본문의 토큰 계측을 공유합니다. 근거가 없으면 미계측으로 남아요.
 
@@ -700,48 +673,45 @@ Jev를 끄면 일반 예산 검사 보고서가 열립니다. Jev 사용량이�
 Jev가 읽은 입력, 전문 기준 예산, 실제 RP에 들어간 개별 본문 토큰은 서로 다른 숫자예요. 공급자 보고값과 호스트 추정값은 다르며 캐시 토큰은 중복 더하지 않습니다. 미계측은 0이 아니고 청구액을 확정하지 못합니다. 보고서를 여는 데 새 AI 요청은 없습니다.
 
 특수 발동 규칙은 그대로이며 비활성 항목은 판정하지 않습니다. 저장된 원문이나 발동 설정을 변경하지 않아요.
-
 </details>
 
 ---
 
-### ④ 책마다 벡터 검색 민감도 조절하기 (선택 사항)
+## ④ 책마다 벡터 검색 민감도 조절하기 (선택 사항)
 
-로어북 예산 관리 → 해당 책 → **고급 설정 → 벡터 유사도 임계값**.
+로어북 예산 관리 → 해당 책 → <b>고급 설정 → 벡터 유사도 임계값</b>.
 
-<p align="left"><img src="assets/readme/mobile/ko/ui-book-advanced.svg" alt="고급 설정" width="480" /></p>
+<img src="assets/readme/final/ko/ko-medium-stlo-advanced-440.svg" width="440" alt="책별 고급 설정" />
 
-**임계값 설정**
+<b>임계값 설정</b>
 
-- **낮게:** 좀 더 폭넓게
-- **높게:** 더 비슷한 내용만
-- **빈 칸:** 실리태번 전체 설정값 사용
+- <b>낮게:</b> 좀 더 폭넓게
+- <b>높게:</b> 더 비슷한 내용만
+- <b>빈 칸:</b> 실리태번 전체 설정값 사용
 
-0~1 사이에서 지정하고 저장하세요. 실리태번 벡터 저장소 설정이 필요합니다.
+0\~1 사이에서 지정하고 저장하세요. 실리태번 벡터 저장소 설정이 필요합니다.
 
 <details>
 <summary>💡 책마다 다른 값을 쓸 경우</summary>
 
 같은 값은 한 번의 벡터 검색으로 처리합니다. 다른 값은 검색을 나눠 중복을 제거하고 결과를 번갈아 합칩니다. 전체 검색 최대 개수 한도는 공유합니다. 별도의 벡터 토큰 예산은 생기지 않으며 요청이 늘면 비용과 시간도 늘 수 있습니다.
-
 </details>
 
 ---
 
-### ⑤ 순서 조정, 무작위 제외, 그룹 채팅 (선택 사항)
+## ⑤ 순서 조정, 무작위 제외, 그룹 채팅 (선택 사항)
 
 기본 예산 관리에 익숙해진 뒤 필요한 분만 설정하세요!
 
-#### 🎛️ 책의 순서를 더 조절하고 싶다면
+<b>🎛️ 책의 순서를 더 조절하고 싶다면</b>
 
 고급 설정 → 순서 조정 사용
 
-−10,000~+10,000  
-양수는 먼저, 음수는 나중에 처리합니다. 값이 너무 크면 우선순위 구간을 넘어갈 수 있으므로 작은 값부터 쓰세요. 그룹 채팅에서만 적용하도록 선택할 수도 있습니다.
+−10,000\~+10,000 <br />양수는 먼저, 음수는 나중에 처리합니다. 값이 너무 크면 우선순위 구간을 넘어갈 수 있으므로 작은 값부터 쓰세요. 그룹 채팅에서만 적용하도록 선택할 수도 있습니다.
 
-#### 🎲 같은 로어만 반복해서 선택된다면
+<b>🎲 같은 로어만 반복해서 선택된다면</b>
 
-로어북 예산 관리 → 원하는 책 선택 → 개별 제한 없음이 아닌 예산 방식 선택 → 토큰 수 또는 비율 입력란 아래에 **'예산 초과 시 항목을 무작위로 제외'** 체크박스가 나타납니다.
+로어북 예산 관리 → 원하는 책 선택 → 개별 제한 없음이 아닌 예산 방식 선택 → 토큰 수 또는 비율 입력란 아래에 <b>'예산 초과 시 항목을 무작위로 제외'</b> 체크박스가 나타납니다.
 
 무작위 제외는 이미 발동한 항목의 예산 처리 순서를 섞는 기능입니다.
 
@@ -749,10 +719,9 @@ Jev가 읽은 입력, 전문 기준 예산, 실제 RP에 들어간 개별 본문
 
 상시 주입 우선 보호를 켜거나 해당 책에 Jev를 적용하면 파란불 순서는 유지하고, 기존 방식으로 발동한 일반 항목만 섞습니다. Jev가 고른 항목은 판정 순서를 유지합니다.
 
-#### 🎭 그룹 채팅에서 발언 캐릭터마다 다르게
+<b>🎭 그룹 채팅에서 발언 캐릭터마다 다르게</b>
 
-책 카드 → 그룹 채팅 설정 → 캐릭터 추가 → 우선순위와 순서 지정  
-지정한 캐릭터가 발언할 때만 사용하도록 체크할 수 있습니다.
+책 카드 → 그룹 채팅 설정 → 캐릭터 추가 → 우선순위와 순서 지정 <br />지정한 캐릭터가 발언할 때만 사용하도록 체크할 수 있습니다.
 
 별도 지정이 없는 캐릭터는 책의 기본 설정을 따릅니다. 발언 캐릭터 제한을 켰는데 지정된 캐릭터가 없으면 그룹 발언에서 책이 제외됩니다. 1:1은 일반 설정을 따릅니다.
 
@@ -760,52 +729,46 @@ Jev가 읽은 입력, 전문 기준 예산, 실제 RP에 들어간 개별 본문
 
 ---
 
-### ⑥ Jev 고급 설정과 실제 판정 방식 (제대로 공부하고 싶은 사람만)
+## ⑥ Jev 고급 설정과 실제 판정 방식 (제대로 공부하고 싶은 사람만)
 
-#### 1. Jev의 기본 설정 (잘 된다면 그대로!)
+<b>1. Jev의 기본 설정 (잘 된다면 그대로!)</b>
 
 기본값부터 알아 두면 고급 설정을 이해하기 쉽습니다.
 
-- **사용 모델:** TypeSafe Jev 1.14
-- **최근 메시지 수:** 시스템 메시지를 제외한 20개
-- **메시지/로어 글자 제한:** 0 (원문 전체를 읽음)
-- **Jev 전체 주입 예산:** 10,000토큰
-- **판정 대상:** 전체 로어북 항목
-- **기본 판정 성향:** 균형
-- **🎁 보너스:** 꺼짐
-- **부분 주입 (실험):** 꺼짐
+- <b>사용 모델:</b> TypeSafe Jev 1.14
+- <b>최근 메시지 수:</b> 시스템 메시지를 제외한 20개
+- <b>메시지/로어 글자 제한:</b> 0 (원문 전체를 읽음)
+- <b>Jev 전체 주입 예산:</b> 10,000토큰
+- <b>판정 대상:</b> 전체 로어북 항목
+- <b>기본 판정 성향:</b> 균형
+- <b>🎁 보너스:</b> 꺼짐
+- <b>부분 주입 (실험):</b> 꺼짐
 
 판정 성향은 엄격/균형/관대 중에서 선택하거나 사용자 프롬프트를 사용할 수 있습니다. 프롬프트는 이름을 정해 저장, 복제, 가져오기, 내보내기가 가능해요.
 
-#### 2. Jev는 대체 뭘 읽고, 어떻게 기억을 고를까?
+<b>2. Jev는 대체 뭘 읽고, 어떻게 기억을 고를까?</b>
 
-**① 먼저 읽습니다.**  
-최근 대화 + 상시 주입 배경 + 판정 대상 로어의 원문을 Jev에 보냅니다. 활성화된 로어북의 판정 가능한 항목만 대상이고, 비활성 항목은 제외합니다.
+<b>① 먼저 읽습니다.</b><br />최근 대화 + 상시 주입 배경 + 판정 대상 로어의 원문을 Jev에 보냅니다. 활성화된 로어북의 판정 가능한 항목만 대상이고, 비활성 항목은 제외합니다.
 
-**② 지금 필요한 로어를 고릅니다.**  
-Jev가 후보 하나하나를 보고 이번 장면에 포함할지 제외할지 판단합니다. 선택된 로어의 관련성 점수도 반영합니다.
+<b>② 지금 필요한 로어를 고릅니다.</b><br />Jev가 후보 하나하나를 보고 이번 장면에 포함할지 제외할지 판단합니다. 선택된 로어의 관련성 점수도 반영합니다.
 
-**③ 예산에 맞게 추립니다.**  
-상시 주입 로어의 토큰을 먼저 계산하고, 남은 예산을 관련성에 따라 배분합니다. 실리태번 전체 월드 인포 예산, 책별 예산, Jev 전체 주입 예산을 모두 지킵니다.
+<b>③ 예산에 맞게 추립니다.</b><br />상시 주입 로어의 토큰을 먼저 계산하고, 남은 예산을 관련성에 따라 배분합니다. 실리태번 전체 월드 인포 예산, 책별 예산, Jev 전체 주입 예산을 모두 지킵니다.
 
-**Jev가 읽는 분량과 실제 주입할 분량은 별개입니다!**
+<b>Jev가 읽는 분량과 실제 주입할 분량은 별개입니다!</b>
 
 글자 제한으로 Jev에게 로어의 일부만 보여 주더라도 예산은 선택된 로어의 원문 전체를 기준으로 계산합니다. 기본적으로 원문 전체를 주입하며, 부분 주입 기능을 켠 경우에만 발췌할 수 있습니다.
 
-#### 3. 로어북이 너무 커졌다면? Jev 판정 대상과 벡터 검색
+<b>3. 로어북이 너무 커졌다면? Jev 판정 대상과 벡터 검색</b>
 
-**전체 로어북 항목 (기본값)**  
-Jev 대상 책의 일반 월드 인포 벡터 검색을 대체하고 모든 적격 로어를 판정합니다. 기존 검색에서 놓친 기억도 볼 수 있어요.
+<b>전체 로어북 항목 (기본값)</b><br />Jev 대상 책의 일반 월드 인포 벡터 검색을 대체하고 모든 적격 로어를 판정합니다. 기존 검색에서 놓친 기억도 볼 수 있어요.
 
-**벡터/키워드 검색 후보**  
-기존 검색에 걸린 로어만 Jev가 판정합니다. 추가 로컬 스캔 1회로 후보를 좁히지만 벡터 검색을 다시 실행하지는 않습니다.
+<b>벡터/키워드 검색 후보</b><br />기존 검색에 걸린 로어만 Jev가 판정합니다. 추가 로컬 스캔 1회로 후보를 좁히지만 벡터 검색을 다시 실행하지는 않습니다.
 
-**입력량에 따라 자동 전환 (실험)**  
-Jev 판정 대상에서 선택하면 전체를 읽을지, 검색 후보를 보강해서 읽을지 자동으로 결정합니다.
+<b>입력량에 따라 자동 전환 (실험)</b><br />Jev 판정 대상에서 선택하면 전체를 읽을지, 검색 후보를 보강해서 읽을지 자동으로 결정합니다.
 
-<p align="left"><img src="assets/readme/mobile/ko/ui-jev-auto-threshold.svg" alt="자동 전환 기준" width="480" /></p>
+<img src="assets/readme/final/ko/ko-medium-stlo-auto-threshold-440.svg" width="440" alt="자동 전환 기준 설정" />
 
-자동 전환 기준(예상 입력 토큰)의 기본값은 **56,000**입니다.
+자동 전환 기준(예상 입력 토큰)의 기본값은 <b>56,000</b>입니다.
 
 - 기준 이하: 전체 로어북 항목 판정
 - 기준 초과: 검색 후보 + 검색에서 놓쳤을 수 있는 기억 후보 판정
@@ -821,21 +784,19 @@ UID나 목록 순서만으로 최근 기억이라고 판단하지는 않습니�
 이렇게 추가한 후보도 Jev의 판정과 세 예산을 똑같이 적용받습니다. 별도의 AI 판정 단계나 벡터 검색은 추가되지 않습니다. 모든 적격 항목이 후보가 되면 보고서에는 전체 판정으로 표시합니다.
 
 단서가 없는 긴 기억은 놓칠 수 있고, 짧은 기록이 많으면 비용이 전체 판정과 비슷할 수 있어요. 자동 전환 기준은 예상 입력량이지 주입 예산이 아닙니다.
-
 </details>
 
 <details>
 <summary>💡 기존 벡터 검색은 모두 사라지나요?</summary>
 
 아니요! Jev에서 제외한 책과 채팅/데이터뱅크/파일 벡터는 기존 설정을 유지합니다. 특수 벡터 항목에 기존 검색이 필요한 책은 그 검색도 보존될 수 있습니다.
-
 </details>
 
-#### 4. 긴 기억이 통째로 들어가는 게 부담스럽다면? 부분 주입 (실험)
+<b>4. 긴 기억이 통째로 들어가는 게 부담스럽다면? 부분 주입 (실험)</b>
 
 긴 사건 기록에서 필요한 원문 문단만 골라 넣는 기능입니다. 새로 요약해서 저장하거나 기존 로어를 수정하는 기능은 아니에요.
 
-로어북 Jev 호출 → Jev 고급 설정 → **부분 주입 (실험)** 체크 (기본 꺼짐)
+로어북 Jev 호출 → Jev 고급 설정 → <b>부분 주입 (실험)</b> 체크 (기본 꺼짐)
 
 <details>
 <summary>💡 어떤 기억에 적용되나요?</summary>
@@ -849,7 +810,6 @@ UID나 목록 순서만으로 최근 기억이라고 판단하지는 않습니�
 기존 Jev 요청 안에서 원문 전체와 안전한 문단 발췌를 선택지로 제시합니다. 원문 전체도 항상 선택할 수 있고 새 AI 요청은 추가하지 않습니다.
 
 판정이 불확실하거나 원문이 바뀌었거나 선택이 유효하지 않으면 원문 전체를 유지합니다. 발췌할 때는 원문 문단을 골라 생략된 부분을 표시합니다.
-
 </details>
 
 <details>
@@ -858,14 +818,13 @@ UID나 목록 순서만으로 최근 기억이라고 판단하지는 않습니�
 아니요. 발동, 재귀, 예산 검사를 원문 전체 기준으로 먼저 끝냅니다. 발췌로 공간이 남아도 다른 로어를 추가로 넣지 않습니다. 저장된 원문 역시 그대로 유지합니다.
 
 확장 자체의 추정치와 요청 크기 조건에 맞는 발췌만 제안합니다. 보고서에 표시되는 줄인 문자 수는 실제 토큰 절감량이 아닙니다.
-
 </details>
 
-**토큰이 무조건 절약되는 것은 아닙니다.**
+<b>토큰이 무조건 절약되는 것은 아닙니다.</b>
 
 Jev가 발췌를 판단하기 위해 추가 정보를 읽어야 하고, 결과적으로 발췌하지 않을 수도 있어요. 중요한 기억의 품질이 우선이라면 꺼 두세요.
 
-#### 5. 그 밖에 알아 두면 좋은 것
+<b>5. 그 밖에 알아 두면 좋은 것</b>
 
 <details>
 <summary>기존 로어의 특수 발동 규칙은 어떻게 되나요?</summary>
@@ -878,71 +837,66 @@ Jev가 발췌를 판단하기 위해 추가 정보를 읽어야 하고, 결과�
 - 캐릭터 및 생성 유형 제한
 
 재귀 스캔에서 이미 다른 로어를 발동시킨 항목이 최종 예산에서 제외되더라도 앞선 발동 효과가 모두 취소되는 것은 아닙니다.
-
 </details>
 
 <details>
 <summary>로어가 많거나 오류가 발생하면 어떻게 하나요?</summary>
 
-**후보가 많을 때:** 최근 대화와 배경 같은 공통 맥락을 공유하는 여러 요청(배치)으로 나눠 판정하고, 결과를 합쳐 최종 주입량을 정합니다.
+<b>후보가 많을 때:</b> 최근 대화와 배경 같은 공통 맥락을 공유하는 여러 요청(배치)으로 나눠 판정하고, 결과를 합쳐 최종 주입량을 정합니다.
 
-**공통 맥락이 너무 클 때:** 후보 하나도 넣을 수 없다면 읽기 범위를 줄여 다시 시도하세요.
+<b>공통 맥락이 너무 클 때:</b> 후보 하나도 넣을 수 없다면 읽기 범위를 줄여 다시 시도하세요.
 
-**후보가 0개일 때:** 정상 결과일 수도 있습니다.
+<b>후보가 0개일 때:</b> 정상 결과일 수도 있습니다.
 
-**토큰 계산용 미리보기:** Jev를 호출하지 않습니다.
+<b>토큰 계산용 미리보기:</b> Jev를 호출하지 않습니다.
 
-**재시도:** 실패한 배치만 다시 요청합니다.
+<b>재시도:</b> 실패한 배치만 다시 요청합니다.
 
-**답변 취소:** 답변 취소를 선택하거나 복구할 수 없는 오류가 발생하면 롤플 답변도 생성하지 않습니다. 기존 키워드 호출 방식으로 자동 대체하지 않습니다.
-
+<b>답변 취소:</b> 답변 취소를 선택하거나 복구할 수 없는 오류가 발생하면 롤플 답변도 생성하지 않습니다. 기존 키워드 호출 방식으로 자동 대체하지 않습니다.
 </details>
 
 <details>
 <summary>최근 주입 계산에서 더 자세히 볼 수 있는 정보</summary>
 
-- **판정 및 발동:** 판정 대상 수, 미판정 수, Jev 선택 수, 예산 내 선택 수, 실제 발동 수, 예산 제외 수
-- **자동 전환:** 예상 입력량, 후보 선정 경로, 추가한 기억 후보 수 (사용 시)
-- **부분 주입:** 발췌 질문 수, 선택 수, 최종 적용 수, 줄인 문자 수 (사용 시, 토큰 수는 아님)
-- **AI 사용량:** 요청 배치 수, 요청 시도 입력량 추정치, 공급자 보고 입력/출력/캐시 읽기/쓰기 토큰 (있는 경우)
-- **기타:** 읽기 제한 적용 여부와 소요 시간
-
+- <b>판정 및 발동:</b> 판정 대상 수, 미판정 수, Jev 선택 수, 예산 내 선택 수, 실제 발동 수, 예산 제외 수
+- <b>자동 전환:</b> 예상 입력량, 후보 선정 경로, 추가한 기억 후보 수 (사용 시)
+- <b>부분 주입:</b> 발췌 질문 수, 선택 수, 최종 적용 수, 줄인 문자 수 (사용 시, 토큰 수는 아님)
+- <b>AI 사용량:</b> 요청 배치 수, 요청 시도 입력량 추정치, 공급자 보고 입력/출력/캐시 읽기/쓰기 토큰 (있는 경우)
+- <b>기타:</b> 읽기 제한 적용 여부와 소요 시간
 </details>
 
 ---
 
 ## 🧩 함께 쓰면 좋은 확장
 
-#### [게으름뱅이 메모리북 / Memory Books (Sloth)](https://github.com/AmbasaS2/SillyTavern-MemoryBooks)
+[게으름뱅이 메모리북 / Memory Books (Sloth)](https://github.com/AmbasaS2/SillyTavern-MemoryBooks#korean)
 
-넥서스와 메모리, **두 가지 로어북으로 나눠 기억을 수집하는 확장**입니다.  
-게으른 사람에게 최적화되어 있습니다.
+넥서스와 메모리, <b>두 가지 로어북으로 나눠 기억을 수집하는 확장</b>입니다.<br />게으른 사람에게 최적화되어 있습니다.
 
-**로어북 예산 관리기와 어떤 호환?**  
-게으름뱅이 메모리북이 저장해 둔 기억 로어북에 책별 예산과 우선순위를 지정할 수 있습니다. Jev까지 사용하면 지금 장면에 필요한 과거 사건을 골라 호출할 수 있습니다.
+<b>로어북 예산 관리기와 어떤 호환?</b><br />게으름뱅이 메모리북이 저장해 둔 기억 로어북에 책별 예산과 우선순위를 지정할 수 있습니다. Jev까지 사용하면 지금 장면에 필요한 과거 사건을 골라 호출할 수 있습니다.
 
-#### [게으름뱅이 월드인포인포 / WorldInfo Info (Sloth)](https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo)
+[게으름뱅이 월드인포인포 / WorldInfo Info (Sloth)](https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo#korean)
 
-채팅 화면에 떠 있는 책 버튼으로 **이번 답변에 실제로 주입된 로어와 발동 이유**를 확인하는 확장입니다.  
-로어 인사이트에서는 로어북별 토큰과 확인된 제외 이유도 볼 수 있습니다.
+채팅 화면에 떠 있는 책 버튼으로 <b>이번 답변에 실제로 주입된 로어와 발동 이유</b>를 확인하는 확장입니다.<br />로어 인사이트에서는 로어북별 토큰과 확인된 제외 이유도 볼 수 있습니다.
 
-**로어북 예산 관리기와 어떤 호환?**  
-게으름뱅이 월드인포인포에서는 예산 관리기의 Jev가 고른 항목 중 실제 주입이 확인된 로어를 🔮로 표시합니다.  
-로어 인사이트에 선택 점수, 후보 경로, 예산 통과를 보여 주고, 동일한 개별 토큰 계측과 실제 주입 근거를 STLO 보고서에도 전달합니다.
+<b>로어북 예산 관리기와 어떤 호환?</b><br />게으름뱅이 인포인포에서는 예산 관리기의 Jev가 고른 항목 중 실제 주입이 확인된 로어를 🔮로 표시합니다. <br />로어 인사이트에 선택 점수, 후보 경로, 예산 통과를 보여 주고, 동일한 개별 토큰 계측과 실제 주입 근거를 STLO 보고서에도 전달합니다.
 
-#### [게으름뱅이 로어북 매니저 / Lorebook Manager (Sloth)](https://github.com/AmbasaS2/lore-manager)
+[로어북 매니저: 게으름뱅이 / Lorebook Manager (Sloth)](https://github.com/AmbasaS2/lore-manager#korean)
 
-로어북을 **별도의 플로팅 창을 통해** 가독성 좋게 읽고 관리할 수 있는 확장입니다.  
-모바일에서도 쉽게 로어 항목을 찾아낼 수 있습니다.
+로어북을<b> 별도의 플로팅 창을 통해</b> 가독성 좋게 읽고 관리할 수 있는 확장입니다.<br />모바일에서도 쉽게 로어 항목을 찾아낼 수 있습니다.
 
-**로어북 예산 관리기와 어떤 호환?**  
-어떤 로어를 얼마나 주입할지는 예산 관리기가, 저장된 내용을 읽고 관리하는 일은 로어북 매니저가 담당합니다.
+<b>로어북 예산 관리기와 어떤 호환?</b><br />어떤 로어를 얼마나 주입할지는 예산 관리기가, 저장된 내용을 읽고 관리하는 일은 로어북 매니저가 담당합니다.
+[실리태번 로어북 4종 연동 사용설명서](docs/four-extensions-guide.md#한국어-안내)
 
-**실리태번 로어북 4종 연동**
+다만 모든 연동은 <b>선택 사항</b>이며, 로어북 예산 관리기는 단독으로도 사용할 수 있습니다!
 
-메모리북이 기억을 저장 → 로어북 매니저로 읽고 수정 → 로어북 예산 관리기가 이번 생성에 사용할 로어를 선별하고 예산을 적용 → 월드인포인포로 실제 주입 여부를 확인할 수 있는 근거를 살펴봅니다. 각 확장의 역할을 나타낸 것이며, 반드시 이 순서대로 조작하거나 모두 설치해야 하는 것은 아닙니다.
+---
 
-다만 모든 연동은 **선택 사항**이며, 로어북 예산 관리기는 단독으로도 사용할 수 있습니다!
+#### 📋 원작 및 라이선스
+
+원작: [STLO 원작 저장소](https://github.com/aikohanasaki/SillyTavern-LorebookOrdering). [AGPL-3.0 라이선스](https://github.com/AmbasaS2/SillyTavern-LorebookOrdering/blob/main/LICENSE).
+
+Copyright © 2026 AmbasaS2<br />Licensed under the GNU Affero General Public License v3.0.
 
 ---
 
