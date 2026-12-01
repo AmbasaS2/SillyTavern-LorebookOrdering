@@ -743,7 +743,39 @@ export function isDefinitelyInactiveConstant(entry, {type, characterName, tags} 
     return false;
 }
 
-export async function fitJevRecall(entries, worlds, ranked, { budget, worldInfoBudget, bookBudgets, countTokens, countEntryTokens = entry=>countTokens(entry.content+'\n'), bookPriorities = new Map(), diagnostics = null, activationContext = {} }) {
+// Delay identical static copies after distinct entries. Keep every UID eligible
+// and preserve the existing relative order whenever equivalence is uncertain.
+function splitExactJevCopies(entries){
+    const seenByContent=new Map(), distinct=[], copies=[];
+    // Native getSortedEntries derives hash from the entire entry, including
+    // UID. It is a scan identity, while persisted source metadata still matters.
+    const metadata=({uid,hash,content,...attributes})=>JSON.stringify(attributes);
+    for(const entry of entries){
+        if(typeof entry.content!=='string'||entry.decorators?.length||entry.group||entry.sticky||entry.cooldown||entry.delay||
+            (entry.useProbability===true&&Number(entry.probability)!==100)){
+            distinct.push(entry);
+            continue;
+        }
+        const sameBody=seenByContent.get(entry.content);
+        if(!sameBody){
+            seenByContent.set(entry.content,entry);
+        }else if(!/\{\{|\{\%|<%|(?:^|\n)\s*@@/.test(entry.content)){
+            // Serialize metadata only when two static bodies actually match.
+            const signatures=sameBody instanceof Set?sameBody:new Set([metadata(sameBody)]);
+            const signature=metadata(entry);
+            if(signatures.has(signature)){
+                copies.push(entry);
+                continue;
+            }
+            signatures.add(signature);
+            seenByContent.set(entry.content,signatures);
+        }
+        distinct.push(entry);
+    }
+    return copies.length?[distinct,copies]:[distinct];
+}
+
+export async function fitJevRecall(entries, worlds, ranked, { budget, worldInfoBudget, bookBudgets, countTokens, countEntryTokens = entry=>countTokens(entry.content+'\n'), bookPriorities = new Map(), diagnostics = null, activationContext = {}, deferExactCopies = false }) {
     const accepted = new Map();
     if (!ranked.length) return accepted;
     const candidates = new Map();
@@ -837,23 +869,23 @@ export async function fitJevRecall(entries, worlds, ranked, { budget, worldInfoB
     const reservations = [...bookBudgets]
         .filter(([world, target]) => worlds.has(world) && Number.isFinite(target) && target > 0)
         .sort((a, b) => (bookPriorities.get(b[0]) ?? 3) - (bookPriorities.get(a[0]) ?? 3));
-    const selectedByBook = new Map();
-    for (const entry of selected) {
-        if (!selectedByBook.has(entry.world)) selectedByBook.set(entry.world, []);
-        selectedByBook.get(entry.world).push(entry);
-    }
-    for (const [world, target] of reservations) {
-        const bookLimit = bookBudgets.get(world);
-        const ceiling = Math.min(target, Number.isFinite(bookLimit) && bookLimit >= 0 ? bookLimit : Infinity);
-        for (const entry of selectedByBook.get(world) ?? []) {
-            if ((usedJevByBook.get(world) ?? 0) >= ceiling) break;
-            accept(entry, ceiling);
+    const groups=deferExactCopies?splitExactJevCopies(selected):[selected];
+    for(const group of groups){
+        const selectedByBook = new Map();
+        for (const entry of group) {
+            if (!selectedByBook.has(entry.world)) selectedByBook.set(entry.world, []);
+            selectedByBook.get(entry.world).push(entry);
         }
+        for (const [world, target] of reservations) {
+            const bookLimit = bookBudgets.get(world);
+            const ceiling = Math.min(target, Number.isFinite(bookLimit) && bookLimit >= 0 ? bookLimit : Infinity);
+            for (const entry of selectedByBook.get(world) ?? []) {
+                if ((usedJevByBook.get(world) ?? 0) >= ceiling) break;
+                accept(entry, ceiling);
+            }
+        }
+        for (const entry of group) accept(entry);
     }
-    // Unused reservation capacity returns to the shared pool in score order.
-    for (const entry of selected) accept(entry);
-    // Keep reserved selections ahead of the ordinary score-ordered fill.
-    // Later native admission and trimming use this same rank.
     return accepted;
 }
 
