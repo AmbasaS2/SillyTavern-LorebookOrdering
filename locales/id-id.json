@@ -223,6 +223,7 @@
   "stlo.jev.prepareCancelled": "Persiapan recall belum selesai. Balasan dibatalkan.",
   "stlo.jev.noDialogue": "Tidak ada dialog terbaru untuk Jev.",
   "stlo.jev.settingsTitle": "Recall Jev lorebook",
+  "stlo.menu.jevRecall": "Recall Jev lorebook",
   "stlo.jev.characterTitle": "Karakter saat ini",
   "stlo.jev.characterActivation": "Gunakan Jev",
   "stlo.jev.characterActivationHelp": "Berlaku untuk semua chat karakter ini dan lorebook terkait yang aktif, kecuali buku yang dikecualikan dari Jev.",

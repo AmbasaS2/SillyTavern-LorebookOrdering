@@ -146,6 +146,7 @@
   "stlo.jev.status.empty": "No eligible candidates",
   "stlo.jev.status.none": "No recall report yet",
   "stlo.jev.settingsTitle": "Lorebook Jev Recall",
+  "stlo.menu.jevRecall": "Lorebook Jev Recall",
   "stlo.jev.characterTitle": "Current character",
   "stlo.jev.characterActivation": "Use Jev",
   "stlo.jev.characterActivationHelp": "Applies to every chat with this character and all active linked lorebooks, except books excluded from Jev.",

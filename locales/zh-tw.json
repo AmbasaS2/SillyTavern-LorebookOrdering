@@ -223,6 +223,7 @@
   "stlo.jev.prepareCancelled": "召回準備未完成，已取消回覆。",
   "stlo.jev.noDialogue": "沒有供Jev讀取的近期對話。",
   "stlo.jev.settingsTitle": "世界書Jev召回",
+  "stlo.menu.jevRecall": "世界書Jev召回",
   "stlo.jev.characterTitle": "目前角色",
   "stlo.jev.characterActivation": "使用Jev",
   "stlo.jev.characterActivationHelp": "適用於此角色的所有聊天和已啟用的關聯世界書，Jev排除的世界書除外。",

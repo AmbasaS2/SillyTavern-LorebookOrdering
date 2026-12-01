@@ -147,6 +147,7 @@
   "stlo.jev.status.empty": "판정 대상 없음",
   "stlo.jev.status.none": "최근 검색 기록 없음",
   "stlo.jev.settingsTitle": "Jev 기억 회상 설정",
+  "stlo.menu.jevRecall": "Jev 기억 호출",
   "stlo.jev.characterTitle": "현재 캐릭터",
   "stlo.jev.characterActivation": "Jev 사용",
   "stlo.jev.characterActivationHelp": "이 캐릭터와의 모든 채팅 및 활성화된 모든 로어북에 적용됩니다. Jev에서 제외한 로어북은 판정하지 않습니다.",

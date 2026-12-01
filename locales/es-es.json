@@ -223,6 +223,7 @@
   "stlo.jev.prepareCancelled": "No se completó la preparación. Se canceló la respuesta.",
   "stlo.jev.noDialogue": "No hay diálogo reciente para Jev.",
   "stlo.jev.settingsTitle": "Recuperación Jev de lorebooks",
+  "stlo.menu.jevRecall": "Recuperación Jev de lorebooks",
   "stlo.jev.characterTitle": "Personaje actual",
   "stlo.jev.characterActivation": "Usar Jev",
   "stlo.jev.characterActivationHelp": "Se aplica a todos los chats de este personaje y los lorebooks vinculados activos, excepto los excluidos de Jev.",
