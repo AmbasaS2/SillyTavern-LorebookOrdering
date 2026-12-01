@@ -223,6 +223,7 @@
   "stlo.jev.prepareCancelled": "Persediaan ingatan belum selesai. Balasan dibatalkan.",
   "stlo.jev.noDialogue": "Tiada dialog terkini untuk Jev.",
   "stlo.jev.settingsTitle": "Ingatan Jev lorebook",
+  "stlo.menu.jevRecall": "Ingatan Jev lorebook",
   "stlo.jev.characterTitle": "Watak semasa",
   "stlo.jev.characterActivation": "Gunakan Jev",
   "stlo.jev.characterActivationHelp": "Terpakai pada semua chat watak ini dan lorebook berkait yang aktif, kecuali buku yang dikecualikan daripada Jev.",

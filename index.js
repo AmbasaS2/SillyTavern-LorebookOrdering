@@ -1488,7 +1488,7 @@ function addLorebookBudgetMenuItem() {
         menu.appendChild(container);
     };
     add('stlo_budget_menu_item', 'fa-scale-balanced', translate('Lorebook Budget Management', 'stlo.menu.budget'), openLorebookBudgetFromMenu);
-    add('stlo_jev_settings_menu_item', 'fa-brain', translate('Lorebook Jev Recall', 'stlo.jev.settingsTitle'), openJevSettings);
+    add('stlo_jev_settings_menu_item', 'fa-key', translate('Lorebook Jev Recall', 'stlo.menu.jevRecall'), openJevSettings);
 }
 
 /**

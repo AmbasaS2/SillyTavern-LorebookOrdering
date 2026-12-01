@@ -223,6 +223,7 @@
   "stlo.jev.prepareCancelled": "Préparation du rappel incomplète. Réponse annulée.",
   "stlo.jev.noDialogue": "Aucun dialogue récent pour Jev.",
   "stlo.jev.settingsTitle": "Rappel Jev des lorebooks",
+  "stlo.menu.jevRecall": "Rappel Jev des lorebooks",
   "stlo.jev.characterTitle": "Personnage actuel",
   "stlo.jev.characterActivation": "Utiliser Jev",
   "stlo.jev.characterActivationHelp": "S’applique à tous les chats de ce personnage et aux lorebooks liés actifs, sauf ceux exclus de Jev.",

@@ -223,6 +223,7 @@
   "stlo.jev.prepareCancelled": "想起の準備が完了しなかったため、返信を取り消しました。",
   "stlo.jev.noDialogue": "Jevに渡す最近の対話がありません。",
   "stlo.jev.settingsTitle": "ロアブックJev想起",
+  "stlo.menu.jevRecall": "ロアブックJev想起",
   "stlo.jev.characterTitle": "現在のキャラクター",
   "stlo.jev.characterActivation": "Jevを使用",
   "stlo.jev.characterActivationHelp": "Jev除外の本を除き、このキャラクターの全チャットと有効な関連ロアブックに適用します。",

@@ -223,6 +223,7 @@
   "stlo.jev.prepareCancelled": "Abrufvorbereitung nicht abgeschlossen. Antwort abgebrochen.",
   "stlo.jev.noDialogue": "Kein aktueller Dialog für Jev.",
   "stlo.jev.settingsTitle": "Lorebook-Jev-Abruf",
+  "stlo.menu.jevRecall": "Lorebook-Jev-Abruf",
   "stlo.jev.characterTitle": "Aktueller Charakter",
   "stlo.jev.characterActivation": "Jev verwenden",
   "stlo.jev.characterActivationHelp": "Gilt für alle Chats dieses Charakters und aktive verknüpfte Lorebooks, außer von Jev ausgeschlossene Bücher.",

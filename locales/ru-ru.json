@@ -223,6 +223,7 @@
   "stlo.jev.prepareCancelled": "Подготовка не завершена. Ответ отменён.",
   "stlo.jev.noDialogue": "Нет недавнего диалога для Jev.",
   "stlo.jev.settingsTitle": "Поиск памяти Jev в лорбуках",
+  "stlo.menu.jevRecall": "Поиск памяти Jev в лорбуках",
   "stlo.jev.characterTitle": "Текущий персонаж",
   "stlo.jev.characterActivation": "Использовать Jev",
   "stlo.jev.characterActivationHelp": "Применяется ко всем чатам персонажа и активным связанным лорбукам, кроме исключённых из Jev.",
