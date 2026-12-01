@@ -449,7 +449,7 @@ Use the floating book button in chat to see **lore actually inserted for this re
 **How does it work with Lorebook Ordering?**  
 The viewer marks Jev-selected entries whose injection was verified with 🔮. Lore Insight shows selection scores, candidate routes and budget admission, and passes matching per-entry token measurements and injection evidence to the STLO report.
 
-#### [Lorebook Manager (Sloth) / 로어북 매니저: 게으름뱅이](https://github.com/AmbasaS2/lore-manager)
+#### [Lorebook Manager (Sloth) / 게으름뱅이 로어북 매니저](https://github.com/AmbasaS2/lore-manager)
 
 Read and manage lorebooks in a separate floating window. Easily find entries on mobile, too.
 
@@ -930,7 +930,7 @@ Jev가 발췌를 판단하기 위해 추가 정보를 읽어야 하고, 결과�
 게으름뱅이 월드인포인포에서는 예산 관리기의 Jev가 고른 항목 중 실제 주입이 확인된 로어를 🔮로 표시합니다.  
 로어 인사이트에 선택 점수, 후보 경로, 예산 통과를 보여 주고, 동일한 개별 토큰 계측과 실제 주입 근거를 STLO 보고서에도 전달합니다.
 
-#### [로어북 매니저: 게으름뱅이 / Lorebook Manager (Sloth)](https://github.com/AmbasaS2/lore-manager)
+#### [게으름뱅이 로어북 매니저 / Lorebook Manager (Sloth)](https://github.com/AmbasaS2/lore-manager)
 
 로어북을 **별도의 플로팅 창을 통해** 가독성 좋게 읽고 관리할 수 있는 확장입니다.  
 모바일에서도 쉽게 로어 항목을 찾아낼 수 있습니다.

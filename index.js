@@ -2865,7 +2865,7 @@ async function openLorebookSettings(worldName = null) {
             <div class="stlo-section stlo-manager-top">
                 <div class="stlo-manager-heading">
                     <i class="fa-solid fa-scale-balanced" aria-hidden="true"></i>
-                    <h3 data-i18n="stlo.manager.title">Lorebook Ordering for Sloths</h3>
+                    <h3 data-i18n="stlo.manager.title">Lorebook Ordering (Sloth)</h3>
                     <button type="button" class="menu_button stlo-manager-report" data-i18n="stlo.manager.latestCalculation">View latest injection calculation</button>
                 </div>
                 <div class="stlo-option-line">
