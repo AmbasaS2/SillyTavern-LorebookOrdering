@@ -2113,7 +2113,7 @@ async function prepareJevGeneration(run, chat, contextSize, abort, type) {
         const tags = avatar && tagMap && Array.isArray(tagMap[avatar]) ? tagMap[avatar] : undefined;
         const accepted = await fitJevRecall(entries, worlds, ranked, {
             budget, worldInfoBudget: worldInfoBudget || Infinity, bookBudgets, countTokens: getTokenCountAsync, countEntryTokens:entry=>countBudgetEntry(entry,run),
-            bookPriorities, diagnostics, activationContext:{type,characterName,tags},
+            bookPriorities, diagnostics, activationContext:{type,characterName,tags}, deferExactCopies:!run.options.prompt,
         });
         if (!isCurrentJev(run)) { abort(true); return; }
         run.metrics.limits=new Map(bookBudgets);

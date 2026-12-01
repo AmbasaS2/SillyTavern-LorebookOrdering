@@ -12,6 +12,11 @@
 - Reconcile structurally identified discarded recursive text in the public scan budget and stop a plain recursion pass when every source was removed. ST 1.19.1 populates a private recursive buffer before its public scan event: mixed retained/discarded sources can still trigger later matches. No core patch, extra scan, polling or provider request is introduced. The existing UI warning remains accurate.
 - Preserve the empty-scan generation ownership fix in PR #18. Same-page write lanes do not lock other browser/device writes. Rollback: revert this review-fix commit.
 
+## 2.2.4-ambasa.17 — Jev exact-copy priority (2026-12-01)
+
+- With the built-in Jev prompt, give distinct selected memories budget priority over exact static copies. Copies retain their original entries and remain eligible when budget permits.
+- Preserve custom prompts, conditional entries, the three evaluation modes, and existing per-book and shared budget ceilings.
+
 ## 2.2.4-ambasa.16 — Popup and selection UI (2026-12-01)
 
 - Scope STLO dialogs to compact 420px, standard 540px and editor 680px widths, with responsive viewport margins and scrolling.
