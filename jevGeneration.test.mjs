@@ -42,6 +42,8 @@ function harness({mode='all',enabled=true,vectors=true,responses=[1],decisions,f
         return {dataset:{},title:'',children:[],parentElement:null,
             get nextElementSibling(){return this.parentElement?.children[this.parentElement.children.indexOf(this)+1]??null;},
             append(...children){for(const child of children)this.insertBefore(child,null);},
+            appendChild(child){this.append(child);},
+            replaceChildren(...children){while(this.children.length)this.children[0].remove();this.append(...children);},
             prepend(...children){for(const child of children.reverse())this.insertBefore(child,this.children[0]??null);},
             insertBefore(child,anchor){
                 if(child.parentElement)child.parentElement.children.splice(child.parentElement.children.indexOf(child),1);
@@ -52,7 +54,7 @@ function harness({mode='all',enabled=true,vectors=true,responses=[1],decisions,f
             addEventListener(){},getAttribute(k){return attrs.get(k);},setAttribute(k,v){attrs.set(k,v);counters.domWrites++;}};
     };
     elements.set('extensionTopBar',makeNode());
-    const doc={getElementById:id=>elements.get(id)||null,createElement:makeNode};
+    const doc={getElementById:id=>elements.get(id)||null,createElement:makeNode,head:makeNode()};
     const popupResponses=[...responses];
     let lastPopupPanel=null;
     class Popup { constructor(_panel,_type,_input,opts){this.opts=opts;this.dlg={classList:{add(){}}};lastPopupPanel=_panel;} async show(){counters.popup++;return popupResponses.shift()??0;} async completeCancelled(){} }
@@ -128,7 +130,7 @@ function harness({mode='all',enabled=true,vectors=true,responses=[1],decisions,f
         await eventSource.emit(events.WORLDINFO_FORCE_ACTIVATE,hits);
     };
     const code=source.replace(/^import .*?;\s*$/gm,'').replace('import.meta.url',JSON.stringify('file:///stlo/index.js'));
-    runInNewContext(code+'\nsetupEventHandlers(); registerBudgetEnforcementHandlers(); registerPerLoopBudgetTrimmer();\n globalThis.testApi={startJevGeneration,currentJevReport,stopJevGeneration,setCharacterJevRecall,openJevReport};',sandbox);
+    runInNewContext(code+'\nsetupEventHandlers(); registerBudgetEnforcementHandlers(); registerPerLoopBudgetTrimmer();\n globalThis.testApi={startJevGeneration,currentJevReport,stopJevGeneration,setCharacterJevRecall,renderJevReport,reportNode};',sandbox);
     async function generate({dryRun=false}={}){
         await eventSource.emit(events.GENERATION_STARTED,'normal',{},dryRun);
         if(!dryRun)companionCache.clear();
@@ -156,7 +158,7 @@ function harness({mode='all',enabled=true,vectors=true,responses=[1],decisions,f
         await eventSource.emit(events.WORLD_INFO_ACTIVATED,activated);
         return entries;
     }
-    return {makeNode,generate,counters,ctx,force,settings,books,batches,vectorKeys,receipts,companionStats:()=>({calls:companionCalls,tokenizations:companionTokenizations}),companionCount:text=>sandbox.STWII?.loreTokenCountV1?.count(text),setSpeaker:id=>eventSource.emit(events.GROUP_MEMBER_DRAFTED,id),changeChat:async id=>{chatId=id;await eventSource.emit(events.CHAT_CHANGED,id);},bridge:()=>sandbox.STLOMemoryMetrics,end:()=>eventSource.emit(events.GENERATION_ENDED),stop:()=>eventSource.emit(events.GENERATION_STOPPED),hostActivation:entries=>eventSource.emit(events.WORLD_INFO_ACTIVATED,entries),setTokenizer:model=>{sandbox.stloTokenizers.getTokenizerModel=()=>model;},activated:()=>activated,setChoice:(avatar,choice)=>sandbox.testApi.setCharacterJevRecall(settings.stlo,avatar,choice),report:()=>sandbox.testApi.currentJevReport(),openReport:async()=>{await sandbox.testApi.openJevReport();return lastPopupPanel;},elements};
+    return {makeNode,generate,counters,ctx,force,settings,books,batches,vectorKeys,receipts,companionStats:()=>({calls:companionCalls,tokenizations:companionTokenizations}),companionCount:text=>sandbox.STWII?.loreTokenCountV1?.count(text),setSpeaker:id=>eventSource.emit(events.GROUP_MEMBER_DRAFTED,id),changeChat:async id=>{chatId=id;await eventSource.emit(events.CHAT_CHANGED,id);},bridge:()=>sandbox.STLOMemoryMetrics,end:()=>eventSource.emit(events.GENERATION_ENDED),stop:()=>eventSource.emit(events.GENERATION_STOPPED),hostActivation:entries=>eventSource.emit(events.WORLD_INFO_ACTIVATED,entries),setTokenizer:model=>{sandbox.stloTokenizers.getTokenizerModel=()=>model;},activated:()=>activated,setChoice:(avatar,choice)=>sandbox.testApi.setCharacterJevRecall(settings.stlo,avatar,choice),report:()=>sandbox.testApi.currentJevReport(),openReport:()=>{const node=sandbox.testApi.reportNode(null,'div','stlo-jev-report');sandbox.testApi.renderJevReport(node);return node;},elements};
 }
 
 test('all-mode replaces managed world-vector collections while preserving native vector pass',async()=>{
@@ -699,8 +701,8 @@ test('existing report opens with compact overview and collapsible decision/usage
     assert.equal(panel.className,'stlo-jev-report');
     assert.ok(nodes.some(n=>n.className==='stlo-report-overview'));
     assert.ok(nodes.some(n=>n.className==='stlo-report-funnel'));
-    assert.ok(nodes.some(n=>n.className==='stlo-report-search-grid'));
-    assert.ok(nodes.some(n=>n.className==='stlo-report-budget-bar'));
+    assert.ok(!nodes.some(n=>n.className==='stlo-report-search-grid'));
+    assert.ok(nodes.some(n=>n.className?.split(' ').includes('stlo-report-budget-bar')));
     const sections=nodes.filter(n=>n.className==='stlo-report-section');
     assert.ok(sections.length>=3);
     assert.equal(sections.filter(n=>n.open).length,0);
@@ -708,6 +710,11 @@ test('existing report opens with compact overview and collapsible decision/usage
     assert.ok(nodes.some(n=>n.textContent==='Actual RP injection'));
     assert.ok(nodes.some(n=>n.textContent==='Jev injection budget usage'));
     assert.ok(nodes.some(n=>n.textContent==='Jev AI usage'));
+    const usage=sections.find(n=>n.children[0]?.textContent==='Jev AI usage');
+    usage.open=true;
+    usage.ontoggle();
+    assert.ok(walk(usage).some(n=>n.className==='stlo-report-search-grid'));
+    assert.ok(nodes.some(n=>n.textContent==='Activated memories'));
     assert.deepEqual({token:h.counters.token,jev:h.counters.jev,vector:h.counters.vector,sorted:h.counters.sorted},counters);
     assert.equal(JSON.stringify(h.settings.stlo),before);
 });
@@ -795,26 +802,33 @@ test('a tokenizer identity observed to change cannot revive a previous measureme
 
 test('readable Jev report keeps partial usage and unconfirmed activation distinct',()=>{
     const first=source.indexOf('function reportModeLabel('),last=source.indexOf('function syncJevTopBar()',first);
-    const makeNode=()=>({children:[],attrs:{},append(...nodes){this.children.push(...nodes);},setAttribute(k,v){this.attrs[k]=v;}});
-    let panel;
+    const makeNode=()=>({children:[],attrs:{},append(...nodes){for(const n of nodes){n.parentElement=this;this.children.push(n);}},replaceChildren(){this.children=[];},setAttribute(k,v){this.attrs[k]=v;}});
+    const panel=makeNode();
     const sandbox={document:{createElement:makeNode},translate:t=>t,jevStatusLabel:phase=>phase,getCurrentLocale:()=> 'en',
         metricsHistory:[],currentJevReport:()=>({phase:'ready',metricsId:1,activationObserved:false,candidates:71,assessed:70,selected:4,accepted:3,injected:0,requests:2,successfulRequests:2,
             actualInputTokens:56494,usageReportedBatches:1,estimatedInputTokens:94218,requestMs:3473,elapsedMs:3755,sharedJevBudget:10000,sharedJevUsed:null,
             bookBudgets:[],bookBudgetObserved:false,finalRecallBudgetTokens:null,
             rpInjection:{confirmed:0,excluded:0,unknown:3,complete:false,measured:0,tokens:null}}),
-        markStloPopup,Popup:class{constructor(node){panel=node;this.dlg={classList:{add(){}}};}show(){}},POPUP_TYPE:{TEXT:1}};
-    runInNewContext(source.slice(first,last)+'\nopenJevReport();',sandbox);
-    const walk=n=>[n,...n.children.flatMap(walk)],nodes=walk(panel);
+        panel};
+    runInNewContext(source.slice(first,last)+'\nrenderJevReport(panel);',sandbox);
+    const walk=n=>[n,...n.children.flatMap(walk)];
+    assert.ok(walk(panel).filter(n=>n.className==='stlo-report-section').every(n=>!n.open));
+    for(const section of walk(panel).filter(n=>n.ontoggle)){
+        section.open=true;
+        section.ontoggle();
+    }
+    const nodes=walk(panel);
     const has=t=>nodes.some(n=>n.textContent===t);
     const hero=nodes.find(n=>n.className==='stlo-report-hero');
     assert.equal(hero.children[0].textContent,'Unmeasured');
     assert.ok(has('56,494'));assert.ok(has('Reported requests: 1/2'));assert.ok(has('94,218'));
     assert.ok(has('3.47 s'));assert.ok(has('3.76 s'));
     assert.ok(has('Unconfirmed'));assert.ok(has('Confirmed RP Jev memory: rendered individual tokens (host estimate)'));
+    const rpGrid=nodes.find(n=>n.className==='stlo-report-rp-grid');
+    assert.deepEqual(rpGrid.children.map(n=>[n.children[1].textContent,n.children[1].attrs.title]),[['—','Unmeasured'],['—','Unmeasured'],['3',undefined]]);
     assert.ok(!has('Confirmed inserted Jev lore tokens'),'all-unconfirmed summary stays compact');
     assert.ok(!nodes.some(n=>n.className==='stlo-report-budget-bar'));
     assert.ok(!has('No budget exclusions'));
-    assert.ok(nodes.filter(n=>n.className==='stlo-report-section').every(n=>!n.open));
 });
 
 test('an unrelated UI unlock does not discard a pending paid recall or native vector handoff', async()=>{
