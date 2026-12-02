@@ -46,10 +46,11 @@ test('locale loading uses the shipped English catalog and retains regional Chine
     }
 });
 
-test('Jev extension menu uses a key icon and its own localized label',()=>{
+test('Jev extension menu and settings heading use a key icon and localized labels',()=>{
     const source=readFileSync(new URL('./index.js',import.meta.url),'utf8');
     const ko=JSON.parse(readFileSync(new URL('./locales/ko-kr.json',import.meta.url),'utf8'));
     assert.ok(source.includes("add('stlo_jev_settings_menu_item', 'fa-key', translate('Lorebook Jev Recall', 'stlo.menu.jevRecall'), openJevSettings);"));
+    assert.match(source, /<h3 class="stlo-dialog-heading"><i class="fa-solid fa-key" aria-hidden="true"><\/i><span data-i18n="stlo\.jev\.settingsTitle">/);
     assert.equal(ko['stlo.menu.jevRecall'],'Jev 기억 호출');
     assert.equal(ko['stlo.jev.settingsTitle'],'Jev 기억 호출 설정');
     assert.equal(ko['stlo.jev.failureTitle'],'Jev 기억 호출 실패');
