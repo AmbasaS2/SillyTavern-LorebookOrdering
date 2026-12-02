@@ -8,12 +8,12 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {spawn} from 'node:child_process';
 import {fileURLToPath,pathToFileURL} from 'node:url';
-const repo=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
+const repo=path.resolve(process.env.STLO_HOST_EXTENSION_DIR??path.join(path.dirname(fileURLToPath(import.meta.url)),'..'));
 const host=path.resolve(process.env.STLO_HOST_DIR??'');
 const pw=process.env.STLO_PLAYWRIGHT_MODULE;
 if(!pw||!fs.existsSync(path.join(host,'server.js')))throw Error('Set STLO_HOST_DIR and STLO_PLAYWRIGHT_MODULE to disposable dependencies.');
 const {chromium}=await import(pathToFileURL(pw));
-const root=fs.mkdtempSync(path.join(os.tmpdir(),'stlo-host-'));
+const root=fs.mkdtempSync(path.join(process.env.STLO_HOST_TMP??os.tmpdir(),'stlo-host-'));
 const evidence=path.resolve(process.env.STLO_HOST_EVIDENCE??path.join(root,'evidence'));
 fs.mkdirSync(evidence,{recursive:true});
 const port=Number(process.env.STLO_HOST_PORT??18731);
@@ -22,7 +22,10 @@ const read=f=>JSON.parse(fs.readFileSync(f,'utf8'));
 const write=(f,v)=>fs.writeFileSync(f,JSON.stringify(v,null,2));
 const digest=f=>createHash('sha256').update(fs.readFileSync(f)).digest('hex');
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
+const uiThemeFile=process.env.STLO_HOST_THEME;
 const model='gpt-4o-mini', avatar='Mara.png',other='Nora.png';
+const fixtureReply='Offline fixture reply.';
+const replyTimeout=45000;
 const baseChat='Harbor',altChat='Alternate',groupId='900000000001',groupChat='Synthetic group';
 const aBook='Synthetic Harbor Archive',bBook='Synthetic Alternate Archive';
 const fakeId='00000000-0000-4000-8000-000000000001';
@@ -44,6 +47,7 @@ function configure(caseId,home){
  fs.copyFileSync(path.join(host,'default/content/user-default.png'),path.join(home,'User Avatars','user-default.png'));
  fs.copyFileSync(path.join(host,'default/content/presets/openai/Default.json'),path.join(home,'OpenAI Settings','Default.json'));
  fs.copyFileSync(path.join(host,'default/content/themes/Dark Lite.json'),path.join(home,'themes','Dark Lite.json'));
+ if(caseId==='ui'&&uiThemeFile)fs.copyFileSync(uiThemeFile,path.join(home,'themes',path.basename(uiThemeFile)));
  const ext=path.join(home,'extensions','SillyTavern-LorebookOrdering');
  fs.mkdirSync(ext,{recursive:true});
  for(const item of fs.readdirSync(repo,{withFileTypes:true})){
@@ -72,9 +76,11 @@ function configure(caseId,home){
  }
  write(path.join(home,'settings.json'),s);
 }
-const cases=process.argv.slice(2).length?process.argv.slice(2):['group','au','cancel','stop','settings','ui'];
+const cases=process.argv.slice(2).length?process.argv.slice(2):['group','au','cancel','stop','settings','ui','report'];
 const cfg=path.join(root,'config.yaml');
-fs.copyFileSync(path.join(host,'default/config.yaml'),cfg);
+const fixtureConfig=fs.readFileSync(path.join(host,'default/config.yaml'),'utf8');
+// Fixtures populate the needed content below the disposable data root.
+fs.writeFileSync(cfg,fixtureConfig.replace(/^skipContentCheck:.*$/m,'skipContentCheck: true'));
 let browser;
 const failures=[];
 try{
@@ -88,16 +94,26 @@ try{
    const before=[aBook,bBook].map(n=>digest(path.join(home,'worlds',n+'.json')));
    const log=fs.openSync(path.join(evidence,caseId+'-host.log'),'w');
    const server=spawn(process.execPath,['server.js','--configPath',cfg,'--dataRoot',data,'--port',String(port),'--browserLaunchEnabled','false'],{cwd:host,stdio:['ignore',log,log]});
-   const result={caseId,decisions:[],rp:[],errors:[]};
+   const result={caseId,decisions:[],rp:[],errors:[],generationTrace:[],performance:{loads:[],generations:[],vectorRequests:0,tokenizerRequests:0,comparisonModules:[],uiStyleLoads:0}};
    const context=await browser.newContext({viewport:{width:caseId==='settings'?390:1280,height:900},locale:'en-US',serviceWorkers:'block'});
    const page=await context.newPage();page.setDefaultTimeout(15000);
    let fail=caseId==='cancel',delay=caseId==='stop',pending=false;
+   let generationSample;
    try{
      let ready=false;
-     for(let n=0;n<180;n++){if(await fetch(url+'/version',{signal:AbortSignal.timeout(1500)}).then(r=>r.ok).catch(()=>false)){ready=true;break;}if(server.exitCode!==null)break;await pause(500);}
+     const startupDeadline=Date.now()+Number(process.env.STLO_HOST_START_TIMEOUT_MS??90000);
+     while(Date.now()<startupDeadline){if(await fetch(url+'/csrf-token',{signal:AbortSignal.timeout(5000)}).then(r=>r.ok).catch(()=>false)){ready=true;break;}if(server.exitCode!==null)break;await pause(700);}
      assert.ok(ready,'host startup');
      page.on('pageerror',e=>result.errors.push(e.message.slice(0,250)));
-     await context.route('**/*',async route=>{
+     page.on('request',request=>{
+       const u=new URL(request.url());
+       if(u.origin!==url)return;
+       if(u.pathname.includes('/api/tokenizers/'))result.performance.tokenizerRequests++;
+       if(u.pathname.startsWith('/api/vector/'))result.performance.vectorRequests++;
+       if(/\/memoryComparison(?:Ui)?\.mjs$/.test(u.pathname))result.performance.comparisonModules.push(u.pathname.split('/').at(-1));
+       if(u.pathname.endsWith('/stloUiStyles.mjs'))result.performance.uiStyleLoads++;
+     });
+     await context.route(u=>u.origin!==url||u.pathname.startsWith('/api/backends/')||u.pathname.startsWith('/api/vector/'),async route=>{
        const u=new URL(route.request().url());
        if(u.origin!==url)return route.abort();
        if(u.pathname.startsWith('/api/backends/')){
@@ -105,6 +121,10 @@ try{
          if(u.pathname!=='/api/backends/chat-completions/generate')return route.abort();
          const body=route.request().postDataJSON();
          if(String(body.model).includes('jev-')){
+           if(generationSample){
+             generationSample.firstJevMs??=Math.round(performance.now()-generationSample.started);
+             generationSample.decisionBodyBytes+=Buffer.byteLength(route.request().postData()??'');
+           }
            const questions=JSON.parse(body.custom_include_body).response_format.questions;
            const state=JSON.parse(body.messages[0].content);
            const candidates=Object.entries(questions).filter(([key])=>key.startsWith('e')).map(([key,q])=>[key,state.excerptSources?.[key]??JSON.parse(q.instructions.slice(q.instructions.indexOf('{')))]);
@@ -112,18 +132,36 @@ try{
            if(fail){fail=false;return route.fulfill({status:503,json:{error:{message:'Synthetic unavailable'}}});}
            if(delay){delay=false;pending=true;await pause(2500);}
            const answers=Object.fromEntries(candidates.map(([key])=>[key,{choice:'include',probabilities:{include:.95,skip:.05}}]));
-           try{return await route.fulfill({json:{choices:[{message:{content:JSON.stringify({answers})},finish_reason:'stop'}]}});}catch{return;}
+           try{return await route.fulfill({json:{choices:[{message:{content:JSON.stringify({answers})},finish_reason:'stop'}],
+             ...(caseId==='report'?{usage:{prompt_tokens:123,completion_tokens:8}}:{})}});}catch{return;}
          }
          const content=(body.messages??[]).map(m=>typeof m.content==='string'?m.content:JSON.stringify(m.content??'')).join('\n');
+         if(generationSample)generationSample.firstRpMs??=Math.round(performance.now()-generationSample.started);
          result.rp.push({markers:[...harbor,...alternate].filter(e=>content.includes(e.content)).map(e=>e.comment)});
-         return route.fulfill({json:{choices:[{index:0,message:{role:'assistant',content:'Offline fixture reply.'},finish_reason:'stop'}]}});
+        return route.fulfill({json:{choices:[{index:0,message:{role:'assistant',content:fixtureReply},finish_reason:'stop'}]}});
        }
        if(u.pathname.startsWith('/api/vector/'))return route.fulfill({json:{}});
        return route.continue();
      });
+     if(caseId==='report'){
+       // CHAT_LOADED can schedule an independent Prompt Manager dry run later.
+       // Keep the regular host scanner available and isolate this fixture's
+       // state assertions from that background preview.
+       const source=fs.readFileSync(path.join(host,'public','scripts','openai.js'),'utf8');
+       const isolated=source.replace("return Generate('normal', {}, true);",'return Promise.resolve();');
+       assert.notEqual(isolated,source,'report fixture prompt preview hook');
+       await context.route(url+'/scripts/openai.js',route=>route.fulfill({contentType:'text/javascript; charset=utf-8',body:isolated}));
+     }
      async function openPage(){
-       await page.goto(url,{waitUntil:'domcontentloaded'});
-       await page.waitForFunction(()=>typeof window.stlo_jevInterceptor==='function'&&SillyTavern.getContext().characters.some(c=>c.avatar==='Mara.png'),{},{timeout:90000});
+       const readyTimeout=Number(process.env.STLO_HOST_PAGE_READY_TIMEOUT_MS)||90000;
+       await page.goto(url,{waitUntil:'commit',timeout:readyTimeout});
+       await page.waitForFunction(()=>typeof window.stlo_jevInterceptor==='function'&&SillyTavern.getContext().characters.some(c=>c.avatar==='Mara.png'),{},{timeout:readyTimeout});
+       await page.locator('#stlo_budget_menu_item').waitFor({state:'attached',timeout:20000});
+       result.performance.loads.push(await page.evaluate(()=>({
+         dclMs:Math.round(performance.getEntriesByType('navigation')[0]?.domContentLoadedEventEnd??0),
+         menuReadyMs:Math.round(performance.now()),
+         heapMiB:performance.memory?+(performance.memory.usedJSHeapSize/1048576).toFixed(2):null,
+       })));
        // Minimal test-only host for the optional top-bar button, no companion.
        await page.evaluate(async({caseId,groupId,baseChat,avatar})=>{
          const c=SillyTavern.getContext();
@@ -135,17 +173,95 @@ try{
        for(const close of await page.locator('dialog[open] .popup-button-cancel:visible').all())await close.evaluate(b=>b.click()).catch(()=>{});
      }
      await openPage();
-     await page.evaluate(()=>{
-       const c=SillyTavern.getContext();window.drafts=[];window.ends=[];
-       c.eventSource.on(c.eventTypes.GROUP_MEMBER_DRAFTED,id=>window.drafts.push({avatar:c.characters[id]?.avatar,cleared:window.STLOMemoryMetrics.context()===null}));
-       c.eventSource.on(c.eventTypes.GENERATION_ENDED,()=>window.ends.push(window.STLOMemoryMetrics.context()?.generation?.id??null));
+     // Send the trace to the test process as the events happen. A hung renderer
+     // can retain its last phase without a follow-up evaluate() in the timeout handler.
+     await page.exposeFunction('recordFixtureGeneration', (attempt, entry) => {
+       const trace=result.generationTrace[attempt-1];
+       if(trace&&trace.events.length<64)trace.events.push(entry);
      });
+     await page.evaluate(fixtureReply=>{
+       const c=SillyTavern.getContext();
+       window.drafts=[];
+       window.ends=[];
+       const mark=(phase,detail={})=>{
+         const run=window.fixtureRun;
+         if(!run||window.fixtureDone||run.events.length>=64)return;
+         const entry={phase,elapsedMs:Math.round(performance.now()-run.started),...detail};
+         run.events.push(entry);
+         window.recordFixtureGeneration(run.attempt,entry).catch(()=>{});
+       };
+       window.markFixtureGeneration=mark;
+       c.eventSource.on(c.eventTypes.GROUP_WRAPPER_STARTED,data=>mark('group-started',{group:data?.selected_group??null}));
+       c.eventSource.on(c.eventTypes.GROUP_MEMBER_DRAFTED,id=>{
+         const draft={avatar:c.characters[id]?.avatar,cleared:window.STLOMemoryMetrics.context()===null};
+         window.drafts.push(draft);
+         mark('group-member',draft);
+       });
+       c.eventSource.on(c.eventTypes.GENERATION_STARTED,(type,_settings,dryRun)=>mark('generation-started',{type,dryRun:Boolean(dryRun)}));
+       c.eventSource.on(c.eventTypes.CHAT_COMPLETION_PROMPT_READY,()=>mark('prompt-ready'));
+       for(const [event,phase] of [[c.eventTypes.MESSAGE_RECEIVED,'message-received'],[c.eventTypes.CHARACTER_MESSAGE_RENDERED,'message-rendered']]){
+         c.eventSource.on(event,(messageId,type)=>{
+           const message=SillyTavern.getContext().chat[messageId];
+           mark(phase,{messageId,type,avatar:message?.original_avatar??null,fixtureReply:message?.mes===fixtureReply});
+         });
+       }
+       c.eventSource.on(c.eventTypes.GENERATION_ENDED,()=>{
+         const generation=window.STLOMemoryMetrics.context()?.generation?.id??null;
+         window.ends.push(generation);
+         mark('generation-ended',{generation});
+       });
+       c.eventSource.on(c.eventTypes.GROUP_WRAPPER_FINISHED,data=>mark('group-finished',{group:data?.selected_group??null}));
+     },fixtureReply);
      const handle=()=>page.evaluate(()=>window.STLOMemoryMetrics.context()?.generation?.id??null);
-     const send=()=>page.evaluate(async()=>{const h=await import('/script.js');h.setOnlineStatus('Connected');document.querySelector('#send_textarea').value='What should we remember before departure?';window.fixtureDone=false;window.fixtureError=null;h.Generate('normal').then(()=>window.fixtureDone=true,e=>{window.fixtureError=String(e?.message??e).slice(0,160);window.fixtureDone=true;});});
-     const done=async()=>{await page.waitForFunction(()=>window.fixtureDone,{},{timeout:45000});await pause(400);};
+     const send=()=>{
+       generationSample={started:performance.now(),decisionBodyBytes:0};
+       const attempt=result.generationTrace.length+1;
+       result.generationTrace.push({attempt,events:[]});
+       return page.evaluate(async attempt=>{
+         const h=await import('/script.js');
+         h.setOnlineStatus('Connected');
+         document.querySelector('#send_textarea').value='What should we remember before departure?';
+         window.fixtureRun={attempt,started:performance.now(),events:[]};
+         window.fixtureDone=false;
+         window.fixtureError=null;
+         window.markFixtureGeneration('generate-called');
+         h.Generate('normal').then(()=>{
+           window.markFixtureGeneration('generate-resolved');
+           window.fixtureDone=true;
+         },error=>{
+           window.fixtureError=String(error?.message??error).slice(0,160);
+           window.markFixtureGeneration('generate-rejected',{error:window.fixtureError});
+           window.fixtureDone=true;
+         });
+       },attempt);
+     };
+     const done=async({timeout=replyTimeout,allowRejection=false}={})=>{
+       await page.waitForFunction(()=>window.fixtureDone,{},{timeout});
+       const outcome=await page.evaluate(()=>({error:window.fixtureError,events:window.fixtureRun.events}));
+       result.generationTrace.at(-1).events=outcome.events;
+       assert.ok(allowRejection||outcome.error===null,`Generate() rejected: ${outcome.error}`);
+       const {started,...sample}=generationSample;
+       sample.completeMs=Math.round(performance.now()-started);
+       result.performance.generations.push(sample);
+       generationSample=null;
+       await pause(400);
+       return outcome.events;
+     };
      if(caseId==='group'){
-       await send();await done();
+       await send();
+       // The host awaits each group member's reply in sequence.
+       const events=await done({timeout:replyTimeout*2});
        result.drafts=await page.evaluate(()=>window.drafts);result.ends=await page.evaluate(()=>window.ends);
+       const active=await page.evaluate(async()=>(await import('/scripts/group-chats.js')).is_group_generating??null);
+       const rendered=events.filter(event=>event.phase==='message-rendered'&&event.fixtureReply).map(event=>event.avatar);
+       const finished=events.filter(event=>event.phase==='group-finished').map(event=>event.group);
+       const persisted=fs.readFileSync(path.join(home,'group chats',groupChat+'.jsonl'),'utf8').trim().split(/\r?\n/)
+         .map(line=>JSON.parse(line)).filter(message=>!message.is_user&&message.mes===fixtureReply).map(message=>message.original_avatar);
+       result.groupCompletion={active,finished,rendered,persisted};
+       if(active!==null)assert.equal(active,false,'group still generating after Generate() resolved');
+       assert.deepEqual(finished,[groupId],'group wrapper did not finish');
+       assert.deepEqual(rendered,[avatar,other],'both group responses must render');
+       assert.deepEqual(persisted,[avatar,other],'both group responses must be saved');
        assert.equal(result.rp.length,2);assert.equal(result.decisions.length,2);
        assert.deepEqual(result.drafts,[{avatar,cleared:true},{avatar:other,cleared:true}]);
        assert.ok(result.rp[0].markers.includes('HARBOR_CORE'));
@@ -174,91 +290,328 @@ try{
          assert.ok(pending,'pending Jev request');
          await page.evaluate(async()=>{const h=await import('/script.js');h.stopGeneration();});
        }
-       await done();result.cancel={rp:result.rp.length,handle:await handle(),decisions:result.decisions.length};
+       await done({allowRejection:true});result.cancel={rp:result.rp.length,handle:await handle(),decisions:result.decisions.length};
        assert.equal(result.cancel.rp,0);assert.equal(result.cancel.handle,null);
        await send();await done();assert.equal(result.rp.length,1);assert.equal(result.decisions.length,2);assert.ok(await handle());
      }else if(caseId==='settings'){
-       const open=async()=>{await page.locator('#stlo_jev_settings_menu_item').evaluate(e=>e.click());await page.waitForFunction(()=>document.querySelector('#stlo-jev-prompt-choice')?.options.length>0);};
-       const fill=async()=>{await page.locator('input[name="stlo-jev-mode"][value="adaptive"]').check();await page.locator('#stlo-jev-budget').fill('3210');await page.locator('#stlo-jev-adaptive-threshold').fill('43210');await page.locator('details.stlo-jev-advanced').first().evaluate(e=>e.open=true);await page.locator('#stlo-jev-partial').check();await page.locator('#stlo-jev-recent').fill('17');};
-       const close=async save=>{await page.locator('dialog[open]').last().locator(save?'.popup-button-ok':'.popup-button-cancel').click();await page.waitForFunction(()=>!document.querySelector('dialog[open] .stlo-jev-settings'));};
-       await open();await fill();await close(false);await pause(1200);
-       assert.equal(JSON.stringify(stlo()),baseline,'cancel changed settings');
-       await open();await fill();await close(true);
+       const dialog=page.locator('dialog[open]').filter({has:page.locator('#stlo-settings-title')});
+       const budget=page.locator('#stlo-panel-budget');
+       const jev=page.locator('#stlo-panel-jev');
+       const priority=budget.locator('.stlo-book-priority input').first();
+       const mode=budget.locator('.stlo-budget-mode-select').first();
+       const value=budget.locator('.stlo-budget-number').first();
+       const bookPath=path.join(home,'worlds',aBook+'.json');
+       const originalBook=read(bookPath);
+       const open=async()=>{
+         await page.locator('#stlo_budget_menu_item').evaluate(button=>button.click());
+         await priority.waitFor({state:'visible'});
+       };
+       const fill=async()=>{
+         await priority.fill('4');
+         assert.equal(await value.inputValue(),'500');
+         await mode.selectOption('percentage_budget');
+         await value.fill('50');
+         await mode.selectOption('default');
+         assert.equal(await value.isVisible(),false);
+         await mode.selectOption('fixed');
+         assert.equal(await value.inputValue(),'500');
+         await mode.selectOption('percentage_budget');
+         assert.equal(await value.inputValue(),'50');
+         const total=Number((await budget.locator('.stlo-manager-total').textContent()).replace(/\D/g,''));
+         const preview=Number((await budget.locator('.stlo-budget-preview').first().textContent()).replace(/\D/g,''));
+         assert.ok(total>0);
+         assert.equal(preview,Math.floor(total*.5));
+         const row=budget.locator('.stlo-book-card').first();
+         assert.equal(await row.locator('.stlo-book-advanced-body > *').count(),0);
+         await row.locator('.stlo-book-advanced > summary').click();
+         await row.locator('[data-stlo-field="lorebook_random_trim"]').check();
+         assert.equal(await row.locator('.stlo-group-card').count(),0);
+         await page.locator('#stlo-tab-jev').click();
+         assert.equal(await jev.locator('#stlo-jev-character-name').textContent(),'Mara');
+         assert.equal(await jev.locator('#stlo-jev-adaptive-threshold').isVisible(),false);
+         await jev.locator('#stlo-jev-character-choice').uncheck();
+         assert.equal(await jev.locator('#stlo-jev-budget').inputValue(),'2000');
+         await jev.locator('#stlo-jev-mode-adaptive').check();
+         await jev.locator('#stlo-jev-budget').fill('3210');
+         await jev.locator('#stlo-jev-adaptive-threshold').fill('43210');
+         await jev.locator('#stlo-jev-advanced > summary').click();
+         await jev.locator('#stlo-jev-partial').check();
+         await jev.locator('#stlo-jev-recent').fill('17');
+         await page.locator('#stlo-tab-report').click();
+         await page.locator('#stlo-panel-report .stlo-report-toolbar').waitFor();
+         assert.equal(await page.locator('.stlo-open-comparison').count(),0);
+         await page.locator('#stlo-tab-budget').click();
+         assert.equal(await priority.inputValue(),'4');
+         assert.equal(await value.inputValue(),'50');
+       };
+       await open();
+       assert.equal(await page.locator('#stlo_jev_settings_menu_item').count(),0);
+       assert.equal(await jev.locator('input').count(),0);
+       await budget.locator('#stlo-manager-all').check();
+       const picker=budget.locator('.stlo-manager-add-select');
+       const choices=await picker.locator('option').evaluateAll(options=>options.map(option=>option.value));
+       assert.ok(choices.includes(bBook));
+       assert.ok(!choices.includes(aBook));
+       assert.equal(choices.length,new Set(choices).size);
+       await picker.selectOption(bBook);
+       await budget.locator('.stlo-manager-add').click();
+       const added=budget.locator('.stlo-book-card').nth(1);
+       await added.locator('.stlo-book-priority input').waitFor();
+       await added.locator('.stlo-book-remove').click();
+       assert.equal(await budget.locator('.stlo-book-card').count(),1);
+       assert.equal(await budget.locator('.stlo-manager-add').isEnabled(),true);
+       await fill();
+       await dialog.locator('.popup-button-ok').click();
+       const discard=page.locator('dialog[open].stlo-popup-compact').last();
+       await discard.locator('.popup-button-cancel').click();
+       assert.equal(await priority.inputValue(),'4');
+       await dialog.locator('.popup-button-ok').click();
+       await discard.locator('.popup-button-ok').click();
+       await dialog.waitFor({state:'hidden'});
+       await pause(1200);
+       assert.equal(JSON.stringify(stlo()),baseline,'discard changed settings');
+       assert.equal(digest(bookPath),before[0],'discard changed the lorebook');
+
+       await open();
+       await fill();
+       await priority.fill('8');
+       await budget.locator('.stlo-manager-save').click();
+       assert.equal(await priority.evaluate(input=>input.validity.rangeOverflow),true);
+       assert.equal(digest(bookPath),before[0],'invalid priority changed the lorebook');
+       await priority.fill('4');
+       await budget.locator('.stlo-manager-save').click();
+       await budget.locator('.stlo-manager-save').waitFor({state:'visible'});
+       await page.waitForFunction(()=>document.querySelector('.stlo-manager-status')?.textContent.includes('Settings saved'));
+       const savedBook=read(bookPath);
+       assert.deepEqual(savedBook,{...originalBook,stlo:{...originalBook.stlo,priority:4,budgetMode:'percentage_budget',budget:50,randomTrim:true}});
+       assert.equal(JSON.stringify(stlo()),baseline,'Budget save wrote Jev draft');
+       await page.locator('#stlo-tab-jev').click();
+       assert.equal(await jev.locator('#stlo-jev-budget').inputValue(),'3210');
+       assert.equal(await jev.locator('#stlo-jev-character-choice').isChecked(),false);
+       await jev.locator('#stlo-jev-save').click();
        for(let n=0;n<30&&stlo().jevBudget!==3210;n++)await pause(200);
        const saved=stlo();
-       assert.equal(saved.jevBudget,3210);assert.equal(saved.jevOptions.mode,'adaptive');assert.equal(saved.jevOptions.adaptiveThreshold,43210);assert.equal(saved.jevOptions.recent,17);assert.equal(saved.jevOptions.partialInjection,true);
-       await openPage();await open();
-       result.reopened=await page.evaluate(()=>({mode:document.querySelector('input[name="stlo-jev-mode"]:checked')?.value,budget:document.querySelector('#stlo-jev-budget')?.value,threshold:document.querySelector('#stlo-jev-adaptive-threshold')?.value,partial:document.querySelector('#stlo-jev-partial')?.checked,recent:document.querySelector('#stlo-jev-recent')?.value}));
+       assert.equal(saved.jevBudget,3210);
+       assert.deepEqual(saved.jevByCharacter,{[avatar]:false,[other]:true});
+       assert.equal(saved.jevOptions.mode,'adaptive');
+       assert.equal(saved.jevOptions.adaptiveThreshold,43210);
+       assert.equal(saved.jevOptions.recent,17);
+       assert.equal(saved.jevOptions.partialInjection,true);
+       await dialog.locator('.popup-button-ok').click();
+       await dialog.waitFor({state:'hidden'});
+       await openPage();
+       await open();
+       assert.equal(await priority.inputValue(),'4');
+       assert.equal(await mode.inputValue(),'percentage_budget');
+       assert.equal(await value.inputValue(),'50');
+       await page.locator('#stlo-tab-jev').click();
+       result.reopened=await page.evaluate(()=>({
+         mode:document.querySelector('input[name="stlo-jev-mode"]:checked')?.value,
+         budget:document.querySelector('#stlo-jev-budget')?.value,
+         threshold:document.querySelector('#stlo-jev-adaptive-threshold')?.value,
+         partial:document.querySelector('#stlo-jev-partial')?.checked,
+         recent:document.querySelector('#stlo-jev-recent')?.value,
+       }));
        assert.deepEqual(result.reopened,{mode:'adaptive',budget:'3210',threshold:'43210',partial:true,recent:'17'});
-       await close(true);await pause(1500);assert.deepEqual(stlo(),saved,'unchanged save changed settings');result.savedBytes=Buffer.byteLength(JSON.stringify(saved));
-       assert.equal(result.rp.length,0);assert.equal(result.decisions.length,0);
+       await dialog.locator('.popup-button-ok').click();
+       await dialog.waitFor({state:'hidden'});
+       assert.deepEqual(stlo(),saved,'reopening changed settings');
+       assert.deepEqual(read(bookPath),savedBook);
+       assert.equal(digest(path.join(home,'worlds',bBook+'.json')),before[1],'unrelated book changed');
+       result.savedBytes=Buffer.byteLength(JSON.stringify(saved));
+       assert.equal(result.rp.length,0);
+       assert.equal(result.decisions.length,0);
+       assert.equal(result.errors.length,0);
      }else if(caseId==='ui'){
-       const check=async(size,maxWidth)=>{
-         const dlg=page.locator('dialog[open].stlo-popup-'+size).last();
-         await dlg.waitFor({state:'visible'});
-         await pause(250);
-         const bounds=await dlg.evaluate(el=>({width:el.getBoundingClientRect().width,left:el.getBoundingClientRect().left,right:el.getBoundingClientRect().right,view:innerWidth,scroll:el.querySelector('.popup-content').scrollWidth,client:el.querySelector('.popup-content').clientWidth}));
-         assert.ok(bounds.width<=Math.min(maxWidth,bounds.view-24)+1,JSON.stringify(bounds));
-         assert.ok(bounds.left>=0&&bounds.right<=bounds.view+1,JSON.stringify(bounds));
+       const shell=page.locator('dialog[open]').filter({has:page.locator('#stlo-settings-title')});
+       const budget=page.locator('#stlo-panel-budget');
+       const jev=page.locator('#stlo-panel-jev');
+       const check=async dialog=>{
+         await dialog.waitFor({state:'visible'});
+         await dialog.evaluate(el=>Promise.allSettled(el.getAnimations().map(animation=>animation.finished)));
+         const bounds=await dialog.evaluate(el=>{
+           const {width,left,right,top,bottom}=el.getBoundingClientRect();
+           const scroll=el.querySelector('.popup-content');
+           return {width,left,right,top,bottom,view:innerWidth,viewHeight:innerHeight,scroll:scroll.scrollWidth,client:scroll.clientWidth,
+             contentHeight:scroll.scrollHeight,clientHeight:scroll.clientHeight};
+         });
+         assert.ok(bounds.width<=Math.min(680,bounds.view-24)+1,JSON.stringify(bounds));
+         assert.ok(bounds.left>=0&&bounds.right<=bounds.view+1&&bounds.top>=0&&bounds.bottom<=bounds.viewHeight+1,JSON.stringify(bounds));
          assert.ok(bounds.scroll<=bounds.client+2,JSON.stringify(bounds));
          return bounds;
        };
-       const close=async size=>{
-         const dlg=page.locator('dialog[open].stlo-popup-'+size).last();
-         const cancel=dlg.locator('.popup-button-cancel:visible');
-         const dismiss=dlg.locator('.popup-button-close:visible');
-         if(await cancel.count())await cancel.first().click();
-         else if(await dismiss.count())await dismiss.first().click();
-         else if(size==='editor')await dlg.locator('.popup-button-ok:visible').click();
-         else throw Error('Expected a visible cancel button');
-         await dlg.waitFor({state:'hidden'});
-       };
        result.layouts=[];
-       for(const width of [1280,390,320]){
+       for(const width of [1280,820,430,390,360,320]){
          await page.setViewportSize({width,height:900});
-         await page.locator('#stlo_jev_settings_menu_item').evaluate(e=>e.click());
-         await page.waitForFunction(()=>document.querySelector('#stlo-jev-prompt-choice')?.options.length>0);
-         const settings=await check('standard',540);
-         await page.locator('details.stlo-jev-advanced').first().evaluate(e=>e.open=true);
-         const preset=page.locator('#stlo-jev-preset');
-         assert.deepEqual(await preset.locator('option').evaluateAll(opts=>opts.map(o=>o.value)),['strict','balanced','generous']);
-         assert.ok((await preset.locator('option').first().textContent()).startsWith('◎'));
-         const neutral=await preset.evaluate(el=>getComputedStyle(el).color);
-         await preset.selectOption('strict');
-         assert.equal(await preset.inputValue(),'strict');
-         assert.notEqual(await preset.evaluate(el=>getComputedStyle(el).color),neutral);
-         await page.screenshot({path:path.join(evidence,'jev-'+width+'.png')});
-         await page.locator('[data-jev-prompt-action="expand"]').click();
-         const editor=await check('editor',680);
-         await page.screenshot({path:path.join(evidence,'prompt-'+width+'.png')});
-         await close('editor');
-         await close('standard');
-         await page.locator('#stlo_budget_menu_item').evaluate(e=>e.click());
-         const manager=await check('standard',540);
-         await page.locator('.stlo-book-editor .stlo-priority-select').first().waitFor();
-         const priority=page.locator('.stlo-book-editor .stlo-priority-select').first();
-         assert.deepEqual(await priority.locator('option').evaluateAll(opts=>opts.map(o=>o.value)),['5','4','null','2','1']);
-         await priority.selectOption('5');
-         assert.equal(await priority.inputValue(),'5');
-         assert.ok((await priority.locator('option:checked').textContent()).startsWith('⇈'));
-         const budget=page.locator('.stlo-book-editor .stlo-budget-mode-select').first();
-         await budget.selectOption('percentage_context');
-         assert.equal(await budget.inputValue(),'percentage_context');
+         await page.locator('#stlo_budget_menu_item').evaluate(button=>button.click());
+         await budget.locator('.stlo-book-priority input').first().waitFor();
+         assert.equal(await jev.locator('input').count(),0,'Jev mounted before its tab opened');
+         const manager=await check(shell);
+         const first=budget.locator('.stlo-book-card').first();
+         const bounds=await first.evaluate(row=>{
+           const rect=selector=>row.querySelector(selector).getBoundingClientRect();
+           return {title:rect('.stlo-book-title').top,priority:rect('.stlo-book-priority input').top,
+             limit:rect('.stlo-budget-mode-select').top,remove:rect('.stlo-book-remove').height};
+         });
+         assert.equal(bounds.priority,bounds.limit,JSON.stringify(bounds));
+         if(width<=430){
+           assert.ok(bounds.title<bounds.priority,JSON.stringify(bounds));
+           assert.ok(bounds.remove>=42,JSON.stringify(bounds));
+         }else assert.ok(Math.abs(bounds.title-bounds.priority)<20,JSON.stringify(bounds));
+         await budget.locator('#stlo-manager-all').check();
+         await budget.locator('.stlo-manager-add-select').selectOption(bBook);
+         await budget.locator('.stlo-manager-add').click();
+         const second=budget.locator('.stlo-book-card').nth(1);
+         await second.locator('.stlo-book-priority input').waitFor();
+         await second.locator('.stlo-book-title').evaluate(title=>title.textContent='길이가아주긴로어북이름을넣어도화면이넘치지않아야한다VeryLongLorebookNameWithoutSpaces');
+         await check(shell);
          await page.screenshot({path:path.join(evidence,'budget-'+width+'.png')});
-         await page.locator('.stlo-manager-report').click();
-         const report=await check('standard',540);
-         // Both windows share the standard class; close only the top report.
-         await page.locator('dialog[open]').last().locator('.popup-button-ok:visible,.popup-button-close:visible,.popup-button-cancel:visible').first().click();
-         await page.waitForFunction(()=>!document.querySelector('dialog[open] .stlo-jev-report'));
-         await page.locator('dialog[open] .popup-button-cancel:visible').last().click();
-         await page.waitForFunction(()=>!document.querySelector('dialog[open] .stlo-book-manager'));
+         await page.locator('#stlo-tab-budget').focus();
+         await page.keyboard.press('ArrowRight');
+         assert.equal(await page.locator('#stlo-tab-jev').getAttribute('aria-selected'),'true');
+         const tabBorder=await page.locator('#stlo-tab-jev').evaluate(tab=>{
+           const style=getComputedStyle(tab);
+           return [style.borderTopWidth,style.borderBottomWidth];
+         });
+         assert.deepEqual(tabBorder,['0px','2px'],'selected tab uses the approved underline');
+         const jevGeometry=await jev.evaluate(panel=>{
+           const rect=selector=>panel.querySelector(selector).getBoundingClientRect();
+           const avatar=rect('#stlo-jev-character-name'),toggle=rect('#stlo-jev-character-choice');
+           const profile=rect('#stlo-jev-profile'),budgetLimit=rect('#stlo-jev-budget');
+           const save=rect('#stlo-jev-save'),saveRow=rect('.stlo-jev-save-row');
+           return {switchOnRight:toggle.left>=avatar.right,switchHeight:toggle.height,profileBeforeBudget:profile.bottom<=budgetLimit.top,
+             fieldsAligned:Math.abs(profile.left-budgetLimit.left)<2&&Math.abs(profile.width-budgetLimit.width)<2,
+             fullWidthSave:Math.abs(save.width-saveRow.width)<2};
+         });
+         assert.ok(jevGeometry.switchOnRight&&jevGeometry.switchHeight>=42&&jevGeometry.profileBeforeBudget&&jevGeometry.fieldsAligned&&jevGeometry.fullWidthSave,JSON.stringify(jevGeometry));
+         const charToggle=jev.locator('#stlo-jev-character-choice');
+         assert.equal(await charToggle.getAttribute('role'),'switch');
+         const wasEnabled=await charToggle.isChecked();
+         await charToggle.press('Space');
+         assert.equal(await charToggle.isChecked(),!wasEnabled);
+         await charToggle.press('Space');
+         assert.equal(await charToggle.isChecked(),wasEnabled);
+         const settings=await check(shell);
+         await page.screenshot({path:path.join(evidence,'jev-'+width+'.png')});
+         await jev.locator('#stlo-jev-advanced > summary').click();
+         const preset=jev.locator('#stlo-jev-preset');
+         assert.deepEqual(await preset.locator('option').evaluateAll(options=>options.map(option=>option.value)),['strict','balanced','generous']);
+         assert.ok((await preset.locator('option').first().textContent()).startsWith('◎'));
+         await check(shell);
+         assert.equal(await jev.locator('#stlo-jev-prompt').isVisible(),false,'prompt editor stays collapsed inside advanced settings');
+         await page.screenshot({path:path.join(evidence,'jev-advanced-'+width+'.png')});
+         await jev.locator('#stlo-jev-prompt-disclosure > summary').click();
+         await jev.locator('[data-jev-prompt-action="expand"]').click();
+         const expanded=page.locator('dialog[open].stlo-popup-editor').filter({has:page.locator('.stlo-jev-expanded')});
+         const editor=await check(expanded);
+         await page.screenshot({path:path.join(evidence,'prompt-'+width+'.png')});
+         await expanded.locator('.popup-button-ok:visible,.popup-button-close:visible,.popup-button-cancel:visible').first().click();
+         await expanded.waitFor({state:'hidden'});
+         await page.locator('#stlo-tab-report').click();
+         await page.locator('#stlo-panel-report .stlo-report-toolbar').waitFor();
+         assert.equal(await page.locator('.stlo-open-comparison').count(),0);
+         const report=await check(shell);
+         await page.screenshot({path:path.join(evidence,'report-'+width+'.png')});
+         await shell.locator('.popup-button-ok').click();
+         await shell.waitFor({state:'hidden'});
          result.layouts.push({width,settings:settings.width,editor:editor.width,manager:manager.width,report:report.width});
        }
-       assert.equal(result.rp.length,0);assert.equal(result.decisions.length,0);
+       await page.setViewportSize({width:780,height:390});
+       await page.locator('#stlo_budget_menu_item').evaluate(button=>button.click());
+       await page.locator('#stlo-tab-jev').click();
+       await jev.locator('#stlo-jev-advanced > summary').click();
+       const landscape=await check(shell);
+       assert.ok(landscape.contentHeight>landscape.clientHeight,JSON.stringify(landscape));
+       await jev.locator('#stlo-jev-recent').focus();
+       await page.setViewportSize({width:390,height:430});
+       await jev.locator('#stlo-jev-recent').scrollIntoViewIfNeeded();
+       const restrictedHeight=await check(shell);
+       const focused=await jev.locator('#stlo-jev-recent').evaluate(input=>{
+         const {top,bottom}=input.getBoundingClientRect();
+         return document.activeElement===input&&top>=0&&bottom<=innerHeight;
+       });
+       assert.equal(focused,true);
+       result.reducedHeight={landscape,restrictedHeight};
+       await shell.locator('.popup-button-ok').click();
+       await shell.waitFor({state:'hidden'});
+       await page.evaluate(()=>localStorage.setItem('language','ko-kr'));
+       await page.setViewportSize({width:320,height:720});
+       await openPage();
+       if(uiThemeFile){
+         const theme=read(uiThemeFile);
+         await page.waitForFunction(name=>Array.from(document.querySelector('#themes')?.options??[]).some(option=>option.value===name),theme.name);
+         await page.locator('#themes').evaluate((select,name)=>{
+           select.value=name;
+           select.dispatchEvent(new Event('change',{bubbles:true}));
+         },theme.name);
+         assert.equal(await page.evaluate(async()=>(await import('/scripts/power-user.js')).power_user.theme),theme.name);
+         result.theme=theme.name;
+       }
+       await page.locator('#stlo_budget_menu_item').evaluate(button=>button.click());
+       await budget.locator('.stlo-book-priority input').first().waitFor();
+       assert.equal(await page.locator('#stlo-settings-title').textContent(),'🦥 로어북 예산 관리기');
+       assert.equal(await page.locator('#stlo-tab-jev').textContent(),'Jev 호출');
+       await check(shell);
+       await page.screenshot({path:path.join(evidence,'budget-ko-320.png')});
+       await page.locator('#stlo-tab-jev').click();
+       await check(shell);
+       await page.screenshot({path:path.join(evidence,'jev-ko-320.png')});
+       await shell.locator('.popup-button-ok').click();
+       await shell.waitFor({state:'hidden'});
+       assert.equal(result.rp.length,0);
+       assert.equal(result.decisions.length,0);
        assert.equal(result.errors.length,0);
+     }else if(caseId==='report'){
+       const chatFile=path.join(home,'chats','Mara',baseChat+'.jsonl');
+       await send();await done();
+       assert.equal(result.decisions.length,1);
+       assert.equal(result.rp.length,1);
+       assert.deepEqual(new Set(result.rp[0].markers),new Set(harbor.map(e=>e.comment)));
+       const chatBefore=digest(chatFile);
+       const vectorBefore=result.performance.vectorRequests, tokenBefore=result.performance.tokenizerRequests;
+       await page.evaluate(()=>{
+         const c=SillyTavern.getContext();
+         const hostState=()=>JSON.stringify({chat:c.chat,metadata:c.chatMetadata,prompts:c.extensionPrompts,settings:c.extensionSettings.stlo,metrics:window.STLOMemoryMetrics.context()});
+         const before=hostState();
+         window.fixtureReportUnchanged=()=>before===hostState();
+       });
+       await page.locator('#stlo-jev-topbar').evaluate(button=>button.click());
+       const panel=page.locator('#stlo-panel-report');
+       assert.equal(await page.locator('#stlo-tab-report').getAttribute('aria-selected'),'true');
+       const populated=panel.locator('.stlo-activated-list');
+       await populated.waitFor();
+       assert.match(await populated.innerText(),/HARBOR_PROMISE/);
+       assert.deepEqual(await panel.locator('.stlo-report-rp-grid strong').allTextContents(),['—','—','2']);
+       assert.equal(await panel.locator('.stlo-open-comparison').count(),0);
+       await populated.locator('summary').filter({hasText:'HARBOR_PROMISE'}).click();
+       await populated.locator('.stlo-memory-text').waitFor();
+       assert.equal(await populated.locator('.stlo-memory-text').innerText(),harbor[1].content);
+       await populated.locator('summary').filter({hasText:'HARBOR_PROMISE'}).click();
+       await panel.locator('summary').filter({hasText:'Jev AI usage'}).click();
+       assert.ok((await panel.innerText()).includes('123'));
+       await panel.locator('summary').filter({hasText:'Jev AI usage'}).click();
+       const layouts=[];
+       for(const width of [320,360,390,430,768,1280]){
+         await page.setViewportSize({width,height:900});
+         const measure=await panel.evaluate(element=>({visible:element.clientWidth,content:element.scrollWidth}));
+         assert.ok(measure.visible>0&&measure.content<=measure.visible+2,'report overflow at '+width);
+         layouts.push({width,...measure});
+         if([390,1280].includes(width))await page.screenshot({path:path.join(evidence,'search-results-populated-'+width+'.png'),animations:'disabled'});
+       }
+       result.layouts=layouts;
+       assert.ok(await page.evaluate(()=>window.fixtureReportUnchanged()),'report changed live state');
+       assert.equal(digest(chatFile),chatBefore);
+       assert.equal(result.decisions.length,1,'opening report triggered Jev');
+       assert.equal(result.rp.length,1,'opening report triggered RP');
+       assert.equal(result.performance.vectorRequests,vectorBefore);
+       assert.equal(result.performance.tokenizerRequests,tokenBefore);
+       assert.equal(result.errors.length,0);
+       await page.locator('dialog[open]').last().locator('.popup-button-ok:visible,.popup-button-cancel:visible,.popup-button-close:visible').first().click();
      }else throw Error('Unknown case '+caseId);
+     assert.deepEqual(result.performance.comparisonModules,[],'removed comparison code loaded');
+     if(['group','au'].includes(caseId))assert.equal(result.performance.uiStyleLoads,0,'ordinary RP loaded popup CSS');
      result.booksSame=before.every((hash,i)=>hash===digest(path.join(home,'worlds',[aBook,bBook][i]+'.json')));
-     assert.ok(result.booksSame,'stored book changed');
+     if(caseId!=='settings')assert.ok(result.booksSame,'stored book changed');
      if(caseId!=='settings')assert.equal(JSON.stringify(stlo()),baseline,'settings changed during generation');
      result.pass=true;
    }catch(error){result.pass=false;result.failure=String(error?.message??error).slice(0,500);failures.push(caseId);}

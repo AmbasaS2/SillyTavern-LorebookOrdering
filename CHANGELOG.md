@@ -2,6 +2,15 @@
 
 **← [Back to README](README.md)**
 
+## 2.2.4-ambasa.19 — Unified settings and read-only search results (2026-12-02)
+
+- Restore the approved unified budget, Jev recall and search-results tabs; preserve edits across tabs and open the report from the existing top-bar shortcut.
+- Edit priorities and all four budget modes inline, with percentage token previews and responsive mobile rows; expand book-specific advanced controls when needed.
+- Keep character activation separate from shared Jev settings, and show the three existing review scopes with descriptions. Automatic switching is no longer labeled experimental; partial injection retains its experimental label.
+- Present activated lore, budget usage, actual-injection evidence and collapsible diagnostics; open the current saved lore text on demand.
+- Exclude the unfinished detached search-comparison feature from this release. Preserve native generation, existing Jev search and injection algorithms, and settings. Preserve the earlier work in the backup branch.
+- Improve pass-through behavior for unrelated fetch requests, lazy-load popup styles and report details, and protect edited book fields against stale settings writes.
+
 ## Unreleased — review fixes (2026-11-30)
 - Reserve Jev's constant-entry budget only when native character/trigger/decorator conditions do not definitively reject the entry. Unknown timing and probability retain conservative native handling.
 - Freeze small budget scalars, speaker, protection and generation selection for each native scan's sorted-entry array. Read cached metadata once per book (no book fetch or full entry clone); concurrent saves and recursive scans cannot change already captured caps. No tokenization on default-only scans.

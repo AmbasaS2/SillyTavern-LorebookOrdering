@@ -46,7 +46,7 @@ No books yet? First successful collection can create them. Use chat-only assignm
 
 ### ③ ⚖️ Set book budgets
 
-**Extensions → Lorebook Budget Management → add books → priority and cap → save.**
+**Extensions → 🦥 Lorebook Budget Management → Budget → choose and add a lorebook → edit priority and maximum injection → Save Settings.**
 
 <img src="../assets/readme/final/en/ui-budget-manager.svg" width="440" alt="budget manager" />
 
@@ -60,16 +60,16 @@ NanoGPT subscription key → Billing → Subscription only. Save a Custom Chat C
 https://nano-gpt.com/api/subscription/v1
 ```
 
-**Extensions → Lorebook Jev Recall → Use Jev → profile and total budget → save.**
+**Extensions → 🦥 Lorebook Budget Management → Jev recall → turn on the current character switch → profile and total budget → Save Settings.**
 
 <img src="../assets/readme/final/en/ui-jev-settings.svg" width="440" alt="jev settings" />
 
 Start with defaults. Jev chooses relevant saved lore; the RP model stays unchanged.
 
 <details>
-<summary>Candidate modes and experimental options</summary>
+<summary>Review scope and partial injection</summary>
 
-All eligible entries (default), native vector/keyword candidates, or Adaptive (experimental). Adaptive supplements native hits with memory cues above the estimated threshold (default 56,000), falling back to full when vectors/hits are unavailable. Partial injection (experimental, default off) may use eligible original-paragraph excerpts; full-text admission, budget and recursion remain. No refill from freed space and no guaranteed savings. World Info, per-book and Jev ceilings all apply. Jev budget is not an API input cap. Existing special activation rules remain. Retry or cancel on failure. Groups use per-book Jev. Direct Jev keys aren't supported.
+Review all eligible entries (default), native vector and keyword candidates, or switch by input size. Automatic switching supplements native hits with memory cues above the estimated threshold (default 56,000), falling back to all eligible entries when vectors or hits are unavailable. Partial injection (experimental, default off) may use eligible original-paragraph excerpts; full-text admission, budget and recursion remain. No refill from freed space and no guaranteed savings. World Info, per-book and Jev ceilings all apply. Jev budget is not an API input cap. Existing special activation rules remain. Retry or cancel on failure. Groups use per-book Jev. Direct Jev keys aren't supported.
 
 </details>
 
@@ -195,7 +195,7 @@ Not there? Right-click/long-press → **View Lore Insight.**
 
 See book/reason token estimates. Click terms/icons for explanations.
 
-Curious what Jev selected? Open Lorebook Budget Management → View latest injection calculation, or the scale button in the compatible Chat Top Bar.
+Curious what Jev selected? Open 🦥 Lorebook Budget Management → Search results, or the scale button in the compatible Chat Top Bar.
 
 <img src="../assets/readme/final/en/ui-jev-report.svg" width="440" alt="jev report" />
 
@@ -367,7 +367,7 @@ https://github.com/AmbasaS2/lore-manager
 
 ## ③ 로어북 예산 설정하기
 
-<i>확장 메뉴 → </i><i><b>로어북 예산 관리</b></i><i> → 책 추가 → 우선순위와 예산 설정 → 저장</i>
+<i>확장 메뉴 → </i><i><b>🦥 로어북 예산 관리기 → 예산 관리</b></i><i> → 로어북을 골라 추가 → 우선순위와 최대 주입량 편집 → 설정 저장</i>
 
 <img src="../assets/readme/final/ko/ko-medium-four-ui-budget-manager-440-blue.svg" width="440" alt="로어북 예산 관리" />
 
@@ -404,17 +404,17 @@ https://github.com/AmbasaS2/lore-manager
 https://nano-gpt.com/api/subscription/v1
 ```
 
-확장 메뉴 → <b>Jev 기억 호출 → Jev 사용 → 연결 프로필과 Jev 전체 주입 예산 → 저장</b>
+확장 메뉴 → <b>🦥 로어북 예산 관리기 → Jev 호출 → 현재 캐릭터 스위치 켜기 → 연결 프로필과 Jev 전체 주입 예산 → 설정 저장</b>
 
 <img src="../assets/readme/final/ko/ko-medium-jev-settings-v12-440.svg" width="440" alt="Jev 기억 호출 설정" />
 
-처음엔 기본값 그대로 쓰시는 것을 추천합니다. <br />1:1 채팅의 Jev ON/OFF는 캐릭터별, 연결 프로필, 총예산, 고급 설정은 공통입니다. <br />특정 책만 기존 호출 방식으로 쓰고 싶다면 예산 관리 카드에서 <b>Jev 제외</b>를 선택하세요. <br />그룹 채팅은 책별로 설정합니다.
+처음엔 기본값 그대로 쓰시는 것을 추천합니다. <br />1:1 채팅의 Jev ON/OFF는 캐릭터별, 연결 프로필, 총예산, 고급 설정은 공통입니다. <br />특정 책만 기존 호출 방식으로 쓰고 싶다면 예산 관리의 해당 로어북 행의 세부 설정에서 <b>Jev 제외</b>를 선택하세요. <br />그룹 채팅은 책별로 설정합니다.
 
 로어북이 아주 큰 경우엔 판정 대상을 변경해 보세요.
 
 <b>🎁 가끔 뜻밖의 기억도 떠올랐으면?</b>
 
-Jev 고급 설정 → 판정 성향 옆 🎁 보너스 체크 (기본 꺼짐)
+Jev 고급 설정 → 🎁 보너스 스위치 켜기 (기본 꺼짐)
 
 Jev가 지금 장면에 재미나 의외성을 더할 기억도 함께 찾습니다. <br />둘만의 농담이나 뜻밖의 추억도 장면에 어울린다면 선택할 수 있어요. <br />기존 예산은 그대로!
 
@@ -423,7 +423,7 @@ Jev가 지금 장면에 재미나 의외성을 더할 기억도 함께 찾습니
 
 - 전체 로어북 항목: 기본값. 적격 기억 전체 판단
 - 벡터/키워드 검색 후보: 기존 검색에 잡힌 것만 판단
-- 입력량에 따라 자동 전환 (실험): 예상 입력 기준 기본 56,000. 기준 이하면 전체를, 넘으면 검색 후보와 기억 단서를 판단. 벡터 회수 불가/적격 후보 없음이면 전체 판단으로 돌아갑니다.
+- 입력량에 따라 자동 전환: 예상 입력 기준 기본 56,000토큰입니다. 기준 이하에서는 전체를, 기준을 넘으면 검색 후보에 기억 단서를 보강해 판정합니다. 벡터 검색을 쓸 수 없거나 적격 후보가 없으면 전체를 판정합니다.
 - 부분 주입(실험): 기본 꺼짐. 내장 판정 프롬프트, 읽기 제한 없음, Timeline/Scene/Result 구조가 분명한 적격 긴 Scene에서 원문 발췌가 가능합니다. 전문 기준 발동, 재귀, 예산은 그대로. 남는 공간에 다른 기억을 더 넣지 않으며 품질이나 절약을 보장하지 않습니다.
 - 기본 설정: TypeSafe Jev 1.14 / 최근 메시지 20개(시스템 제외) / 글자 제한 0 / 총 주입 예산 10,000토큰 / 균형 성향. 엄격/관대/사용자 프롬프트도 선택 가능합니다.
 - Jev가 읽는 입력량과 골라 주입할 전문 예산은 다릅니다. 후보가 많으면 요청을 나누며, 실패한 배치만 재시도합니다. 복구 불가 또는 답변 취소 시 롤플 생성도 중단되고 기존 키워드 방식으로 자동 대체되지 않습니다.
@@ -602,7 +602,7 @@ Jev 항목은 🔮!<br />숫자 배지는 마지막 일반 롤플의 실제 주�
 
 <b>Jev가 뭘 골랐는지도 궁금하다면?</b>
 
-로어북 예산 관리 → <b>최근 주입 계산 보기</b> 또는 호환 챗탑바의 ⚖️ 버튼
+🦥 로어북 예산 관리기 → <b>검색 결과</b> 또는 호환 챗탑바의 ⚖️ 버튼
 
 <img src="../assets/readme/final/ko/ko-medium-jev-report-v12-440-blue.svg" width="440" alt="Jev 검색 결과" />
 
