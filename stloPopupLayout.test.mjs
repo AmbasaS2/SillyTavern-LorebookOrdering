@@ -19,7 +19,7 @@ test('native choice glyphs are present in every locale and option values remain 
         }
     }
     const source=readFileSync(new URL('./index.js',import.meta.url),'utf8');
-    assert.match(source,/option value="null".*stlo\.modal\.priority\.option\.3/);
+    assert.match(source,/for \(const value of \[5, 4, 3, 2, 1\]\) priority\.add\(new Option\(priorityGlyph\(value\)/);
     assert.match(source,/option value="percentage_budget"/);
     assert.match(source,/option value="percentage_context"/);
     assert.match(source,/option value="fixed"/);

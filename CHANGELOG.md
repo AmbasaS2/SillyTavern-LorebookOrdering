@@ -2,6 +2,12 @@
 
 **← [Back to README](README.md)**
 
+## Unreleased recovery candidate — 2026-12-02
+
+- Preserve the unified settings UI and existing budget/Jev behavior from the .18 work, pending verification.
+- Show unavailable comparison routes before requesting, label automatic full-entry reuse, and do not offer application of failed results.
+- Native/filtered comparison remains blocked on isolated host scanning; this is not a completed release.
+
 ## Unreleased — review fixes (2026-11-30)
 - Reserve Jev's constant-entry budget only when native character/trigger/decorator conditions do not definitively reject the entry. Unknown timing and probability retain conservative native handling.
 - Freeze small budget scalars, speaker, protection and generation selection for each native scan's sorted-entry array. Read cached metadata once per book (no book fetch or full entry clone); concurrent saves and recursive scans cannot change already captured caps. No tokenization on default-only scans.

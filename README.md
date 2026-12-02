@@ -1,3 +1,5 @@
+> **Recovery candidate / 복구 후보:** Not a release. The guide below is preserved from the stable .17 baseline; its screenshots and steps describe .17, not the new unified settings window. The four-mode comparison remains unfinished. Do not install this branch as a completed release. See [recovery comparison notes](docs/memory-comparison.md).
+
 <a name="english"></a>
 
 # 📚 Lorebook Ordering (Sloth)
