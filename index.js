@@ -2401,7 +2401,7 @@ async function openJevSettings() {
         const html = `
             <div class="stlo-modal-ui stlo-jev-settings">
                 <div class="world_entry_form_control stlo-section">
-                    <h3 class="stlo-dialog-heading"><i class="fa-solid fa-brain" aria-hidden="true"></i><span data-i18n="stlo.jev.settingsTitle">Lorebook Jev Recall</span></h3>
+                    <h3 class="stlo-dialog-heading"><i class="fa-solid fa-key" aria-hidden="true"></i><span data-i18n="stlo.jev.settingsTitle">Lorebook Jev Recall</span></h3>
                     ${HAS_WORLDINFO_SCAN_DONE && avatar ? `
                         <div class="stlo-character-line">
                             <span data-i18n="stlo.jev.characterTitle">Current character</span>
