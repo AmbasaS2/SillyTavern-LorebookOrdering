@@ -12,7 +12,7 @@ This fork is based on [ST Lorebook Ordering by aikohanasaki](https://github.com/
 
 ## 📥 Install Lorebook Ordering
 
-**Current version: 2.2.4-ambasa.23**. [Version history](CHANGELOG.md).
+**Current version: 2.2.4-ambasa.24**. [Version history](CHANGELOG.md).
 
 SillyTavern Extensions → Install extension → paste the URL below → install and reload
 
@@ -57,7 +57,7 @@ Extensions menu → **Lorebook Budget Management** → **Budget**
 
 <p align="left"><img src="assets/readme/mobile/ui-budget-manager.svg" alt="예산 관리 화면 / Budget manager" width="440" /></p>
 
-Choose a book from the picker below the list and click **Add lorebook**. The picker spans the full row; **Add lorebook** and **Save Settings** sit side by side. Font sizes follow the active SillyTavern theme. Edit priority and maximum injection amount directly in the book's row, choose the budget unit beside the amount, then use **Save Settings** at the bottom. Expand **Advanced settings** in that row for the book's other controls.
+Choose a book from the picker below the list and click **Add lorebook**. In the standard popup, each book name has a full-width heading with its editable fields beneath it. The picker spans the full row; **Add lorebook** and **Save Settings** sit side by side. Font sizes follow the active SillyTavern theme. Edit priority and maximum injection amount directly in the book's row, choose the budget unit beside the amount, then use **Save Settings** at the bottom. Expand **Advanced settings** in that row for the book's other controls.
 
 **Priority:** Higher numbers are considered first (default: 3).
 
@@ -532,7 +532,7 @@ https://github.com/AmbasaS2/SillyTavern-LorebookOrdering
 
 <img src="assets/readme/final/ko/ko-medium-four-ui-budget-manager-440-blue.svg" width="440" alt="로어북 예산 관리" />
 
-목록 아래 선택란에서 로어북을 고른 후 **로어북 추가**를 누릅니다. 선택란은 한 줄 전체로 사용하며, 로어북 추가와 설정 저장 버튼이 나란히 표시됩니다. 글자 크기는 실리태번 테마 설정을 따릅니다. 책의 행에서 우선순위와 최대 주입량 및 단위를 바로 편집하고 아래 **설정 저장**을 누릅니다. 책별 고급 옵션은 각 행의 **세부 설정**에서 펼칠 수 있습니다.
+목록 아래 선택란에서 로어북을 고른 후 **로어북 추가**를 누릅니다. 기본 팝업에서는 로어북 이름을 한 줄 전체에 표시하고 그 아래에 우선순위와 최대 주입량을 배치합니다. 선택란은 한 줄 전체로 사용하며, 로어북 추가와 설정 저장 버튼이 나란히 표시됩니다. 글자 크기는 실리태번 테마 설정을 따릅니다. 책의 행에서 우선순위와 최대 주입량 및 단위를 바로 편집하고 아래 **설정 저장**을 누릅니다. 책별 고급 옵션은 각 행의 **세부 설정**에서 펼칠 수 있습니다.
 
 <b>우선순위:</b> 숫자가 높을수록 먼저 고려합니다. (기본 3)
 

@@ -454,10 +454,8 @@ try{
              limit:rect('.stlo-budget-mode-select').top,remove:rect('.stlo-book-remove').height};
          });
          assert.equal(bounds.priority,bounds.limit,JSON.stringify(bounds));
-         if(width<=430){
-           assert.ok(bounds.title<bounds.priority,JSON.stringify(bounds));
-           assert.ok(bounds.remove>=28&&bounds.remove<=38,JSON.stringify(bounds));
-         }else assert.ok(Math.abs(bounds.title-bounds.priority)<20,JSON.stringify(bounds));
+         assert.ok(bounds.title<bounds.priority,JSON.stringify(bounds));
+         assert.ok(bounds.remove>=28&&bounds.remove<=38,JSON.stringify(bounds));
          await budget.locator('#stlo-manager-all').check();
          await budget.locator('.stlo-manager-add-select').selectOption(bBook);
          await budget.locator('.stlo-manager-add').click();
@@ -633,6 +631,15 @@ try{
          await budget.locator('#stlo-manager-all').check();
          await budget.locator('.stlo-manager-add-select').selectOption(bBook);
          const one=await metrics(budget);checkBase(one);
+         const geometry=await budget.evaluate(el=>{
+           const r=s=>el.querySelector(s).getBoundingClientRect();
+           const f=s=>parseFloat(getComputedStyle(el.querySelector(s)).fontSize);
+           const name=r('.stlo-book-title'),row=r('.stlo-book-row:not(.stlo-book-list-heading)'),priority=r('.stlo-book-priority input'),unit=r('.stlo-budget-mode-select');
+           return {nameWidth:name.width,rowWidth:row.width,titleBottom:name.bottom,inputTop:priority.top,heights:[priority.height,unit.height,r('.stlo-manager-add-select').height,r('.stlo-manager-add').height,r('.stlo-manager-save').height],fonts:[f('.stlo-book-title'),f('.stlo-book-priority input'),f('.stlo-budget-mode-select'),f('.stlo-manager-add-select'),f('.stlo-manager-add'),f('.stlo-manager-save')]};
+         });
+         assert.ok(geometry.nameWidth>=geometry.rowWidth-48&&geometry.titleBottom<=geometry.inputTop,JSON.stringify(geometry));
+         assert.ok(Math.max(...geometry.heights)-Math.min(...geometry.heights)<1,JSON.stringify(geometry));
+         assert.ok(Math.max(...geometry.fonts)-Math.min(...geometry.fonts)<.25,JSON.stringify(geometry));
          for(const k of ['priorityFont','unitFont','saveFont'])assert.ok(Math.abs(one[k]-one.font)<.25,JSON.stringify(one));
          assert.ok(Math.abs(one.totalFont-one.font)<.25,JSON.stringify(one));
          assert.ok(Math.abs(one.popupWidth-referenceWidth)<1,JSON.stringify({one,referenceWidth}));
@@ -657,6 +664,8 @@ try{
          await page.screenshot({path:path.join(evidence,'compact-two-books-'+width+'.png'),animations:'disabled'});
          await page.locator('#stlo-tab-jev').click();
          const j=await metrics(jev);checkBase(j);
+         const heights=await jev.evaluate(el=>['#stlo-jev-profile','#stlo-jev-budget','#stlo-jev-save'].map(s=>el.querySelector(s).getBoundingClientRect().height));
+         assert.ok(Math.max(...heights)-Math.min(...heights)<1,JSON.stringify(heights));
          for(const k of ['profileFont','budgetFont','saveFont'])assert.ok(Math.abs(j[k]-j.font)<.25,JSON.stringify(j));
          assert.ok(j.inputHeight>=28&&j.inputHeight<=38,JSON.stringify(j));
          await page.screenshot({path:path.join(evidence,'compact-jev-'+width+'.png'),animations:'disabled'});

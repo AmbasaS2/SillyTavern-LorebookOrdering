@@ -2,6 +2,12 @@
 
 **← [Back to README](README.md)**
 
+## 2.2.4-ambasa.24 — Consistent compact form styling (2026-12-02)
+
+- Keep the standard Memory Books-style popup size and all three tabs. Give book names the full row in standard and narrow popups, with aligned priority and injection fields below.
+- Apply a common theme-scaled control height and typography to inputs, selects and action buttons. Keep secondary descriptions readable and simplify focus styling without disabling keyboard access.
+- Refine Jev radio options and field spacing. No changes to retrieval, generation, persisted data or menu behavior.
+
 ## 2.2.4-ambasa.23 — Match the Memory Books workspace (2026-12-02)
 
 - Restore the standard SillyTavern popup dimensions used by Memory Books Sloth mode; keep expanded prompt editors separate.
