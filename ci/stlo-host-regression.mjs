@@ -1,693 +1,233 @@
-// Independent SillyTavern host regression. No operating account, files,
-// credentials, third-party viewers or provider calls. Run only on a disposable
-// host checkout with dependencies installed; every browser API reply is synthetic.
+// Disposable Linux host validation with public, pinned companion extension source.
 import fs from 'node:fs';
-import path from 'node:path';
 import os from 'node:os';
-import assert from 'node:assert/strict';
-import {createHash} from 'node:crypto';
-import {spawn} from 'node:child_process';
-import {fileURLToPath,pathToFileURL} from 'node:url';
-const repo=path.resolve(process.env.STLO_HOST_EXTENSION_DIR??path.join(path.dirname(fileURLToPath(import.meta.url)),'..'));
-const host=path.resolve(process.env.STLO_HOST_DIR??'');
-const pw=process.env.STLO_PLAYWRIGHT_MODULE;
-if(!pw||!fs.existsSync(path.join(host,'server.js')))throw Error('Set STLO_HOST_DIR and STLO_PLAYWRIGHT_MODULE to disposable dependencies.');
-const {chromium}=await import(pathToFileURL(pw));
-const root=fs.mkdtempSync(path.join(process.env.STLO_HOST_TMP??os.tmpdir(),'stlo-host-'));
-const evidence=path.resolve(process.env.STLO_HOST_EVIDENCE??path.join(root,'evidence'));
-fs.mkdirSync(evidence,{recursive:true});
-const port=Number(process.env.STLO_HOST_PORT??18731);
-const url='http://127.0.0.1:'+port;
-const read=f=>JSON.parse(fs.readFileSync(f,'utf8'));
-const write=(f,v)=>fs.writeFileSync(f,JSON.stringify(v,null,2));
-const digest=f=>createHash('sha256').update(fs.readFileSync(f)).digest('hex');
-const pause=ms=>new Promise(r=>setTimeout(r,ms));
-const uiThemeFile=process.env.STLO_HOST_THEME;
-const model='gpt-4o-mini', avatar='Mara.png',other='Nora.png';
-const fixtureReply='Offline fixture reply.';
-const replyTimeout=45000;
-const baseChat='Harbor',altChat='Alternate',groupId='900000000001',groupChat='Synthetic group';
-const aBook='Synthetic Harbor Archive',bBook='Synthetic Alternate Archive';
-const fakeId='00000000-0000-4000-8000-000000000001';
-const profile={id:fakeId,name:'Offline fixture',api:'custom','api-url':'https://nano-gpt.com/api/subscription/v1','secret-id':'not-a-real-secret'};
-const fixture=(uid,title,content,extra={})=>({uid,comment:title,content,key:[],keysecondary:[],constant:false,disable:false,vectorized:false,selective:false,selectiveLogic:0,addMemo:false,order:100,position:0,probability:100,useProbability:true,depth:4,group:'',groupWeight:100,groupOverride:false,outletName:'',cooldown:0,sticky:0,delay:0,delayUntilRecursion:0,excludeRecursion:false,preventRecursion:false,ignoreBudget:false,triggers:[],...extra});
-const harbor=[fixture(1,'HARBOR_CORE','HARBOR_CORE: The brass seal belongs to Mara.',{constant:true,order:500}),fixture(2,'HARBOR_PROMISE','HARBOR_PROMISE: Ellis will wait for the eastern bell.',{order:300}),fixture(3,'HARBOR_DETAIL','HARBOR_DETAIL: The eastern lantern marks the gate. '+('A record of old dock repairs. ').repeat(25),{order:200})];
-const alternate=[fixture(1,'AU_CORE','AU_CORE: The archive stands on a mountain.',{constant:true,order:500}),fixture(2,'AU_PROMISE','AU_PROMISE: Ellis will wait for the silver compass.',{order:300}),fixture(3,'AU_DETAIL','AU_DETAIL: The path crosses the observatory garden.',{order:200})];
-const seed=read(path.join(host,'default/content/settings.json'));
-const parser=await import(pathToFileURL(path.join(host,'src/character-card-parser.js')));
-const png=fs.readFileSync(path.join(host,'default/content/user-default.png'));
-function makeCard(name){
- const data={name,description:name+' is a fictional archivist.',personality:'Careful.',scenario:'A fictional archive.',first_mes:'The archive is open.',mes_example:'',creator_notes:'',system_prompt:'',post_history_instructions:'',alternate_greetings:[],tags:[],creator:'',character_version:'',extensions:{talkativeness:.5,fav:false,world:''}};
- return parser.write(png,JSON.stringify({spec:'chara_card_v2',spec_version:'2.0',...data,data,chat:baseChat,talkativeness:.5}));
-}
-function configure(caseId,home){
- for(const dir of ['characters','chats/Mara','chats/Nora','worlds','extensions','groups','group chats','OpenAI Settings','themes','User Avatars'])fs.mkdirSync(path.join(home,dir),{recursive:true});
- fs.writeFileSync(path.join(home,'characters',avatar),makeCard('Mara'));
- fs.writeFileSync(path.join(home,'characters',other),makeCard('Nora'));
- fs.copyFileSync(path.join(host,'default/content/user-default.png'),path.join(home,'User Avatars','user-default.png'));
- fs.copyFileSync(path.join(host,'default/content/presets/openai/Default.json'),path.join(home,'OpenAI Settings','Default.json'));
- fs.copyFileSync(path.join(host,'default/content/themes/Dark Lite.json'),path.join(home,'themes','Dark Lite.json'));
- if(caseId==='ui'&&uiThemeFile)fs.copyFileSync(uiThemeFile,path.join(home,'themes',path.basename(uiThemeFile)));
- const ext=path.join(home,'extensions','SillyTavern-LorebookOrdering');
- fs.mkdirSync(ext,{recursive:true});
- for(const item of fs.readdirSync(repo,{withFileTypes:true})){
-   if(item.name.startsWith('.')||['ci','node_modules'].includes(item.name)||item.name.endsWith('.test.mjs'))continue;
-   if(item.isFile()&&/\.(js|mjs|json|css|html)$/.test(item.name)||item.isDirectory()&&item.name==='locales')fs.cpSync(path.join(repo,item.name),path.join(ext,item.name),{recursive:true});
- }
- const s=structuredClone(seed);
- s.firstRun=false;s.currentVersion='1.19.1';s.accountStorage={__migrated:'1'};s.active_character=avatar;s.active_group=null;s.main_api='openai';s.username='Ellis';s.user_avatar='user-default.png';s.max_context=8192;s.amount_gen=128;
- Object.assign(s.oai_settings,{chat_completion_source:'nanogpt',nanogpt_model:model,stream_openai:false,openai_max_context:8192,openai_max_tokens:128});
- Object.assign(s.power_user,{persona_description_lorebook:'',auto_continue:{enabled:false,allow_chat_completions:false,target_length:400}});
- s.extension_settings={...seed.extension_settings,autoConnect:false,disabledExtensions:[],regex:[],connectionManager:{selectedProfile:fakeId,profiles:[profile]},vectors:{enabled_world_info:false,enabled_chats:false,enabled_files:false},stlo:{jevBudget:2000,protectAlwaysOn:true,jevProfileId:fakeId,jevOptions:{inputVersion:2,mode:'all',recent:20,messageLength:0,loreLength:0,preset:'balanced',prompt:''},jevPromptLibrary:{presets:[],selectedId:'builtin'},jevByCharacter:{[avatar]:true,[other]:true}}};
- s.world_info_settings={...s.world_info_settings,world_info_budget:50,world_info_recursive:false,world_info:{globalSelect:caseId==='group'?[aBook]:[],charLore:caseId==='group'||caseId==='au'?[]:[{name:'Mara',extraBooks:[aBook]}]}};
- const a={stlo:{jevRecall:true,budgetMode:'fixed',budget:500},entries:Object.fromEntries(harbor.map(e=>[e.uid,e]))};
- if(caseId==='group')a.stlo.characterOverrides={Mara:{budgetMode:'fixed',budget:45},Nora:{budgetMode:'fixed',budget:500}};
- write(path.join(home,'worlds',aBook+'.json'),a);
- write(path.join(home,'worlds',bBook+'.json'),{stlo:{jevRecall:true,budgetMode:'fixed',budget:500},entries:Object.fromEntries(alternate.map(e=>[e.uid,e]))});
- const rows=[{name:'Mara',is_user:false,is_system:false,mes:'The archive is open.',send_date:1700000200000,extra:{}},{name:'Ellis',is_user:true,is_system:false,mes:'What should we remember?',send_date:1700000200001,extra:{}},{name:'Mara',is_user:false,is_system:false,mes:'I examine the seal.',send_date:1700000200002,extra:{}}];
- const chat=(world,group=false)=>[{user_name:'Ellis',character_name:group?'unused':'Mara',chat_metadata:world?{world_info:world}:{}},...rows.map(row=>group&&!row.is_user?{...row,original_avatar:avatar,force_avatar:'/characters/'+avatar}:row)].map(x=>JSON.stringify(x)).join('\n')+'\n';
- fs.writeFileSync(path.join(home,'chats/Mara',baseChat+'.jsonl'),chat(caseId==='au'?aBook:null));
- fs.writeFileSync(path.join(home,'chats/Mara',altChat+'.jsonl'),chat(bBook));
- fs.writeFileSync(path.join(home,'chats/Nora',baseChat+'.jsonl'),chat(null));
- if(caseId==='group'){
-   s.active_character=null;s.active_group=groupId;
-   write(path.join(home,'groups',groupId+'.json'),{id:groupId,name:'Synthetic group',members:[avatar,other],allow_self_responses:true,activation_strategy:1,generation_mode:0,disabled_members:[],chat_id:groupChat,chats:[groupChat],auto_mode_delay:5,fav:false,date_last_chat:Date.now()});
-   fs.writeFileSync(path.join(home,'group chats',groupChat+'.jsonl'),chat(null,true));
- }
- write(path.join(home,'settings.json'),s);
-}
-const cases=process.argv.slice(2).length?process.argv.slice(2):['group','au','cancel','stop','settings','ui','comparison'];
-const cfg=path.join(root,'config.yaml');
-const fixtureConfig=fs.readFileSync(path.join(host,'default/config.yaml'),'utf8');
-// Fixtures populate the needed content below the disposable data root.
-fs.writeFileSync(cfg,fixtureConfig.replace(/^skipContentCheck:.*$/m,'skipContentCheck: true'));
-let browser;
-const failures=[];
-try{
- browser=await chromium.launch({headless:true,args:['--no-sandbox'],...(process.env.STLO_CHROMIUM_PATH?{executablePath:process.env.STLO_CHROMIUM_PATH}:{})});
- for(const caseId of cases){
-   const data=path.join(root,caseId),home=path.join(data,'default-user');
-   configure(caseId,home);
-   const sf=path.join(home,'settings.json');
-   const stlo=()=>read(sf).extension_settings.stlo;
-   const baseline=JSON.stringify(stlo());
-   const before=[aBook,bBook].map(n=>digest(path.join(home,'worlds',n+'.json')));
-   const log=fs.openSync(path.join(evidence,caseId+'-host.log'),'w');
-   const server=spawn(process.execPath,['server.js','--configPath',cfg,'--dataRoot',data,'--port',String(port),'--browserLaunchEnabled','false'],{cwd:host,stdio:['ignore',log,log]});
-   const result={caseId,decisions:[],rp:[],errors:[],generationTrace:[],performance:{loads:[],generations:[],vectorRequests:0,tokenizerRequests:0,comparisonModules:[],uiStyleLoads:0}};
-   const context=await browser.newContext({viewport:{width:caseId==='settings'?390:1280,height:900},locale:'en-US',serviceWorkers:'block'});
-   const page=await context.newPage();page.setDefaultTimeout(15000);
-   let fail=caseId==='cancel',delay=caseId==='stop',pending=false;
-   let generationSample;
-   try{
-     let ready=false;
-     const startupDeadline=Date.now()+Number(process.env.STLO_HOST_START_TIMEOUT_MS??90000);
-     while(Date.now()<startupDeadline){if(await fetch(url+'/csrf-token',{signal:AbortSignal.timeout(5000)}).then(r=>r.ok).catch(()=>false)){ready=true;break;}if(server.exitCode!==null)break;await pause(700);}
-     assert.ok(ready,'host startup');
-     page.on('pageerror',e=>result.errors.push(e.message.slice(0,250)));
-     page.on('request',request=>{
-       const u=new URL(request.url());
-       if(u.origin!==url)return;
-       if(u.pathname.includes('/api/tokenizers/'))result.performance.tokenizerRequests++;
-       if(u.pathname.startsWith('/api/vector/'))result.performance.vectorRequests++;
-       if(/\/memoryComparison(?:Ui)?\.mjs$/.test(u.pathname))result.performance.comparisonModules.push(u.pathname.split('/').at(-1));
-       if(u.pathname.endsWith('/stloUiStyles.mjs'))result.performance.uiStyleLoads++;
-     });
-     await context.route(u=>u.origin!==url||u.pathname.startsWith('/api/backends/')||u.pathname.startsWith('/api/vector/'),async route=>{
-       const u=new URL(route.request().url());
-       if(u.origin!==url)return route.abort();
-       if(u.pathname.startsWith('/api/backends/')){
-         if(u.pathname.endsWith('/status'))return route.fulfill({json:{data:[{id:model,object:'model',context_length:8192}]}});
-         if(u.pathname!=='/api/backends/chat-completions/generate')return route.abort();
-         const body=route.request().postDataJSON();
-         if(String(body.model).includes('jev-')){
-           if(generationSample){
-             generationSample.firstJevMs??=Math.round(performance.now()-generationSample.started);
-             generationSample.decisionBodyBytes+=Buffer.byteLength(route.request().postData()??'');
-           }
-           const questions=JSON.parse(body.custom_include_body).response_format.questions;
-           const state=JSON.parse(body.messages[0].content);
-           const candidates=Object.entries(questions).filter(([key])=>key.startsWith('e')).map(([key,q])=>[key,state.excerptSources?.[key]??JSON.parse(q.instructions.slice(q.instructions.indexOf('{')))]);
-           result.decisions.push({books:[...new Set(candidates.map(([,e])=>e.book))],titles:candidates.map(([,e])=>e.title),failed:fail});
-           if(fail){fail=false;return route.fulfill({status:503,json:{error:{message:'Synthetic unavailable'}}});}
-           if(delay){delay=false;pending=true;await pause(2500);}
-           const answers=Object.fromEntries(candidates.map(([key])=>[key,{choice:'include',probabilities:{include:.95,skip:.05}}]));
-           try{return await route.fulfill({json:{choices:[{message:{content:JSON.stringify({answers})},finish_reason:'stop'}],
-             ...(caseId==='comparison'?{usage:{prompt_tokens:123,completion_tokens:8}}:{})}});}catch{return;}
-         }
-         const content=(body.messages??[]).map(m=>typeof m.content==='string'?m.content:JSON.stringify(m.content??'')).join('\n');
-         if(generationSample)generationSample.firstRpMs??=Math.round(performance.now()-generationSample.started);
-         result.rp.push({markers:[...harbor,...alternate].filter(e=>content.includes(e.content)).map(e=>e.comment)});
-        return route.fulfill({json:{choices:[{index:0,message:{role:'assistant',content:fixtureReply},finish_reason:'stop'}]}});
-       }
-       if(u.pathname.startsWith('/api/vector/'))return route.fulfill({json:{}});
-       return route.continue();
-     });
-     if(caseId==='comparison'){
-       // CHAT_LOADED can schedule an independent Prompt Manager dry run later.
-       // Keep the regular host scanner available and isolate this fixture's
-       // state assertions from that background preview.
-       const source=fs.readFileSync(path.join(host,'public','scripts','openai.js'),'utf8');
-       const isolated=source.replace("return Generate('normal', {}, true);",'return Promise.resolve();');
-       assert.notEqual(isolated,source,'comparison fixture prompt preview hook');
-       await context.route(url+'/scripts/openai.js',route=>route.fulfill({contentType:'text/javascript; charset=utf-8',body:isolated}));
-     }
-     async function openPage(){
-       const readyTimeout=Number(process.env.STLO_HOST_PAGE_READY_TIMEOUT_MS)||90000;
-       await page.goto(url,{waitUntil:'commit',timeout:readyTimeout});
-       await page.waitForFunction(()=>typeof window.stlo_jevInterceptor==='function'&&SillyTavern.getContext().characters.some(c=>c.avatar==='Mara.png'),{},{timeout:readyTimeout});
-       await page.locator('#stlo_budget_menu_item').waitFor({state:'attached',timeout:20000});
-       result.performance.loads.push(await page.evaluate(()=>({
-         dclMs:Math.round(performance.getEntriesByType('navigation')[0]?.domContentLoadedEventEnd??0),
-         menuReadyMs:Math.round(performance.now()),
-         heapMiB:performance.memory?+(performance.memory.usedJSHeapSize/1048576).toFixed(2):null,
-       })));
-       // Minimal test-only host for the optional top-bar button, no companion.
-       await page.evaluate(async({caseId,groupId,baseChat,avatar})=>{
-         const c=SillyTavern.getContext();
-         if(!document.getElementById('extensionTopBar')){const bar=document.createElement('div');bar.id='extensionTopBar';document.body.append(bar);}
-         if(caseId==='group'){const g=await import('/scripts/group-chats.js');if(c.groupId!==groupId)await g.openGroupById(groupId);}
-         else{const i=c.characters.findIndex(x=>x.avatar===avatar);if(Number(c.characterId)!==i||c.groupId!=null)await c.selectCharacterById(i,{switchMenu:false});if(c.getCurrentChatId()!==baseChat)await c.openCharacterChat(baseChat);}
-       },{caseId,groupId,baseChat,avatar});
-       await pause(500);
-       for(const close of await page.locator('dialog[open] .popup-button-cancel:visible').all())await close.evaluate(b=>b.click()).catch(()=>{});
-     }
-     await openPage();
-     // Send the trace to the test process as the events happen. A hung renderer
-     // can retain its last phase without a follow-up evaluate() in the timeout handler.
-     await page.exposeFunction('recordFixtureGeneration', (attempt, entry) => {
-       const trace=result.generationTrace[attempt-1];
-       if(trace&&trace.events.length<64)trace.events.push(entry);
-     });
-     await page.evaluate(fixtureReply=>{
-       const c=SillyTavern.getContext();
-       window.drafts=[];
-       window.ends=[];
-       const mark=(phase,detail={})=>{
-         const run=window.fixtureRun;
-         if(!run||window.fixtureDone||run.events.length>=64)return;
-         const entry={phase,elapsedMs:Math.round(performance.now()-run.started),...detail};
-         run.events.push(entry);
-         window.recordFixtureGeneration(run.attempt,entry).catch(()=>{});
-       };
-       window.markFixtureGeneration=mark;
-       c.eventSource.on(c.eventTypes.GROUP_WRAPPER_STARTED,data=>mark('group-started',{group:data?.selected_group??null}));
-       c.eventSource.on(c.eventTypes.GROUP_MEMBER_DRAFTED,id=>{
-         const draft={avatar:c.characters[id]?.avatar,cleared:window.STLOMemoryMetrics.context()===null};
-         window.drafts.push(draft);
-         mark('group-member',draft);
-       });
-       c.eventSource.on(c.eventTypes.GENERATION_STARTED,(type,_settings,dryRun)=>mark('generation-started',{type,dryRun:Boolean(dryRun)}));
-       c.eventSource.on(c.eventTypes.CHAT_COMPLETION_PROMPT_READY,()=>mark('prompt-ready'));
-       for(const [event,phase] of [[c.eventTypes.MESSAGE_RECEIVED,'message-received'],[c.eventTypes.CHARACTER_MESSAGE_RENDERED,'message-rendered']]){
-         c.eventSource.on(event,(messageId,type)=>{
-           const message=SillyTavern.getContext().chat[messageId];
-           mark(phase,{messageId,type,avatar:message?.original_avatar??null,fixtureReply:message?.mes===fixtureReply});
-         });
-       }
-       c.eventSource.on(c.eventTypes.GENERATION_ENDED,()=>{
-         const generation=window.STLOMemoryMetrics.context()?.generation?.id??null;
-         window.ends.push(generation);
-         mark('generation-ended',{generation});
-       });
-       c.eventSource.on(c.eventTypes.GROUP_WRAPPER_FINISHED,data=>mark('group-finished',{group:data?.selected_group??null}));
-     },fixtureReply);
-     const handle=()=>page.evaluate(()=>window.STLOMemoryMetrics.context()?.generation?.id??null);
-     const send=()=>{
-       generationSample={started:performance.now(),decisionBodyBytes:0};
-       const attempt=result.generationTrace.length+1;
-       result.generationTrace.push({attempt,events:[]});
-       return page.evaluate(async attempt=>{
-         const h=await import('/script.js');
-         h.setOnlineStatus('Connected');
-         document.querySelector('#send_textarea').value='What should we remember before departure?';
-         window.fixtureRun={attempt,started:performance.now(),events:[]};
-         window.fixtureDone=false;
-         window.fixtureError=null;
-         window.markFixtureGeneration('generate-called');
-         h.Generate('normal').then(()=>{
-           window.markFixtureGeneration('generate-resolved');
-           window.fixtureDone=true;
-         },error=>{
-           window.fixtureError=String(error?.message??error).slice(0,160);
-           window.markFixtureGeneration('generate-rejected',{error:window.fixtureError});
-           window.fixtureDone=true;
-         });
-       },attempt);
-     };
-     const done=async({timeout=replyTimeout,allowRejection=false}={})=>{
-       await page.waitForFunction(()=>window.fixtureDone,{},{timeout});
-       const outcome=await page.evaluate(()=>({error:window.fixtureError,events:window.fixtureRun.events}));
-       result.generationTrace.at(-1).events=outcome.events;
-       assert.ok(allowRejection||outcome.error===null,`Generate() rejected: ${outcome.error}`);
-       const {started,...sample}=generationSample;
-       sample.completeMs=Math.round(performance.now()-started);
-       result.performance.generations.push(sample);
-       generationSample=null;
-       await pause(400);
-       return outcome.events;
-     };
-     if(caseId==='group'){
-       await send();
-       // The host awaits each group member's reply in sequence.
-       const events=await done({timeout:replyTimeout*2});
-       result.drafts=await page.evaluate(()=>window.drafts);result.ends=await page.evaluate(()=>window.ends);
-       const active=await page.evaluate(async()=>(await import('/scripts/group-chats.js')).is_group_generating??null);
-       const rendered=events.filter(event=>event.phase==='message-rendered'&&event.fixtureReply).map(event=>event.avatar);
-       const finished=events.filter(event=>event.phase==='group-finished').map(event=>event.group);
-       const persisted=fs.readFileSync(path.join(home,'group chats',groupChat+'.jsonl'),'utf8').trim().split(/\r?\n/)
-         .map(line=>JSON.parse(line)).filter(message=>!message.is_user&&message.mes===fixtureReply).map(message=>message.original_avatar);
-       result.groupCompletion={active,finished,rendered,persisted};
-       if(active!==null)assert.equal(active,false,'group still generating after Generate() resolved');
-       assert.deepEqual(finished,[groupId],'group wrapper did not finish');
-       assert.deepEqual(rendered,[avatar,other],'both group responses must render');
-       assert.deepEqual(persisted,[avatar,other],'both group responses must be saved');
-       assert.equal(result.rp.length,2);assert.equal(result.decisions.length,2);
-       assert.deepEqual(result.drafts,[{avatar,cleared:true},{avatar:other,cleared:true}]);
-       assert.ok(result.rp[0].markers.includes('HARBOR_CORE'));
-       assert.ok(!result.rp[0].markers.includes('HARBOR_DETAIL'));
-       assert.equal(result.rp[1].markers.length,3);
-     }else if(caseId==='au'){
-       await send();await done();const a=await handle();
-       const switchChat=async(name,world)=>{
-         await page.evaluate(async n=>{await SillyTavern.getContext().openCharacterChat(n);},name);
-         await page.waitForFunction(({name,world})=>{const c=SillyTavern.getContext();return c.getCurrentChatId()===name&&c.chatMetadata.world_info===world;},{name,world});
-         return page.evaluate(()=>({world:SillyTavern.getContext().chatMetadata.world_info,cleared:window.STLOMemoryMetrics.context()===null}));
-       };
-       result.switch=await switchChat(altChat,bBook);
-       await send();await done();const b=await handle();
-       result.return=await switchChat(baseChat,aBook);
-       await send();await done();result.handles=[a,b,await handle()];
-       assert.deepEqual(result.switch,{world:bBook,cleared:true});assert.deepEqual(result.return,{world:aBook,cleared:true});
-       assert.equal(result.rp.length,3);assert.equal(new Set(result.handles).size,3);assert.ok(result.handles.every(Boolean));
-       for(let i=0;i<3;i++){const prefix=i===1?'AU_':'HARBOR_';assert.equal(result.rp[i].markers.length,3);assert.ok(result.rp[i].markers.every(n=>n.startsWith(prefix)));assert.deepEqual(result.decisions[i].books,[i===1?bBook:aBook]);}
-     }else if(caseId==='cancel'||caseId==='stop'){
-       await send();
-       if(caseId==='cancel'){
-         const dialog=page.locator('dialog[open]').filter({hasText:'Jev memory recall failed'}).last();await dialog.waitFor({state:'visible',timeout:20000});await dialog.locator('.popup-button-cancel').click();
-       }else{
-         for(let n=0;n<100&&!pending;n++)await pause(100);
-         assert.ok(pending,'pending Jev request');
-         await page.evaluate(async()=>{const h=await import('/script.js');h.stopGeneration();});
-       }
-       await done({allowRejection:true});result.cancel={rp:result.rp.length,handle:await handle(),decisions:result.decisions.length};
-       assert.equal(result.cancel.rp,0);assert.equal(result.cancel.handle,null);
-       await send();await done();assert.equal(result.rp.length,1);assert.equal(result.decisions.length,2);assert.ok(await handle());
-     }else if(caseId==='settings'){
-       const dialog=page.locator('dialog[open]').filter({has:page.locator('#stlo-settings-title')});
-       const budget=page.locator('#stlo-panel-budget');
-       const jev=page.locator('#stlo-panel-jev');
-       const priority=budget.locator('.stlo-book-priority input').first();
-       const mode=budget.locator('.stlo-budget-mode-select').first();
-       const value=budget.locator('.stlo-budget-number').first();
-       const bookPath=path.join(home,'worlds',aBook+'.json');
-       const originalBook=read(bookPath);
-       const open=async()=>{
-         await page.locator('#stlo_budget_menu_item').evaluate(button=>button.click());
-         await priority.waitFor({state:'visible'});
-       };
-       const fill=async()=>{
-         await priority.fill('4');
-         assert.equal(await value.inputValue(),'500');
-         await mode.selectOption('percentage_budget');
-         await value.fill('50');
-         await mode.selectOption('default');
-         assert.equal(await value.isVisible(),false);
-         await mode.selectOption('fixed');
-         assert.equal(await value.inputValue(),'500');
-         await mode.selectOption('percentage_budget');
-         assert.equal(await value.inputValue(),'50');
-         const total=Number((await budget.locator('.stlo-manager-total').textContent()).replace(/\D/g,''));
-         const preview=Number((await budget.locator('.stlo-budget-preview').first().textContent()).replace(/\D/g,''));
-         assert.ok(total>0);
-         assert.equal(preview,Math.floor(total*.5));
-         const row=budget.locator('.stlo-book-card').first();
-         assert.equal(await row.locator('.stlo-book-advanced-body > *').count(),0);
-         await row.locator('.stlo-book-advanced > summary').click();
-         await row.locator('[data-stlo-field="lorebook_random_trim"]').check();
-         assert.equal(await row.locator('.stlo-group-card').count(),0);
-         await page.locator('#stlo-tab-jev').click();
-         assert.equal(await jev.locator('#stlo-jev-character-name').textContent(),'Mara');
-         assert.equal(await jev.locator('#stlo-jev-adaptive-threshold').isVisible(),false);
-         await jev.locator('#stlo-jev-character-choice').uncheck();
-         assert.equal(await jev.locator('#stlo-jev-budget').inputValue(),'2000');
-         await jev.locator('#stlo-jev-mode-adaptive').check();
-         await jev.locator('#stlo-jev-budget').fill('3210');
-         await jev.locator('#stlo-jev-adaptive-threshold').fill('43210');
-         await jev.locator('#stlo-jev-advanced > summary').click();
-         await jev.locator('#stlo-jev-partial').check();
-         await jev.locator('#stlo-jev-recent').fill('17');
-         await page.locator('#stlo-tab-report').click();
-         await page.locator('#stlo-panel-report .stlo-open-comparison').waitFor();
-         await page.locator('#stlo-tab-budget').click();
-         assert.equal(await priority.inputValue(),'4');
-         assert.equal(await value.inputValue(),'50');
-       };
-       await open();
-       assert.equal(await page.locator('#stlo_jev_settings_menu_item').count(),0);
-       assert.equal(await jev.locator('input').count(),0);
-       await budget.locator('#stlo-manager-all').check();
-       const picker=budget.locator('.stlo-manager-add-select');
-       const choices=await picker.locator('option').evaluateAll(options=>options.map(option=>option.value));
-       assert.ok(choices.includes(bBook));
-       assert.ok(!choices.includes(aBook));
-       assert.equal(choices.length,new Set(choices).size);
-       await picker.selectOption(bBook);
-       await budget.locator('.stlo-manager-add').click();
-       const added=budget.locator('.stlo-book-card').nth(1);
-       await added.locator('.stlo-book-priority input').waitFor();
-       await added.locator('.stlo-book-remove').click();
-       assert.equal(await budget.locator('.stlo-book-card').count(),1);
-       assert.equal(await budget.locator('.stlo-manager-add').isEnabled(),true);
-       await fill();
-       await dialog.locator('.popup-button-ok').click();
-       const discard=page.locator('dialog[open].stlo-popup-compact').last();
-       await discard.locator('.popup-button-cancel').click();
-       assert.equal(await priority.inputValue(),'4');
-       await dialog.locator('.popup-button-ok').click();
-       await discard.locator('.popup-button-ok').click();
-       await dialog.waitFor({state:'hidden'});
-       await pause(1200);
-       assert.equal(JSON.stringify(stlo()),baseline,'discard changed settings');
-       assert.equal(digest(bookPath),before[0],'discard changed the lorebook');
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
-       await open();
-       await fill();
-       await priority.fill('8');
-       await budget.locator('.stlo-manager-save').click();
-       assert.equal(await priority.evaluate(input=>input.validity.rangeOverflow),true);
-       assert.equal(digest(bookPath),before[0],'invalid priority changed the lorebook');
-       await priority.fill('4');
-       await budget.locator('.stlo-manager-save').click();
-       await budget.locator('.stlo-manager-save').waitFor({state:'visible'});
-       await page.waitForFunction(()=>document.querySelector('.stlo-manager-status')?.textContent.includes('Settings saved'));
-       const savedBook=read(bookPath);
-       assert.deepEqual(savedBook,{...originalBook,stlo:{...originalBook.stlo,priority:4,budgetMode:'percentage_budget',budget:50,randomTrim:true}});
-       assert.equal(JSON.stringify(stlo()),baseline,'Budget save wrote Jev draft');
-       await page.locator('#stlo-tab-jev').click();
-       assert.equal(await jev.locator('#stlo-jev-budget').inputValue(),'3210');
-       assert.equal(await jev.locator('#stlo-jev-character-choice').isChecked(),false);
-       await jev.locator('#stlo-jev-save').click();
-       for(let n=0;n<30&&stlo().jevBudget!==3210;n++)await pause(200);
-       const saved=stlo();
-       assert.equal(saved.jevBudget,3210);
-       assert.deepEqual(saved.jevByCharacter,{[avatar]:false,[other]:true});
-       assert.equal(saved.jevOptions.mode,'adaptive');
-       assert.equal(saved.jevOptions.adaptiveThreshold,43210);
-       assert.equal(saved.jevOptions.recent,17);
-       assert.equal(saved.jevOptions.partialInjection,true);
-       await dialog.locator('.popup-button-ok').click();
-       await dialog.waitFor({state:'hidden'});
-       await openPage();
-       await open();
-       assert.equal(await priority.inputValue(),'4');
-       assert.equal(await mode.inputValue(),'percentage_budget');
-       assert.equal(await value.inputValue(),'50');
-       await page.locator('#stlo-tab-jev').click();
-       result.reopened=await page.evaluate(()=>({
-         mode:document.querySelector('input[name="stlo-jev-mode"]:checked')?.value,
-         budget:document.querySelector('#stlo-jev-budget')?.value,
-         threshold:document.querySelector('#stlo-jev-adaptive-threshold')?.value,
-         partial:document.querySelector('#stlo-jev-partial')?.checked,
-         recent:document.querySelector('#stlo-jev-recent')?.value,
-       }));
-       assert.deepEqual(result.reopened,{mode:'adaptive',budget:'3210',threshold:'43210',partial:true,recent:'17'});
-       await dialog.locator('.popup-button-ok').click();
-       await dialog.waitFor({state:'hidden'});
-       assert.deepEqual(stlo(),saved,'reopening changed settings');
-       assert.deepEqual(read(bookPath),savedBook);
-       assert.equal(digest(path.join(home,'worlds',bBook+'.json')),before[1],'unrelated book changed');
-       result.savedBytes=Buffer.byteLength(JSON.stringify(saved));
-       assert.equal(result.rp.length,0);
-       assert.equal(result.decisions.length,0);
-       assert.equal(result.errors.length,0);
-     }else if(caseId==='ui'){
-       const shell=page.locator('dialog[open]').filter({has:page.locator('#stlo-settings-title')});
-       const budget=page.locator('#stlo-panel-budget');
-       const jev=page.locator('#stlo-panel-jev');
-       const check=async dialog=>{
-         await dialog.waitFor({state:'visible'});
-         await dialog.evaluate(el=>Promise.allSettled(el.getAnimations().map(animation=>animation.finished)));
-         const bounds=await dialog.evaluate(el=>{
-           const {width,left,right,top,bottom}=el.getBoundingClientRect();
-           const scroll=el.querySelector('.popup-content');
-           return {width,left,right,top,bottom,view:innerWidth,viewHeight:innerHeight,scroll:scroll.scrollWidth,client:scroll.clientWidth,
-             contentHeight:scroll.scrollHeight,clientHeight:scroll.clientHeight};
-         });
-         assert.ok(bounds.width<=Math.min(680,bounds.view-24)+1,JSON.stringify(bounds));
-         assert.ok(bounds.left>=0&&bounds.right<=bounds.view+1&&bounds.top>=0&&bounds.bottom<=bounds.viewHeight+1,JSON.stringify(bounds));
-         assert.ok(bounds.scroll<=bounds.client+2,JSON.stringify(bounds));
-         return bounds;
-       };
-       result.layouts=[];
-       for(const width of [1280,820,430,390,360,320]){
-         await page.setViewportSize({width,height:900});
-         await page.locator('#stlo_budget_menu_item').evaluate(button=>button.click());
-         await budget.locator('.stlo-book-priority input').first().waitFor();
-         assert.equal(await jev.locator('input').count(),0,'Jev mounted before its tab opened');
-         const manager=await check(shell);
-         const first=budget.locator('.stlo-book-card').first();
-         const bounds=await first.evaluate(row=>{
-           const rect=selector=>row.querySelector(selector).getBoundingClientRect();
-           return {title:rect('.stlo-book-title').top,priority:rect('.stlo-book-priority input').top,
-             limit:rect('.stlo-budget-mode-select').top,remove:rect('.stlo-book-remove').height};
-         });
-         assert.equal(bounds.priority,bounds.limit,JSON.stringify(bounds));
-         if(width<=430){
-           assert.ok(bounds.title<bounds.priority,JSON.stringify(bounds));
-           assert.ok(bounds.remove>=42,JSON.stringify(bounds));
-         }else assert.ok(Math.abs(bounds.title-bounds.priority)<20,JSON.stringify(bounds));
-         await budget.locator('#stlo-manager-all').check();
-         await budget.locator('.stlo-manager-add-select').selectOption(bBook);
-         await budget.locator('.stlo-manager-add').click();
-         const second=budget.locator('.stlo-book-card').nth(1);
-         await second.locator('.stlo-book-priority input').waitFor();
-         await second.locator('.stlo-book-title').evaluate(title=>title.textContent='길이가아주긴로어북이름을넣어도화면이넘치지않아야한다VeryLongLorebookNameWithoutSpaces');
-         await check(shell);
-         await page.screenshot({path:path.join(evidence,'budget-'+width+'.png')});
-         await page.locator('#stlo-tab-budget').focus();
-         await page.keyboard.press('ArrowRight');
-         assert.equal(await page.locator('#stlo-tab-jev').getAttribute('aria-selected'),'true');
-         const tabBorder=await page.locator('#stlo-tab-jev').evaluate(tab=>{
-           const style=getComputedStyle(tab);
-           return [style.borderTopWidth,style.borderBottomWidth];
-         });
-         assert.deepEqual(tabBorder,['0px','2px'],'selected tab uses the approved underline');
-         const jevGeometry=await jev.evaluate(panel=>{
-           const rect=selector=>panel.querySelector(selector).getBoundingClientRect();
-           const avatar=rect('#stlo-jev-character-name'),toggle=rect('#stlo-jev-character-choice');
-           const profile=rect('#stlo-jev-profile'),budgetLimit=rect('#stlo-jev-budget');
-           const save=rect('#stlo-jev-save'),saveRow=rect('.stlo-jev-save-row');
-           return {switchOnRight:toggle.left>=avatar.right,switchHeight:toggle.height,profileBeforeBudget:profile.bottom<=budgetLimit.top,
-             fieldsAligned:Math.abs(profile.left-budgetLimit.left)<2&&Math.abs(profile.width-budgetLimit.width)<2,
-             fullWidthSave:Math.abs(save.width-saveRow.width)<2};
-         });
-         assert.ok(jevGeometry.switchOnRight&&jevGeometry.switchHeight>=42&&jevGeometry.profileBeforeBudget&&jevGeometry.fieldsAligned&&jevGeometry.fullWidthSave,JSON.stringify(jevGeometry));
-         const charToggle=jev.locator('#stlo-jev-character-choice');
-         assert.equal(await charToggle.getAttribute('role'),'switch');
-         const wasEnabled=await charToggle.isChecked();
-         await charToggle.press('Space');
-         assert.equal(await charToggle.isChecked(),!wasEnabled);
-         await charToggle.press('Space');
-         assert.equal(await charToggle.isChecked(),wasEnabled);
-         const settings=await check(shell);
-         await page.screenshot({path:path.join(evidence,'jev-'+width+'.png')});
-         await jev.locator('#stlo-jev-advanced > summary').click();
-         const preset=jev.locator('#stlo-jev-preset');
-         assert.deepEqual(await preset.locator('option').evaluateAll(options=>options.map(option=>option.value)),['strict','balanced','generous']);
-         assert.ok((await preset.locator('option').first().textContent()).startsWith('◎'));
-         await check(shell);
-         assert.equal(await jev.locator('#stlo-jev-prompt').isVisible(),false,'prompt editor stays collapsed inside advanced settings');
-         await page.screenshot({path:path.join(evidence,'jev-advanced-'+width+'.png')});
-         await jev.locator('#stlo-jev-prompt-disclosure > summary').click();
-         await jev.locator('[data-jev-prompt-action="expand"]').click();
-         const expanded=page.locator('dialog[open].stlo-popup-editor').filter({has:page.locator('.stlo-jev-expanded')});
-         const editor=await check(expanded);
-         await page.screenshot({path:path.join(evidence,'prompt-'+width+'.png')});
-         await expanded.locator('.popup-button-ok:visible,.popup-button-close:visible,.popup-button-cancel:visible').first().click();
-         await expanded.waitFor({state:'hidden'});
-         await page.locator('#stlo-tab-report').click();
-         await page.locator('#stlo-panel-report .stlo-open-comparison').waitFor();
-         const report=await check(shell);
-         await page.screenshot({path:path.join(evidence,'report-'+width+'.png')});
-         await shell.locator('.popup-button-ok').click();
-         await shell.waitFor({state:'hidden'});
-         result.layouts.push({width,settings:settings.width,editor:editor.width,manager:manager.width,report:report.width});
-       }
-       await page.setViewportSize({width:780,height:390});
-       await page.locator('#stlo_budget_menu_item').evaluate(button=>button.click());
-       await page.locator('#stlo-tab-jev').click();
-       await jev.locator('#stlo-jev-advanced > summary').click();
-       const landscape=await check(shell);
-       assert.ok(landscape.contentHeight>landscape.clientHeight,JSON.stringify(landscape));
-       await jev.locator('#stlo-jev-recent').focus();
-       await page.setViewportSize({width:390,height:430});
-       await jev.locator('#stlo-jev-recent').scrollIntoViewIfNeeded();
-       const restrictedHeight=await check(shell);
-       const focused=await jev.locator('#stlo-jev-recent').evaluate(input=>{
-         const {top,bottom}=input.getBoundingClientRect();
-         return document.activeElement===input&&top>=0&&bottom<=innerHeight;
-       });
-       assert.equal(focused,true);
-       result.reducedHeight={landscape,restrictedHeight};
-       await shell.locator('.popup-button-ok').click();
-       await shell.waitFor({state:'hidden'});
-       await page.evaluate(()=>localStorage.setItem('language','ko-kr'));
-       await page.setViewportSize({width:320,height:720});
-       await openPage();
-       if(uiThemeFile){
-         const theme=read(uiThemeFile);
-         await page.waitForFunction(name=>Array.from(document.querySelector('#themes')?.options??[]).some(option=>option.value===name),theme.name);
-         await page.locator('#themes').evaluate((select,name)=>{
-           select.value=name;
-           select.dispatchEvent(new Event('change',{bubbles:true}));
-         },theme.name);
-         assert.equal(await page.evaluate(async()=>(await import('/scripts/power-user.js')).power_user.theme),theme.name);
-         result.theme=theme.name;
-       }
-       await page.locator('#stlo_budget_menu_item').evaluate(button=>button.click());
-       await budget.locator('.stlo-book-priority input').first().waitFor();
-       assert.equal(await page.locator('#stlo-settings-title').textContent(),'🦥 로어북 예산 관리기');
-       assert.equal(await page.locator('#stlo-tab-jev').textContent(),'Jev 호출');
-       await check(shell);
-       await page.screenshot({path:path.join(evidence,'budget-ko-320.png')});
-       await page.locator('#stlo-tab-jev').click();
-       await check(shell);
-       await page.screenshot({path:path.join(evidence,'jev-ko-320.png')});
-       await shell.locator('.popup-button-ok').click();
-       await shell.waitFor({state:'hidden'});
-       assert.equal(result.rp.length,0);
-       assert.equal(result.decisions.length,0);
-       assert.equal(result.errors.length,0);
-     }else if(caseId==='comparison'){
-       const chatFile=path.join(home,'chats','Mara',baseChat+'.jsonl');
-       const chatBefore=digest(chatFile);
-       await page.locator('#stlo_budget_menu_item').evaluate(button=>button.click());
-       await page.locator('#stlo-tab-report').click();
-       assert.deepEqual(result.performance.comparisonModules,[],'settings/report loaded the comparison engine');
-       const vectorRequestsBefore=result.performance.vectorRequests;
-       await page.evaluate(async()=>{
-         const {worldInfoCache}=await import('/scripts/world-info.js');
-         const c=SillyTavern.getContext();
-         const events=['WORLDINFO_ENTRIES_LOADED','WORLDINFO_SCAN_DONE','WORLDINFO_FORCE_ACTIVATE','WORLD_INFO_ACTIVATED','GENERATION_STARTED'];
-         const counts=Object.fromEntries(events.map(name=>[name,0]));
-         const generationTriggers=[];
-         for(const name of events)c.eventSource.on(c.eventTypes[name],(type,_options,dryRun)=>{
-           counts[name]++;
-           if(name==='GENERATION_STARTED')generationTriggers.push({type,dryRun});
-         });
-         const hostState=()=>JSON.stringify({
-           chat:c.chat,metadata:c.chatMetadata,prompts:c.extensionPrompts,
-           settings:c.extensionSettings.stlo,cache:[...worldInfoCache.keys()],metrics:window.STLOMemoryMetrics.context(),
-         });
-         const before=hostState();
-         window.fixtureComparisonEvidence=()=>({counts,generationTriggers,stateUnchanged:before===hostState()});
-       });
-       await page.locator('#stlo-panel-report .stlo-open-comparison').click();
-       const comparisonPanel=page.locator('#stlo-panel-report .stlo-comparison');
-       const run=comparisonPanel.locator('.stlo-comparison-run');
-       await comparisonPanel.locator('input[value="all"]').waitFor();
-       await page.waitForFunction(()=>document.querySelector('#stlo-panel-report input[value="all"]')?.checked);
-       assert.ok(await comparisonPanel.locator('input[value="basic"]').isChecked());
-       assert.match(await comparisonPanel.locator('.stlo-comparison-preview').innerText(),/I examine the seal\./);
-       assert.equal(await run.innerText(),'Compare 2 modes');
-       await comparisonPanel.locator('input[value="basic"]').uncheck();
-       assert.equal(await run.isDisabled(),true);
-       await comparisonPanel.locator('input[value="basic"]').check();
-       await comparisonPanel.locator('input[value="filtered"]').check();
-       await comparisonPanel.locator('input[value="adaptive"]').check();
-       assert.equal(await run.innerText(),'Compare 4 modes');
-       await page.screenshot({path:path.join(evidence,'comparison-setup-1280.png')});
-       await comparisonPanel.locator('.stlo-comparison-conditions > details > summary').click();
-       const conditions=await comparisonPanel.locator('.stlo-comparison-conditions').innerText();
-       assert.match(conditions,/Mara.*Harbor/);
-       assert.ok(conditions.includes(aBook));
-       assert.match(conditions,/Recent messages \(3\)/);
-       assert.equal(result.decisions.length,0,'opening comparison dispatched a request');
-       await run.click();
-       const cards=comparisonPanel.locator('.stlo-comparison-summary');
-       const rows=comparisonPanel.locator('.stlo-comparison-memory-row');
-       await rows.first().waitFor();
-       assert.deepEqual(await comparisonPanel.locator('.stlo-comparison-measures th').allTextContents(),['Memories selected','Original-text tokens','Elapsed time']);
-       const methodDetails=comparisonPanel.locator('.stlo-comparison-method-details > summary');
-       await methodDetails.click();
-       assert.equal(await cards.count(),4);
-       const comparisons=await cards.allInnerTexts();
-       assert.match(comparisons[0],/without changing live chat state/);
-       assert.match(comparisons[1],/Within budget · 2/);
-       assert.match(comparisons[1],/AI input tokens · 123/);
-       assert.match(comparisons[1],/AI output tokens · 8/);
-       assert.match(comparisons[1],/AI requests · 1/);
-       assert.match(comparisons[2],/without changing live chat state/);
-       assert.match(comparisons[3],/Used the same request as/);
-       assert.match(comparisons[3],/AI requests · 0/);
-       await methodDetails.click();
-       const rowContents=await rows.allInnerTexts();
-       assert.equal(rowContents.length,2);
-       assert.ok(rowContents.every(row=>row.includes(aBook)));
-       assert.equal(await rows.locator('[aria-label="Jev selected · Within budget"]').count(),4);
-       assert.deepEqual(await rows.locator('.stlo-comparison-entry-label > span').allTextContents(),['HARBOR_PROMISE','HARBOR_DETAIL']);
-       await rows.locator('summary').first().click();
-       await rows.locator('.stlo-memory-text').waitFor();
-       assert.equal(await rows.locator('.stlo-memory-text').innerText(),harbor[1].content);
-       const differences=comparisonPanel.getByRole('checkbox',{name:'Show differences only'});
-       await differences.check();
-       assert.equal(await rows.count(),0);
-       await differences.uncheck();
-       assert.equal(await rows.count(),2);
-       const comparison=await page.evaluate(()=>window.fixtureComparisonEvidence());
-       comparison.conditions=conditions;
-       comparison.cards=comparisons;
-       comparison.rows=rowContents;
-       result.comparison=comparison;
-       assert.ok(Object.values(comparison.counts).every(count=>count===0),'comparison emitted a host scan or generation event');
-       assert.ok(comparison.stateUnchanged,'comparison changed host state');
-       assert.equal(digest(chatFile),chatBefore,'comparison changed the saved chat');
-       assert.equal(result.decisions.length,1);
-       assert.equal(result.rp.length,0,'comparison generated an RP reply');
-       assert.equal(result.performance.vectorRequests,vectorRequestsBefore,'comparison called the native vector API');
-       assert.deepEqual(new Set(result.performance.comparisonModules),new Set(['memoryComparisonUi.mjs','memoryComparison.mjs']));
-       const layouts=[];
-       for(const width of [320,360,390,430,768,1280]){
-         await page.setViewportSize({width,height:width<=430?844:900});
-         const measure=await comparisonPanel.evaluate(element=>({visible:element.clientWidth,content:element.scrollWidth}));
-         assert.ok(measure.visible>0&&measure.content<=measure.visible+2,'comparison horizontal overflow at '+width);
-         layouts.push({width,...measure});
-         if([390,1280].includes(width)){
-           await comparisonPanel.locator('.stlo-comparison-table').scrollIntoViewIfNeeded();
-           await page.screenshot({path:path.join(evidence,'comparison-'+width+'.png')});
-         }
-       }
-       comparison.layouts=layouts;
-       await page.locator('dialog[open]').last().locator('.popup-button-ok:visible,.popup-button-cancel:visible,.popup-button-close:visible').first().click();
-       await send();await done();
-       assert.equal(result.decisions.length,2);
-       assert.equal(result.rp.length,1,'ordinary generation after comparison');
-       assert.deepEqual(new Set(result.rp[0].markers),new Set(harbor.map(e=>e.comment)));
-       assert.equal(result.errors.length,0);
-       await page.locator('#stlo-jev-topbar').evaluate(button=>button.click());
-       const populated=page.locator('#stlo-panel-report .stlo-activated-list');
-       await populated.waitFor();
-       assert.match(await populated.innerText(),/HARBOR_PROMISE/);
-       assert.deepEqual(await page.locator('.stlo-report-rp-grid strong').allTextContents(),['—','—','2']);
-       await page.screenshot({path:path.join(evidence,'search-results-populated-1280.png'),animations:'disabled'});
-       await page.setViewportSize({width:390,height:844});
-       await page.screenshot({path:path.join(evidence,'search-results-populated-390.png'),animations:'disabled'});
-     }else throw Error('Unknown case '+caseId);
-     if(['group','au','cancel','stop'].includes(caseId))assert.deepEqual(result.performance.comparisonModules,[],'normal RP loaded comparison code');
-     if(['group','au'].includes(caseId))assert.equal(result.performance.uiStyleLoads,0,'ordinary RP loaded popup CSS');
-     result.booksSame=before.every((hash,i)=>hash===digest(path.join(home,'worlds',[aBook,bBook][i]+'.json')));
-     if(caseId!=='settings')assert.ok(result.booksSame,'stored book changed');
-     if(caseId!=='settings')assert.equal(JSON.stringify(stlo()),baseline,'settings changed during generation');
-     result.pass=true;
-   }catch(error){result.pass=false;result.failure=String(error?.message??error).slice(0,500);failures.push(caseId);}
-   finally{
-     write(path.join(evidence,caseId+'.json'),result);
-     console.log(JSON.stringify(result));
-     await context.close();
-     if(server.exitCode===null){server.kill();await Promise.race([new Promise(r=>server.once('exit',r)),pause(3500)]);}
-     fs.closeSync(log);
+const here=path.dirname(fileURLToPath(import.meta.url));
+const repoDir=path.resolve(process.env.STLO_HOST_EXTENSION_DIR??process.env.GITHUB_WORKSPACE??path.join(here,'..','stlo'));
+const scratch=path.resolve(process.env.RUNNER_TEMP??os.tmpdir());
+const companionRoot=path.resolve(process.env.STLO_COMPANION_DIR??path.join(scratch,'stlo-companions'));
+const relativeCompanions=path.relative(repoDir,companionRoot);
+if(!relativeCompanions.startsWith('..'+path.sep)&&relativeCompanions!=='..'&&!path.isAbsolute(relativeCompanions))
+    throw Error('Use a scratch directory outside the product checkout for STLO_COMPANION_DIR.');
+
+const pins={
+    'SillyTavern-WorldInfoInfo':{head:'1d4148d9dd832522c6f6f55ae23327e480fa1dd7',version:'1.7.1-ambasa.32',entry:'index.js'},
+    'lore-manager':{head:'9d7800560af6d01d04344d12e78f352964fe3eaf',version:'1.4.85-ambasa.109',entry:'index.js'},
+    'SillyTavern-MemoryBooks':{head:'eea2c0fb6be1b22045fe08ed874f82097b77a9d6',version:'9.5.0-ambasa.59',entry:'index.build.js'},
+};
+const args=new Set(process.argv.slice(2));
+const gitEnv={...process.env,GIT_TERMINAL_PROMPT:'0',GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:os.devNull};
+for(const key of ['GH_TOKEN','GITHUB_TOKEN','GIT_ASKPASS','SSH_ASKPASS','GIT_CONFIG_COUNT','GIT_CONFIG_PARAMETERS'])delete gitEnv[key];
+const git=(folder,...args)=>execFileSync('git',['-c','credential.helper=','-c','http.extraHeader=','-C',folder,...args],
+    {env:gitEnv,encoding:'utf8',timeout:60000}).trim();
+
+async function stagePublicCompanions(){
+    const manifests=await Promise.all(Object.entries(pins).map(async([name,pin])=>{
+        const url='https://raw.githubusercontent.com/AmbasaS2/'+name+'/'+pin.head+'/manifest.json';
+        const response=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(15000)});
+        if(!response.ok)throw Error(name+' pinned anonymous manifest HTTP '+response.status);
+        return [name,await response.json()];
+    }));
+    for(const [name,manifest] of manifests)
+        if(manifest.version!==pins[name].version||manifest.js!==pins[name].entry)
+            throw Error(name+' anonymous manifest differs from the pinned fixture.');
+    fs.mkdirSync(companionRoot,{recursive:true});
+    for(const [name,pin] of Object.entries(pins)){
+        const folder=path.join(companionRoot,name);
+        if(fs.existsSync(folder)){
+            if(fs.lstatSync(folder).isSymbolicLink())throw Error('Use a regular scratch clone for '+name);
+            if(git(folder,'rev-parse','HEAD')!==pin.head)
+                throw Error('Existing companion checkout has the wrong commit: '+folder);
+            continue;
+        }
+        fs.mkdirSync(folder);
+        git(folder,'init','--quiet');
+        git(folder,'fetch','--quiet','--no-tags','--depth=1','https://github.com/AmbasaS2/'+name+'.git',pin.head);
+        git(folder,'checkout','--quiet','--detach','FETCH_HEAD');
+    }
+}
+
+const stageOnly=args.has('--stage-public');
+const checkTransform=args.has('--check-transform');
+const installedAsEntrypoint=path.basename(fileURLToPath(import.meta.url))==='stlo-host-regression.mjs';
+if(!checkTransform&&(stageOnly||(installedAsEntrypoint&&process.env.CI==='true')))await stagePublicCompanions();
+const manifests=checkTransform?pins:Object.fromEntries(Object.entries(pins).map(([name,pin])=>{
+    const folder=path.join(companionRoot,name);
+    if(!fs.existsSync(folder)||fs.lstatSync(folder).isSymbolicLink())
+        throw Error('Stage the pinned public companion source before running: '+name);
+    const head=git(folder,'rev-parse','HEAD');
+    const manifest=JSON.parse(fs.readFileSync(path.join(folder,'manifest.json'),'utf8'));
+    if(head!==pin.head||manifest.version!==pin.version||manifest.js!==pin.entry||git(folder,'status','--porcelain'))
+        throw Error(name+' companion checkout differs from the pinned fixture.');
+    return [name,{head,version:manifest.version,entry:manifest.js}];
+}));
+if(stageOnly){
+    console.log(JSON.stringify(manifests,null,2));
+    process.exit(0);
+}
+
+const baseFile=process.env.STLO_COMPANION_BASE??path.join(repoDir,'ci',installedAsEntrypoint
+    ?'stlo-host-regression-base.mjs':'stlo-host-regression.mjs');
+let text=fs.readFileSync(baseFile,'utf8').replaceAll('\r\n','\n');
+function replace(from,to){
+    if(!text.includes(from))throw Error('Fixture anchor missing: '+from);
+    text=text.replace(from,()=>to);
+}
+
+replace("const seed=read(path.join(host,'default/content/settings.json'));", `
+const companionRoot=${JSON.stringify(companionRoot)};
+const companionManifests=${JSON.stringify(manifests)};
+function copyCompanions(home) {
+   for (const name of Object.keys(companionManifests)) {
+     const src=path.join(companionRoot,name), dst=path.join(home,'extensions',name);
+     fs.mkdirSync(dst,{recursive:true});
+     if (name==='lore-manager') fs.cpSync(path.join(src,'assets/launcher'),path.join(dst,'assets/launcher'),{recursive:true});
+     for (const entry of fs.readdirSync(src,{withFileTypes:true})) {
+       const from=path.join(src,entry.name), to=path.join(dst,entry.name);
+       if (entry.isDirectory()&&['i18n','locales','resources'].includes(entry.name))
+         fs.cpSync(from,to,{recursive:true,filter:name=>!fs.lstatSync(name).isSymbolicLink()});
+       else if (entry.isFile()&&/\\.(m?js|css|html|json)$/.test(entry.name)&&!entry.name.includes('.test.'))
+         fs.copyFileSync(from,to);
+     }
    }
- }
-}finally{await browser?.close();}
-if(failures.length)throw Error('Host regression failed: '+failures.join(', '));
+}
+const seed=read(path.join(host,'default/content/settings.json'));`);
+replace(' const s=structuredClone(seed);', ' copyCompanions(home);\n const s=structuredClone(seed);');
+replace(' if(caseId===\'group\')a.stlo.characterOverrides=', " if(caseId==='compat-pair')a.entries[2]={...a.entries[2],key:['before departure']};\n if(caseId==='group')a.stlo.characterOverrides=");
+replace("        return route.fulfill({json:{choices:[{index:0,message:{role:'assistant',content:fixtureReply},finish_reason:'stop'}]}});", `        const reply='Synthetic companion reply '+result.rp.length+'.';
+        return route.fulfill({json:{choices:[{index:0,message:{role:'assistant',content:reply},finish_reason:'stop'}]}});`);
+replace("     page.on('pageerror',e=>result.errors.push(e.message.slice(0,250)));", `     page.on('pageerror',e=>result.errors.push(e.message.slice(0,250)));
+     result.companionManifests=companionManifests;
+     result.companionResponses={};
+     result.localExtensionErrors=[];
+     result.failedRequests=[];
+     result.turns=[];
+     page.on('response', response=>{
+       const pathname=new URL(response.url()).pathname;
+       for(const [name, manifest] of Object.entries(companionManifests)){
+         if(pathname.endsWith('/'+name+'/'+manifest.entry))result.companionResponses[name]=response.status();
+         if(pathname.includes('/'+name+'/')&&response.status()>=400)result.localExtensionErrors.push({name,pathname,status:response.status()});
+       }
+     });
+     page.on('requestfailed', request=>{
+       const requestUrl=new URL(request.url());
+       if(requestUrl.origin===url&&result.failedRequests.length<40)
+         result.failedRequests.push({path:requestUrl.pathname,error:request.failure()?.errorText});
+     });`);
+replace("     }else throw Error('Unknown case '+caseId);", `     }else if(caseId==='compat-pair'){
+       await page.waitForFunction(()=>typeof window.stwii_beginWorldInfoCapture==='function'&&
+         typeof window.STWII?.recordStloJevRecall==='function'&&Boolean(window.__slbLoreLibraryBridge)&&
+         Boolean(document.getElementById('stmb-menu-item')),{},{timeout:90000});
+       await page.evaluate(()=>{
+         const c=SillyTavern.getContext();
+         window.compatTrace=[];window.compatReceipts=[];window.compatMarked=[];
+         for(const name of ['GENERATION_STARTED','GENERATE_AFTER_DATA','WORLDINFO_ENTRIES_LOADED','WORLDINFO_SCAN_DONE','WORLD_INFO_ACTIVATED','CHAT_COMPLETION_PROMPT_READY','MESSAGE_SENT','MESSAGE_RECEIVED','CHARACTER_MESSAGE_RENDERED','GENERATION_ENDED','GENERATION_STOPPED','CHAT_CHANGED']){
+           if(!c.eventTypes[name])continue;
+           c.eventSource.makeFirst(c.eventTypes[name],(...args)=>window.compatTrace.push({at:Math.round(performance.now()),name,dryRun:args[2]===true||args[0]?.dryRun===true,chatLength:c.chat.length,first:['string','number'].includes(typeof args[0])?args[0]:null}));
+           c.eventSource.makeLast(c.eventTypes[name],()=>window.compatTrace.push({at:Math.round(performance.now()),name:name+':last',chatLength:c.chat.length}));
+         }
+         const bridge=window.STLOMemoryMetrics;
+         window.STLOMemoryMetrics=Object.freeze({...bridge,publishInjection(payload){
+           const accepted=bridge.publishInjection(payload);
+           window.compatReceipts.push({at:Math.round(performance.now()),accepted,generation:payload.generation?.id??null,complete:payload.complete,records:payload.records.map(({key,status})=>({key,status}))});
+           return accepted;
+         }});
+         const wii=window.STWII;
+         const mark=wii.recordStloJevRecall;
+         wii.recordStloJevRecall=function(lists, keys){
+           window.compatMarked.push([...keys].sort());
+           return mark.call(this,lists,keys);
+         };
+       });
+       const reportState=()=>page.locator('#stlo-panel-report').evaluate(panel=>({
+         heading:panel.querySelector('.stlo-report-toolbar h3')?.textContent??null,
+         actualRp:panel.querySelector('.stlo-report-rp')?.innerText??null,
+         memories:[...panel.querySelectorAll('.stlo-activated-list summary strong')].map(e=>e.textContent),
+       }));
+       async function recordState(turn){
+         turn.state=await Promise.race([page.evaluate(async()=>{
+           const context=SillyTavern.getContext();
+           const h=await import('/script.js');
+           return {done:window.fixtureDone,error:window.fixtureError,sendPress:h.is_send_press,trace:window.compatTrace,
+             receipts:window.compatReceipts,marked:window.compatMarked,chat:context.chat.map(row=>({name:row.name,mes:row.mes,isUser:row.is_user})),
+             dom:[...document.querySelectorAll('#chat .mes')].slice(-4).map(e=>e.querySelector('.mes_text')?.textContent?.trim()??null)};
+         }),pause(15000).then(()=>({captureTimedOut:true}))]);
+       }
+       async function runTurn(mode,expectedReply){
+         const turn={mode};result.turns.push(turn);
+         await page.evaluate(()=>{window.compatTrace.length=0;window.compatReceipts.length=0;window.compatMarked.length=0;});
+         try{
+           await send();
+           await page.waitForFunction(expected=>{
+             const c=SillyTavern.getContext(), latest=c.chat.at(-1);
+             const dom=[...document.querySelectorAll('#chat .mes')].at(-1)?.querySelector('.mes_text')?.textContent.trim();
+             return window.fixtureDone&&(window.fixtureError||latest?.is_user===false&&latest?.mes===expected&&dom===expected);
+           },expectedReply,{timeout:Number(process.env.STLO_TEST_COMPLETION_MS??180000)});
+           await page.waitForFunction(async()=>!(await import('/script.js')).is_send_press,{},{timeout:60000});
+         }finally{await recordState(turn);}
+         assert.equal(turn.state.error,null,'Generate promise rejected');
+         assert.equal(turn.state.done,true,'Generate promise completion');
+         assert.equal(turn.state.sendPress,false,'host generation lock released');
+         assert.equal(turn.state.dom.at(-1),expectedReply,'assistant text rendered');
+         await page.locator('#stlo_budget_menu_item').evaluate(button=>button.click());
+         await page.locator('#stlo-tab-report').click();
+         turn.report=await reportState();
+         return turn;
+       }
+       const on=await runTurn('jev-on','Synthetic companion reply 1.');
+       await page.screenshot({path:path.join(evidence,'jev-on-report.png')});
+       if(process.env.STLO_COMPAT_CAPTURE_REPORT==='1'){
+         await page.setViewportSize({width:390,height:844});
+         try{await page.screenshot({path:path.join(evidence,'jev-on-report-390.png')});}
+         finally{await page.setViewportSize({width:1280,height:900});}
+       }
+       await page.locator('#stlo-tab-jev').click();
+       const toggle=page.locator('#stlo-jev-character-choice');
+       assert.equal(await toggle.isChecked(),true);
+       await toggle.uncheck();
+       await page.locator('#stlo-jev-save').click();
+       await page.waitForFunction(avatar=>SillyTavern.getContext().extensionSettings.stlo.jevByCharacter[avatar]===false,avatar);
+       await page.keyboard.press('Escape');
+       const off=await runTurn('jev-off','Synthetic companion reply 2.');
+       await page.screenshot({path:path.join(evidence,'jev-off-report.png')});
+       const key=uid=>JSON.stringify([aBook,uid]);
+       const expected=[key(2),key(3)].sort();
+       const accepted=on.state.receipts.filter(e=>e.accepted&&e.complete);
+       result.worldInfoProof={expected,accepted,offAccepted:off.state.receipts.filter(e=>e.accepted)};
+       assert.deepEqual(Object.values(result.companionResponses).sort(),[200,200,200]);
+       assert.deepEqual(result.localExtensionErrors,[]);
+       assert.equal(result.errors.length,0);
+       assert.deepEqual(result.performance.comparisonModules,[]);
+       assert.equal(result.decisions.length,1);
+       assert.deepEqual(result.rp.map(r=>r.markers),[['HARBOR_CORE','HARBOR_PROMISE','HARBOR_DETAIL'],['HARBOR_CORE','HARBOR_PROMISE']]);
+       for(let i=0;i<result.turns.length;i++)assert.deepEqual(result.turns[i].report.memories.slice().sort(),result.rp[i].markers.slice().sort());
+       assert.ok(on.state.marked.some(keys=>JSON.stringify(keys)===JSON.stringify(expected)),'STLO marked the two Jev-selected entries to WII');
+       assert.ok(accepted.some(receipt=>expected.every(key=>receipt.records.some(record=>record.key===key&&record.status==='confirmed'))),'WII published a complete accepted receipt for both Jev-selected entries');
+       assert.ok(on.report.actualRp,'Jev ON renders RP verification');
+       assert.equal(off.report.actualRp,null,'budget-only report has no Jev section');
+       assert.deepEqual(off.state.marked,[]);
+       assert.deepEqual(result.worldInfoProof.offAccepted,[]);
+     }else throw Error('Unknown case '+caseId);`);
+replace("     if(caseId!=='settings')assert.equal(JSON.stringify(stlo()),baseline,'settings changed during generation');", `     if(caseId==='compat-pair'){
+       const next=stlo();
+       assert.equal(next.jevByCharacter[avatar],false,'Jev toggle saved');
+       next.jevByCharacter[avatar]=true;
+       assert.equal(JSON.stringify(next),baseline,'only the chosen Jev toggle changed');
+     }else if(caseId!=='settings')assert.equal(JSON.stringify(stlo()),baseline,'settings changed during generation');`);
+
+const runDir=fs.mkdtempSync(path.join(scratch,'stlo-companion-runner-'));
+const output=path.join(runDir,'host-regression.mjs');
+fs.writeFileSync(output,text);
+execFileSync(process.execPath,['--check',output],{stdio:'inherit'});
+if(checkTransform){
+    console.log('Candidate fixture instrumented and syntax checked: '+output);
+}else{
+    process.env.STLO_HOST_EXTENSION_DIR=repoDir;
+    process.env.STLO_HOST_EVIDENCE??=path.join(runDir,'evidence');
+    process.env.STLO_HOST_PORT??='18731';
+    process.argv.splice(2,process.argv.length,'compat-pair');
+    await import(pathToFileURL(output));
+}
