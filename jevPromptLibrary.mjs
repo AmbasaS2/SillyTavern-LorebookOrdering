@@ -85,11 +85,15 @@ export function createJevPromptLibrary(rawOptions, stored = {}, labels = {}, mak
             library: { presets, selectedId: selected },
         };
     };
+    const commit = saved => {
+        for (const [index, record] of records.entries()) record.text = saved.library.presets[index].text;
+        drafts.clear();
+    };
     return { current, text, records: () => [builtin, ...records], selected: () => selected, preset: () => preset,
-        dirty: () => text() !== current().text, choose, chooseBuiltin, edit, save, add, rename, remove, importRecord, snapshot };
+        dirty: () => text() !== current().text, choose, chooseBuiltin, edit, save, add, rename, remove, importRecord, snapshot, commit };
 }
 
-export function mountJevPromptLibrary({ target, model, generosity, Popup, POPUP_TYPE, tr, warn, isOpen }) {
+export function mountJevPromptLibrary({ target, model, generosity, Popup, POPUP_TYPE, tr, warn, isOpen, onChange }) {
     const $ = id => target.querySelector('#stlo-jev-' + id);
     const choice = $('prompt-choice'), editor = $('prompt'), file = $('prompt-file'), status = $('prompt-status');
     const button = action => target.querySelector('[data-jev-prompt-action="' + action + '"]');
@@ -108,6 +112,7 @@ export function mountJevPromptLibrary({ target, model, generosity, Popup, POPUP_
         button('expand').disabled = busy;
         button('import').disabled = busy;
         status.textContent = model.dirty() ? tr('Unsaved edits', 'promptUnsaved') : '';
+        onChange?.();
     };
     const render = () => {
         choice.replaceChildren(...model.records().map(record => new Option(record.name, record.id)));
