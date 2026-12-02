@@ -382,7 +382,7 @@
   "stlo.manager.dirtyStatus": "Cambios sin guardar",
   "stlo.manager.missingBook": "Se ha eliminado o renombrado este lorebook. Añádelo de nuevo con su nombre actual.",
   "stlo.manager.saveConflict": "Estos ajustes se han cambiado en otro editor. Vuelve a abrir el lorebook para cargarlos.",
-  "stlo.budget.total": "Presupuesto total de World Info",
+  "stlo.budget.total": "Presupuesto total de lorebooks",
   "stlo.budget.totalHelp": "Se calcula a partir del contexto máximo y los ajustes actuales de World Info en SillyTavern.",
   "stlo.manager.editorReloadFailed": "El lorebook se guardó, pero el editor no pudo recargarse. Vuelve a abrir el lorebook antes de editarlo.",
   "stlo.jev.unavailableHttp": "Jev no está disponible (${0}).",

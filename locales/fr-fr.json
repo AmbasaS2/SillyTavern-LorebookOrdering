@@ -382,7 +382,7 @@
   "stlo.manager.dirtyStatus": "Modifications non enregistrées",
   "stlo.manager.missingBook": "Ce livre de lore a été supprimé ou renommé. Ajoutez-le à nouveau sous son nom actuel.",
   "stlo.manager.saveConflict": "Ces paramètres ont changé dans un autre éditeur. Rouvrez le livre pour les actualiser.",
-  "stlo.budget.total": "Budget total des infos du monde",
+  "stlo.budget.total": "Budget total des lorebooks",
   "stlo.budget.totalHelp": "Calculé d’après le contexte maximal et les paramètres actuels des infos du monde dans SillyTavern.",
   "stlo.manager.editorReloadFailed": "Le livre de lore a été enregistré, mais l’éditeur n’a pas pu se recharger. Rouvrez le livre avant de le modifier.",
   "stlo.jev.unavailableHttp": "Jev est indisponible (${0}).",

@@ -382,7 +382,7 @@
   "stlo.manager.dirtyStatus": "有未保存的更改",
   "stlo.manager.missingBook": "此世界书已删除或重命名。请使用当前名称重新添加。",
   "stlo.manager.saveConflict": "这些设置已在其他编辑器中更改。请重新打开世界书以加载最新设置。",
-  "stlo.budget.total": "世界信息总预算",
+  "stlo.budget.total": "世界书总预算",
   "stlo.budget.totalHelp": "根据 SillyTavern 当前的最大上下文和世界信息设置计算。",
   "stlo.manager.editorReloadFailed": "世界书已保存，但编辑器无法重新加载。编辑前请重新打开世界书。",
   "stlo.jev.unavailableHttp": "Jev 不可用（${0}）。",

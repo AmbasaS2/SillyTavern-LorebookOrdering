@@ -382,7 +382,7 @@
   "stlo.manager.dirtyStatus": "Ungespeicherte Änderungen",
   "stlo.manager.missingBook": "Das Lorebuch wurde entfernt oder umbenannt. Füge es unter seinem aktuellen Namen erneut hinzu.",
   "stlo.manager.saveConflict": "Diese Einstellungen wurden in einem anderen Editor geändert. Öffne das Lorebuch erneut, um sie zu laden.",
-  "stlo.budget.total": "Gesamtbudget für Weltinformationen",
+  "stlo.budget.total": "Gesamtbudget der Lorebücher",
   "stlo.budget.totalHelp": "Basiert auf dem aktuellen maximalen Kontext und den Weltinfo-Einstellungen von SillyTavern.",
   "stlo.manager.editorReloadFailed": "Das Lorebuch wurde gespeichert, aber der Editor konnte nicht neu geladen werden. Öffne das Lorebuch vor dem Bearbeiten erneut.",
   "stlo.jev.unavailableHttp": "Jev ist nicht verfügbar (${0}).",

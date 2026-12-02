@@ -435,7 +435,7 @@ try{
            return {width,left,right,top,bottom,view:innerWidth,viewHeight:innerHeight,scroll:scroll.scrollWidth,client:scroll.clientWidth,
              contentHeight:scroll.scrollHeight,clientHeight:scroll.clientHeight};
          });
-         assert.ok(bounds.width<=Math.min(680,bounds.view-24)+1,JSON.stringify(bounds));
+         assert.ok(bounds.width<=Math.min(680,bounds.view)+1,JSON.stringify(bounds));
          assert.ok(bounds.left>=0&&bounds.right<=bounds.view+1&&bounds.top>=0&&bounds.bottom<=bounds.viewHeight+1,JSON.stringify(bounds));
          assert.ok(bounds.scroll<=bounds.client+2,JSON.stringify(bounds));
          return bounds;
@@ -578,6 +578,19 @@ try{
        const budget=page.locator('#stlo-panel-budget'),jev=page.locator('#stlo-panel-jev');
        const report=page.locator('#stlo-panel-report');
        const density=[];
+       const nativeWidth=()=>page.evaluate(async()=>{
+         const {Popup,POPUP_TYPE}=await import('/scripts/popup.js');
+         const sample=new Popup(document.createElement('div'),POPUP_TYPE.TEXT,'',{wide:false,large:false,allowVerticalScrolling:true});
+         sample.dlg.classList.add('stmb-popup','stmb-memorybooks-workspace');
+         const probe=sample.dlg;
+         // Measure the actual standard host dialog under the active theme.
+         probe.style.visibility='hidden';
+         document.body.appendChild(probe);
+         probe.showModal();
+         const width=probe.getBoundingClientRect().width;
+         probe.close();probe.remove();
+         return width;
+       });
        const metrics=panel=>panel.evaluate(el=>{
          const css=selector=>getComputedStyle(el.querySelector(selector));
          const rect=selector=>el.querySelector(selector).getBoundingClientRect();
@@ -587,7 +600,7 @@ try{
          const scroll=popup.querySelector('.popup-content');
          const base={font,bodyFont,width:innerWidth,screenWidth:screen.width,coarse:matchMedia('(pointer:coarse)').matches,
            height:el.getBoundingClientRect().height,scrollWidth:scroll.scrollWidth,clientWidth:scroll.clientWidth,
-           popupHeight:popup.getBoundingClientRect().height,tabFont:parseFloat(getComputedStyle(root.querySelector('.stlo-tab')).fontSize),
+           popupHeight:popup.getBoundingClientRect().height,popupWidth:popup.getBoundingClientRect().width,tabFont:parseFloat(getComputedStyle(root.querySelector('.stlo-tab')).fontSize),
            titleFont:parseFloat(getComputedStyle(root.querySelector('.stlo-settings-title')).fontSize)};
          if(el.id==='stlo-panel-budget'){
            const select=el.querySelector('.stlo-manager-add-select'), canvas=document.createElement('canvas');
@@ -598,7 +611,7 @@ try{
              removeHeight:rect('.stlo-book-remove').height,removeBackground:css('.stlo-book-remove').backgroundColor,
              selectWidth:select.getBoundingClientRect().width,actionsWidth:rect('.stlo-manager-actions').width,
              selectHeight:select.getBoundingClientRect().height,selectTextWidth:ctx.measureText(select.selectedOptions[0]?.textContent??'').width,
-             selectText:select.selectedOptions[0]?.textContent??'',addY:rect('.stlo-manager-add').y,saveY:rect('.stlo-manager-save').y};
+             helpCount:el.querySelectorAll('.stlo-info').length,visibleHint:[...el.querySelectorAll('[data-i18n="stlo.manager.limitHelp"]')].some(x=>x.getClientRects().length>0),totalLabel:el.querySelector('.stlo-manager-total-label').textContent,totalGap:rect('.stlo-manager-total').left-rect('.stlo-manager-total-label').right,selectText:select.selectedOptions[0]?.textContent??'',addY:rect('.stlo-manager-add').y,saveY:rect('.stlo-manager-save').y};
          }
          if(el.id==='stlo-panel-jev')return {...base,profileFont:parseFloat(css('#stlo-jev-profile').fontSize),budgetFont:parseFloat(css('#stlo-jev-budget').fontSize),
            inputHeight:rect('#stlo-jev-budget').height,saveFont:parseFloat(css('#stlo-jev-save').fontSize)};
@@ -613,6 +626,7 @@ try{
        };
        for(const width of [320,360,390,430,768]){
          await page.setViewportSize({width,height:844});
+         const referenceWidth=await nativeWidth();
          await page.locator('#stlo_budget_menu_item').evaluate(b=>b.click());
          await budget.locator('.stlo-book-priority input').first().waitFor();
          // Select a long but ordinary name in the full-width picker.
@@ -620,15 +634,21 @@ try{
          await budget.locator('.stlo-manager-add-select').selectOption(bBook);
          const one=await metrics(budget);checkBase(one);
          for(const k of ['priorityFont','unitFont','saveFont'])assert.ok(Math.abs(one[k]-one.font)<.25,JSON.stringify(one));
-         assert.ok(one.totalFont<=one.font*1.15+.25,JSON.stringify(one));
+         assert.ok(Math.abs(one.totalFont-one.font)<.25,JSON.stringify(one));
+         assert.ok(Math.abs(one.popupWidth-referenceWidth)<1,JSON.stringify({one,referenceWidth}));
+         assert.equal(one.totalLabel,'전체 로어북 예산');
+         assert.equal(one.helpCount,1);
+         assert.equal(one.visibleHint,false);
+         assert.ok(one.totalGap>=0&&one.totalGap<24,JSON.stringify(one));
+         await budget.locator('.stlo-manager-total-row .stlo-info summary').click();
+         assert.ok(await page.locator('#stlo-info-popup').isVisible());
+         await budget.locator('.stlo-manager-total-row .stlo-info summary').click();
          assert.ok(one.inputHeight>=28&&one.inputHeight<=38,JSON.stringify(one));
          assert.ok(one.removeHeight>=28&&one.removeHeight<=38,JSON.stringify(one));
          assert.equal(one.removeBackground,'rgba(0, 0, 0, 0)');
-         if(width<=430){
-           assert.ok(one.selectWidth>=one.actionsWidth-2,JSON.stringify(one));
-           assert.ok(one.selectWidth>=one.selectTextWidth+24,JSON.stringify(one));
-           assert.ok(Math.abs(one.addY-one.saveY)<2,JSON.stringify(one));
-         }
+         assert.ok(one.selectWidth>=one.actionsWidth-2,JSON.stringify(one));
+         assert.ok(one.selectWidth>=one.selectTextWidth+24,JSON.stringify(one));
+         assert.ok(Math.abs(one.addY-one.saveY)<2,JSON.stringify(one));
          await page.screenshot({path:path.join(evidence,'compact-budget-'+width+'.png'),animations:'disabled'});
          await budget.locator('.stlo-manager-add').click();
          await budget.locator('.stlo-book-priority input').nth(1).waitFor();
@@ -645,7 +665,7 @@ try{
          const r=await metrics(report);checkBase(r);
          await shell.locator('.popup-button-ok').click();
          await shell.waitFor({state:'hidden'});
-         density.push({width,one,two,jev:j,report:r});
+         density.push({width,referenceWidth,one,two,jev:j,report:r});
        }
        // Preserve the user's font scaling and keep keyboard focus/scrolling
        // functional; changing the theme scale isn't an extension setting.

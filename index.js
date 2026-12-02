@@ -1442,7 +1442,7 @@ async function openStloSettings(initialTab = 'budget', worldName = null) {
         views.get(entries[next][0]).button.focus();
     };
 
-    const popup = markStloPopup(new Popup(root, POPUP_TYPE.TEXT, '', {
+    const popup = new Popup(root, POPUP_TYPE.TEXT, '', {
         okButton: translate('Close', 'stlo.jev.close'),
         leftAlign: true,
         allowVerticalScrolling: true,
@@ -1470,7 +1470,7 @@ async function openStloSettings(initialTab = 'budget', worldName = null) {
             removeModalListeners(listeners);
             stloSettingsDialog = null;
         },
-    }), 'editor');
+    });
     popup.dlg.classList.add('stlo-settings-popup');
     showTab(initialTab, worldName);
     const closed = popup.show();
@@ -2882,34 +2882,32 @@ function mountLorebookBudget(root, worldName = null) {
     root.innerHTML = `
         <div class="stlo-section stlo-manager-top">
             <div class="stlo-manager-total-row">
-                <div class="stlo-field-heading">
-                    <h4 data-i18n="stlo.budget.total">Total World Info budget</h4>
-                    ${infoHelp('stlo.budget.totalHelp', 'Based on the current maximum context and World Info settings in SillyTavern.')}
-                </div>
-                <strong class="stlo-manager-total"></strong>
+                <span class="stlo-manager-total-label" data-i18n="stlo.budget.total">Total lorebook budget</span>
+                <span class="stlo-manager-total"></span>
+                <details class="stlo-info"><summary aria-label="Show help" data-i18n="[aria-label]stlo.ui.showHelp">i</summary><div class="stlo-info-body">
+                    <small data-i18n="stlo.budget.totalHelp">Based on the current maximum context and World Info settings in SillyTavern.</small>
+                    <small data-i18n="stlo.manager.limitHelp">Each lorebook can use up to its limit. Unused capacity is shared.</small>
+                    <small data-i18n="stlo.modal.priority.help">Higher priorities process first.</small>
+                    <small data-i18n="stlo.budget.protectHelp">Applies to all lorebooks. Prioritizes budget, not insertion order.</small>
+                    <small data-i18n="stlo.manager.filterHelp">Only changes the list of books you can add.</small>
+                </div></details>
             </div>
             <div class="stlo-option-line">
                 <label class="checkbox_label stlo-checkrow" for="stlo-manager-protect">
                     <input type="checkbox" id="stlo-manager-protect" ${protectSaved ? 'checked' : ''}>
                     <span class="checkmark"></span><span data-i18n="stlo.budget.protect">Protect always-on entries first</span>
                 </label>
-                ${infoHelp('stlo.budget.protectHelp', 'Applies to all lorebooks. Prioritizes budget, not insertion order.')}
             </div>
             <div class="stlo-option-line">
                 <label class="checkbox_label stlo-checkrow" for="stlo-manager-all">
                     <input type="checkbox" id="stlo-manager-all" ${linked === null ? 'checked disabled' : ''}>
                     <span class="checkmark"></span><span data-i18n="stlo.manager.all">Show all lorebooks</span>
                 </label>
-                ${infoHelp('stlo.manager.filterHelp', 'Only changes the list of books you can add.')}
             </div>
-        </div>
-        <div class="stlo-field-heading">
-            <small data-i18n="stlo.manager.limitHelp">Each lorebook can use up to its limit. Unused capacity is shared.</small>
-            ${infoHelp('stlo.modal.priority.help', 'Higher priorities process first.')}
         </div>
         <div class="stlo-book-list-heading stlo-book-row" aria-hidden="true">
             <span data-i18n="stlo.manager.columnBook">Lorebook</span>
-            <span><span data-i18n="stlo.priority.label">Priority</span> ↑</span>
+            <span data-i18n="stlo.priority.label">Priority</span>
             <span data-i18n="stlo.manager.columnLimit">Maximum injection</span>
             <span></span>
         </div>

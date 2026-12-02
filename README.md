@@ -12,7 +12,7 @@ This fork is based on [ST Lorebook Ordering by aikohanasaki](https://github.com/
 
 ## 📥 Install Lorebook Ordering
 
-**Current version: 2.2.4-ambasa.22**. [Version history](CHANGELOG.md).
+**Current version: 2.2.4-ambasa.23**. [Version history](CHANGELOG.md).
 
 SillyTavern Extensions → Install extension → paste the URL below → install and reload
 
@@ -49,7 +49,7 @@ Prepare a NanoGPT subscription-only connection profile → Lorebook Budget Manag
 
 ## 📖 How to use
 
-Lorebook Budget Management opens one window with **Budget**, **Jev recall**, and **Search results**. The current tab is underlined. Changes stay in the window while you switch tabs, and each settings tab has its own save button.
+Lorebook Budget Management opens one window with **Budget**, **Jev recall**, and **Search results**. The window uses the same standard SillyTavern popup size as Memory Books’ Sloth workspace. The total lorebook budget is displayed inline, with a single help icon for the budget settings. The current tab is underlined. Changes stay in the window while you switch tabs, and each settings tab has its own save button.
 
 ### ① Set a budget for each lorebook (no Jev required!)
 
@@ -57,7 +57,7 @@ Extensions menu → **Lorebook Budget Management** → **Budget**
 
 <p align="left"><img src="assets/readme/mobile/ui-budget-manager.svg" alt="예산 관리 화면 / Budget manager" width="440" /></p>
 
-Choose a book from the picker below the list and click **Add lorebook**. On narrow screens, the picker spans the full row; **Add lorebook** and **Save Settings** sit side by side. Font sizes follow the active SillyTavern theme. Edit priority and maximum injection amount directly in the book's row, choose the budget unit beside the amount, then use **Save Settings** at the bottom. Expand **Advanced settings** in that row for the book's other controls.
+Choose a book from the picker below the list and click **Add lorebook**. The picker spans the full row; **Add lorebook** and **Save Settings** sit side by side. Font sizes follow the active SillyTavern theme. Edit priority and maximum injection amount directly in the book's row, choose the budget unit beside the amount, then use **Save Settings** at the bottom. Expand **Advanced settings** in that row for the book's other controls.
 
 **Priority:** Higher numbers are considered first (default: 3).
 
@@ -524,7 +524,7 @@ https://github.com/AmbasaS2/SillyTavern-LorebookOrdering
 
 ## 📖 사용 설명서
 
-🦥 로어북 예산 관리기 창에서 **예산 관리**, **Jev 호출**, **검색 결과**를 엽니다. 현재 탭은 밑줄로 표시됩니다. 탭을 옮겨도 편집 중인 값은 창에 남으며 각 설정 탭에서 따로 저장할 수 있습니다.
+🦥 로어북 예산 관리기 창에서 **예산 관리**, **Jev 호출**, **검색 결과**를 엽니다. 메모리북의 게으름뱅이 모드와 같은 실리태번 기본 창 크기를 사용합니다. 전체 로어북 예산은 일반 글자 크기로 표시하고, 예산 설정 안내는 옆의 도움말 하나에서 확인합니다. 현재 탭은 밑줄로 표시됩니다. 탭을 옮겨도 편집 중인 값은 창에 남으며 각 설정 탭에서 따로 저장할 수 있습니다.
 
 ## ① 로어북마다 예산 정하기 (Jev 안 써도 됩니다!)
 
@@ -532,7 +532,7 @@ https://github.com/AmbasaS2/SillyTavern-LorebookOrdering
 
 <img src="assets/readme/final/ko/ko-medium-four-ui-budget-manager-440-blue.svg" width="440" alt="로어북 예산 관리" />
 
-목록 아래 선택란에서 로어북을 고른 후 **로어북 추가**를 누릅니다. 모바일에서는 선택란을 한 줄 전체로 사용하며, 로어북 추가와 설정 저장 버튼이 나란히 표시됩니다. 글자 크기는 실리태번 테마 설정을 따릅니다. 책의 행에서 우선순위와 최대 주입량 및 단위를 바로 편집하고 아래 **설정 저장**을 누릅니다. 책별 고급 옵션은 각 행의 **세부 설정**에서 펼칠 수 있습니다.
+목록 아래 선택란에서 로어북을 고른 후 **로어북 추가**를 누릅니다. 선택란은 한 줄 전체로 사용하며, 로어북 추가와 설정 저장 버튼이 나란히 표시됩니다. 글자 크기는 실리태번 테마 설정을 따릅니다. 책의 행에서 우선순위와 최대 주입량 및 단위를 바로 편집하고 아래 **설정 저장**을 누릅니다. 책별 고급 옵션은 각 행의 **세부 설정**에서 펼칠 수 있습니다.
 
 <b>우선순위:</b> 숫자가 높을수록 먼저 고려합니다. (기본 3)
 

@@ -382,7 +382,7 @@
   "stlo.manager.dirtyStatus": "未保存の変更",
   "stlo.manager.missingBook": "ロアブックが削除されたか、名前が変わりました。現在の名前で追加し直してください。",
   "stlo.manager.saveConflict": "別のエディターで設定が変更されました。ロアブックを開き直して読み込んでください。",
-  "stlo.budget.total": "ワールド情報の総予算",
+  "stlo.budget.total": "ロアブック総予算",
   "stlo.budget.totalHelp": "SillyTavern の現在の最大コンテキストとワールド情報の設定に基づきます。",
   "stlo.manager.editorReloadFailed": "ロアブックは保存されましたが、エディターを再読み込みできませんでした。編集前にロアブックを開き直してください。",
   "stlo.jev.unavailableHttp": "Jev を利用できません（${0}）。",

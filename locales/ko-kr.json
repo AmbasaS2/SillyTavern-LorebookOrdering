@@ -383,7 +383,7 @@
   "stlo.manager.dirtyStatus": "저장하지 않은 변경 사항",
   "stlo.manager.missingBook": "로어북이 삭제되었거나 이름이 바뀌었습니다. 현재 이름으로 다시 추가하세요.",
   "stlo.manager.saveConflict": "다른 편집기에서 이 설정을 변경했습니다. 로어북을 다시 열어 최신 설정을 불러오세요.",
-  "stlo.budget.total": "전체 월드 정보 예산",
+  "stlo.budget.total": "전체 로어북 예산",
   "stlo.budget.totalHelp": "SillyTavern의 현재 최대 컨텍스트와 월드 정보 설정을 기준으로 계산합니다.",
   "stlo.manager.editorReloadFailed": "로어북은 저장했지만 편집기를 다시 불러오지 못했습니다. 편집하기 전에 로어북을 다시 열어 주세요.",
   "stlo.jev.unavailableHttp": "Jev를 사용할 수 없습니다 (${0}).",

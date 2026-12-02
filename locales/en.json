@@ -382,7 +382,7 @@
   "stlo.manager.dirtyStatus": "Unsaved changes",
   "stlo.manager.missingBook": "This lorebook was removed or renamed. Add it again under its current name.",
   "stlo.manager.saveConflict": "These settings changed in another editor. Reopen the lorebook to reload them.",
-  "stlo.budget.total": "Total World Info budget",
+  "stlo.budget.total": "Total lorebook budget",
   "stlo.budget.totalHelp": "Based on the current maximum context and World Info settings in SillyTavern.",
   "stlo.manager.editorReloadFailed": "Lorebook saved, but the editor could not reload. Reopen the lorebook before editing.",
   "stlo.jev.unavailableHttp": "Jev is unavailable (${0}).",

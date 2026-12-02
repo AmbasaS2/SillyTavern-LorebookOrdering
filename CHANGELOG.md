@@ -2,6 +2,12 @@
 
 **← [Back to README](README.md)**
 
+## 2.2.4-ambasa.23 — Match the Memory Books workspace (2026-12-02)
+
+- Restore the standard SillyTavern popup dimensions used by Memory Books Sloth mode; keep expanded prompt editors separate.
+- Use compact, left-aligned tabs and native theme buttons. Display total lorebook budget inline at normal text size; consolidate budget guidance into one help control.
+- Use the actual available panel width for responsive book rows and a full-width lorebook picker. Preserve all settings and generation logic.
+
 ## 2.2.4-ambasa.22 — Compact, theme-scaled unified settings (2026-12-02)
 
 - Use the host font scale for tabs, labels, fields and buttons; reduce oversized totals, headings, spacing, and controls across all three tabs.

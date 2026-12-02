@@ -382,7 +382,7 @@
   "stlo.manager.dirtyStatus": "Perubahan belum disimpan",
   "stlo.manager.missingBook": "Lorebook ini telah dihapus atau diganti namanya. Tambahkan lagi dengan nama saat ini.",
   "stlo.manager.saveConflict": "Pengaturan ini diubah di editor lain. Buka ulang lorebook untuk memuatnya kembali.",
-  "stlo.budget.total": "Total anggaran World Info",
+  "stlo.budget.total": "Total anggaran lorebook",
   "stlo.budget.totalHelp": "Dihitung dari konteks maksimum dan pengaturan World Info saat ini di SillyTavern.",
   "stlo.manager.editorReloadFailed": "Lorebook telah disimpan, tetapi editor tidak dapat dimuat ulang. Buka kembali lorebook sebelum mengedit.",
   "stlo.jev.unavailableHttp": "Jev tidak tersedia (${0}).",
