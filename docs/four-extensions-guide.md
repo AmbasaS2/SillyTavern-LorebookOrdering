@@ -404,9 +404,9 @@ https://github.com/AmbasaS2/lore-manager
 https://nano-gpt.com/api/subscription/v1
 ```
 
-확장 메뉴 → <b>로어북 Jev 호출 → Jev 사용 → 연결 프로필과 Jev 전체 주입 예산 → 저장</b>
+확장 메뉴 → <b>Jev 기억 호출 → Jev 사용 → 연결 프로필과 Jev 전체 주입 예산 → 저장</b>
 
-<img src="../assets/readme/final/ko/ko-medium-jev-settings-v12-440.svg" width="440" alt="로어북 Jev 호출" />
+<img src="../assets/readme/final/ko/ko-medium-jev-settings-v12-440.svg" width="440" alt="Jev 기억 호출 설정" />
 
 처음엔 기본값 그대로 쓰시는 것을 추천합니다. <br />1:1 채팅의 Jev ON/OFF는 캐릭터별, 연결 프로필, 총예산, 고급 설정은 공통입니다. <br />특정 책만 기존 호출 방식으로 쓰고 싶다면 예산 관리 카드에서 <b>Jev 제외</b>를 선택하세요. <br />그룹 채팅은 책별로 설정합니다.
 
