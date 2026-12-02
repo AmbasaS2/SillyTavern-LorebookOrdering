@@ -110,7 +110,7 @@ Maybe one day SillyTavern will make that possible without a plugin... 🦥
 
 Extensions menu → **Lorebook Jev Recall**
 
-<p align="left"><img src="assets/readme/mobile/ui-jev-main.svg" alt="로어북 Jev 호출 / Lorebook Jev Recall" width="440" /></p>
+<p align="left"><img src="assets/readme/mobile/ui-jev-main.svg" alt="Jev 기억 호출 설정 / Lorebook Jev Recall" width="440" /></p>
 
 - Enable Jev (off by default for new characters)
 - Select the connection profile
@@ -511,7 +511,7 @@ https://github.com/AmbasaS2/SillyTavern-LorebookOrdering
 
 <b>예산 관리만 사용한다면?</b><br />입력창 왼쪽 확장 메뉴 → 로어북 예산 관리 → 로어북 추가 → 우선순위 및 예산 설정 → 저장 → 롤플!
 
-<b>Jev도 쓰고 싶다면?</b><br />나노GPT 구독 전용 연결 프로필 준비 → 로어북 Jev 호출 → Jev 사용 체크 → 연결 프로필 및 총예산 설정 → 저장 → 롤플!
+<b>Jev도 쓰고 싶다면?</b><br />나노GPT 구독 전용 연결 프로필 준비 → Jev 기억 호출 → Jev 사용 체크 → 연결 프로필 및 총예산 설정 → 저장 → 롤플!
 
 <img src="assets/readme/final/ko/ko-medium-stlo-menu-440.svg" width="440" alt="확장 메뉴" />
 
@@ -571,9 +571,9 @@ https://github.com/AmbasaS2/SillyTavern-LorebookOrdering
 
 <b>1. 현재 캐릭터에서 Jev 켜기</b>
 
-확장 메뉴 → <b>로어북 Jev 호출</b>
+확장 메뉴 → <b>Jev 기억 호출</b>
 
-<img src="assets/readme/final/ko/ko-medium-jev-settings-v12-440.svg" width="440" alt="로어북 Jev 호출" />
+<img src="assets/readme/final/ko/ko-medium-jev-settings-v12-440.svg" width="440" alt="Jev 기억 호출 설정" />
 
 - Jev 사용 체크 (새 캐릭터는 기본 꺼짐)
 - 연결 프로필 선택
@@ -626,7 +626,7 @@ https://nano-gpt.com/api/subscription/v1
 
 지금 장면에 필요한 기억 말고도 예전의 장난, 별명, 오래된 추억이 불쑥 떠오르면 재밌지 않을까? 싶어서 넣은 기능입니다.
 
-로어북 Jev 호출 → <b>Jev 고급 설정</b> → 기본 판정 성향 옆 🎁 <b>보너스</b> 체크 → 저장.
+Jev 기억 호출 → <b>Jev 고급 설정</b> → 기본 판정 성향 옆 🎁 <b>보너스</b> 체크 → 저장.
 
 <img src="assets/readme/final/ko/ko-medium-stlo-bonus-440.svg" width="440" alt="Jev 고급 설정에서 보너스 켜기" />
 
@@ -796,7 +796,7 @@ UID나 목록 순서만으로 최근 기억이라고 판단하지는 않습니�
 
 긴 사건 기록에서 필요한 원문 문단만 골라 넣는 기능입니다. 새로 요약해서 저장하거나 기존 로어를 수정하는 기능은 아니에요.
 
-로어북 Jev 호출 → Jev 고급 설정 → <b>부분 주입 (실험)</b> 체크 (기본 꺼짐)
+Jev 기억 호출 → Jev 고급 설정 → <b>부분 주입 (실험)</b> 체크 (기본 꺼짐)
 
 <details>
 <summary>💡 어떤 기억에 적용되나요?</summary>
