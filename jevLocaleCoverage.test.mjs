@@ -46,18 +46,13 @@ test('locale loading uses the shipped English catalog and retains regional Chine
     }
 });
 
-test('the single STLO menu opens the localized budget, Jev and results tabs',()=>{
+test('Jev extension menu and settings heading use a key icon and localized labels',()=>{
     const source=readFileSync(new URL('./index.js',import.meta.url),'utf8');
     const ko=JSON.parse(readFileSync(new URL('./locales/ko-kr.json',import.meta.url),'utf8'));
-    assert.match(source, /add\('stlo_budget_menu_item', 'fa-scale-balanced', slothToastTitle\(\), openLorebookBudgetFromMenu\)/);
-    assert.doesNotMatch(source, /stlo_jev_settings_menu_item/);
-    assert.match(source, /\['jev', translate\('Jev recall', 'stlo\.tabs\.jev'\)\]/);
-    assert.equal(ko['stlo.menu.budget'],'로어북 예산 관리기');
-    assert.equal(ko['stlo.tabs.budget'],'예산 관리');
-    assert.equal(ko['stlo.tabs.jev'],'Jev 호출');
-    assert.equal(ko['stlo.tabs.report'],'검색 결과');
-    assert.equal(ko['stlo.jev.failureTitle'],'Jev 호출 실패');
-    assert.equal(ko['stlo.jev.dialogTitle'],'Jev 호출');
-    assert.equal(ko['stlo.jev.modeAdaptive'],'입력량에 따라 자동 전환');
-    assert.equal(ko['stlo.jev.partial'],'부분 주입 (실험)');
+    assert.ok(source.includes("add('stlo_jev_settings_menu_item', 'fa-key', translate('Lorebook Jev Recall', 'stlo.menu.jevRecall'), openJevSettings);"));
+    assert.match(source, /<h3 class="stlo-dialog-heading"><i class="fa-solid fa-key" aria-hidden="true"><\/i><span data-i18n="stlo\.jev\.settingsTitle">/);
+    assert.equal(ko['stlo.menu.jevRecall'],'Jev 기억 호출');
+    assert.equal(ko['stlo.jev.settingsTitle'],'Jev 기억 호출 설정');
+    assert.equal(ko['stlo.jev.failureTitle'],'Jev 기억 호출 실패');
+    assert.equal(ko['stlo.jev.dialogTitle'],'Jev 기억 호출');
 });

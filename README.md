@@ -40,24 +40,20 @@ The bilingual illustrations below are based on the UI, with example data. Your t
 **Compatibility:** Jev and per-lorebook budget trimming require SillyTavern's `WORLDINFO_SCAN_DONE` event. SillyTavern 1.19.1 was used for the joint runtime checks described below. On older hosts without this event, per-book trimming and Jev are unavailable; native activation and budgeting remain in control. No special “evenly” insertion strategy is required.
 
 **Just using budget management?**  
-Extensions menu to the left of the input box → Lorebook Budget Management → Budget → Choose a lorebook and click **Add lorebook** → Edit its row → **Save Settings**
+Extensions menu to the left of the input box → Lorebook Budget Management → Add lorebook → Set priority and budget → Save → RP!
 
 **Want Jev as well?**  
-Prepare a NanoGPT subscription-only connection profile → Lorebook Budget Management → Jev recall → Turn on the switch to the right of the current character → Choose the profile and total injection budget → **Save Settings** → RP!
+Prepare a NanoGPT subscription-only connection profile → Lorebook Jev Recall → Enable Jev → Select the profile and total injection budget → Save → RP!
 
 <p align="left"><img src="assets/readme/mobile/ui-extension-menu.svg" alt="확장 메뉴 / Extensions menu" width="440" /></p>
 
 ## 📖 How to use
 
-Lorebook Budget Management opens one window with **Budget**, **Jev recall**, and **Search results**. The current tab is underlined. Changes stay in the window while you switch tabs, and each settings tab has its own save button.
-
 ### ① Set a budget for each lorebook (no Jev required!)
 
-Extensions menu → **Lorebook Budget Management** → **Budget**
+Extensions menu → **Lorebook Budget Management** → Add lorebook
 
 <p align="left"><img src="assets/readme/mobile/ui-budget-manager.svg" alt="예산 관리 화면 / Budget manager" width="440" /></p>
-
-Choose a book from the picker below the list and click **Add lorebook**. Edit priority and maximum injection amount directly in the book's row, choose the budget unit beside the amount, then use **Save Settings** at the bottom. Expand **Advanced settings** in that row for the book's other controls.
 
 **Priority:** Higher numbers are considered first (default: 3).
 
@@ -112,13 +108,13 @@ Maybe one day SillyTavern will make that possible without a plugin... 🦥
 
 #### 1. Enable Jev for the current character
 
-Extensions menu → **🦥 Lorebook Budget Management** → **Jev recall**
+Extensions menu → **Lorebook Jev Recall**
 
 <p align="left"><img src="assets/readme/mobile/ui-jev-main.svg" alt="Jev 기억 호출 설정 / Lorebook Jev Recall" width="440" /></p>
 
-- Turn on the switch at the right of the current character's name. It is off by default for new characters.
-- Select the connection profile and set the total Jev injection budget in the shared settings.
-- Choose the review scope and use **Save Settings** at the bottom.
+- Enable Jev (off by default for new characters)
+- Select the connection profile
+- Set the total Jev injection budget (tokens) → Save
 
 **You can leave everything else at its default to start!**
 
@@ -142,9 +138,9 @@ Use a Custom connection profile, not SillyTavern's dedicated NanoGPT connection 
 <details>
 <summary>💡 Does this apply separately to each character?</summary>
 
-In one-to-one chats, Jev can be enabled or disabled for each character. The connection profile, total budget, review scope and advanced settings are shared across all characters and group chats using Jev. You can switch tabs while editing and save your changes in the Jev recall tab.
+In one-to-one chats, Jev can be enabled or disabled for each character. The connection profile, total budget and advanced settings are shared.
 
-In group chats, Jev is configured per book. To keep the regular search method for a particular book, choose **Exclude from Jev** in that book's **Advanced settings** on the budget tab.
+In group chats, Jev is configured per book. If you want a particular book to continue using the normal method, choose Exclude from Jev in its budget-management card.
 
 </details>
 
@@ -152,7 +148,7 @@ In group chats, Jev is configured per book. To keep the regular search method fo
 
 - **All eligible lorebook entries (default):** Also assesses memories that normal search missed (largest input token usage)
 - **Vector / keyword search candidates:** Only assesses memories found by normal search (vector search may incur costs, but Jev uses fewer input tokens)
-- **Switch by input size:** Assess all entries at or below an estimated 56,000 input tokens. Above that, supplement search hits with long-term memory cues and other candidates. If vector search is unavailable or there are no eligible search candidates, assess all entries.
+- **Switch by input size (experimental):** Assess all entries at or below an estimated 56,000 input tokens; above that, supplement search hits with long-term memory cues and other candidates. If vector search is unavailable or there are no eligible search candidates, assess all entries
 
 Start with all eligible lorebook entries. Consider automatic switching in ⑥ only when your lorebooks become really large.
 
@@ -172,11 +168,11 @@ When there are too many candidates to fit the model or input limits, the assessm
 
 </details>
 
-#### 🎁 Bonus switch (optional)
+#### 🎁 Bonus checkbox (optional)
 
 Wouldn't it be fun if, alongside the memories needed for the current scene, an old joke, a nickname or a shared memory popped up unexpectedly? That's why I added this.
 
-Jev recall → **Advanced Jev settings** → Turn on the switch at the right of the **🎁 Bonus** row → **Save Settings**
+Lorebook Jev Recall → **Advanced Jev settings** → Check 🎁 **Bonus** beside the default selection style → Save
 
 <p align="left"><img src="assets/readme/mobile/ui-jev-bonus.svg" alt="보너스 / Bonus" width="440" /></p>
 
@@ -192,20 +188,17 @@ It is not a random draw or a separate bonus slot. It broadens the selection crit
 
 ### ③ Back to RP! Check recall results only when you're curious (for control freaks)
 
-**Lorebook Budget Management → Search results**
-
+**Lorebook Budget Management → View latest injection calculation**  
 Or use the ⚖️ icon beside Memory Books on a compatible chat top bar.
 
 **Using Jev?**
 
 <p align="left"><img src="assets/readme/mobile/ui-jev-report.svg" alt="Jev 검색 결과 / Jev search result" width="440" /></p>
 
-- **Run summary** shows the latest status, elapsed time, and count at each stage: Assessed → Jev selected → Within budget → Activated.
-- **Jev injection budget usage** shows used and remaining tokens and the amounts for always-on and additional entries. These are full-text estimates.
-- **Actual RP injection** shows whether activated entries were inserted into the RP prompt, excluded, or could not be verified.
-- **Activated memories** lists each entry’s title, lorebook, and available token count. Open an entry to read its original text.
-
-The **Compare memory searches** button is below the activated memories. Expand the sections underneath it for Jev AI usage, per-book budgets, recent runs, candidate and budget decisions, partial injection, and technical diagnostics.
+- **Memory search result:** Assessed → Jev selected → Within budget → Activated, showing the number of entries at each stage
+- **Jev injection budget usage:** How many of the configured injection tokens were used and how many remain (full-text estimate)
+- **Jev AI usage:** Input/output tokens, number of requests and time spent assessing memories
+- **Actual RP injection:** Whether activated Jev entries were inserted into the current RP prompt, excluded, or could not be verified
 
 **Not using Jev?**
 
@@ -217,20 +210,10 @@ The same button opens the latest lorebook budget report. You can inspect activat
 
 Use compatible [WorldInfo Info (Sloth)](https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo) (.13 or later). It shares injection evidence and token measurements for the same text. Without evidence, the result remains unmeasured.
 
-#### Compare memory searches
-
-In **Search results**, choose **Compare memory searches**. A quote shows the latest captured message, and **Chat and comparison conditions** expands to show the full message range, active lorebooks, saved budgets, and NanoGPT subscription profile. Your current mode is marked. Select at least two modes. The run button shows how many are selected. Running supported Jev modes can send the displayed messages and eligible lore to the selected profile. You can cancel and retry unsuccessful modes.
-
-In SillyTavern 1.19.1, the built-in vector and keyword search can update chat state and emit events. STLO marks both that search and Jev’s search-candidate mode as unavailable in the comparison. Jev can review all entries. Switch by input size is available when it routes to all entries and can reuse an identical request. In group chats, Jev uses the books with Jev enabled.
-
-See the captured inputs, separate result stages and host requirements. [Comparison details](docs/memory-comparison.md)
-
-The comparison table puts one mode in each column. The first rows show selected-memory count, original-text tokens, and elapsed time. The remaining rows show which modes selected each memory and whether it fit the full-text budget. Open the title to read the original entry or enable **Show differences only** to hide memories selected by every completed mode. Each mode shows its available API token and request counts. Comparison runs on demand and generates no RP reply. **Use this mode** opens a draft in Jev recall so you can review character and shared setting changes before saving. Group activation remains per lorebook.
-
 <details>
 <summary>💡 Want to read the report in more detail?</summary>
 
-Expand **Jev AI usage** for input and output tokens, requests, and timing. Per-book details include full-text limits, usage, remaining budget, and counts of activated or dropped entries. Recent runs covers the last eight completed or cancelled runs. Candidate and budget decisions, partial injection when used, and technical diagnostics have their own sections.
+Expand the sections for per-book full-text limits, usage, remaining budget, activated and dropped entries; numerical records of the last eight completed or cancelled runs; candidate and budget decisions; partial injection details (when used); and requests, usage and timing.
 
 Without Jev, the ordinary budget-check report opens. It does not show Jev usage or final RP injection totals.
 
@@ -278,7 +261,7 @@ Positive values are processed earlier; negative values later. A large adjustment
 
 #### 🎲 Keep getting the same entries?
 
-Lorebook Budget Management → **Budget** → Select a capped budget mode in the book's row → Open **Advanced settings** → Enable **Random trim (drop random entries when over budget)**.
+Lorebook Budget Management → Choose a book → Select a budget mode other than No individual cap → Below the token or percentage field, check **Random trim (drop random entries when over budget)**.
 
 Random trimming shuffles the budget-processing order of already activated entries.
 
@@ -338,8 +321,7 @@ Replaces ordinary World Info vector search for Jev-managed books and assesses ev
 **Vector / keyword search candidates**  
 Jev assesses only the entries caught by normal search. One additional local candidate scan narrows the list; vector search is not repeated.
 
-**Switch by input size**
-
+**Switch by input size (experimental)**  
 When selected, Jev automatically decides whether to assess all entries or supplement the search candidates.
 
 <p align="left"><img src="assets/readme/mobile/ui-jev-auto-threshold.svg" alt="자동 전환 기준 / Automatic switching threshold" width="440" /></p>
@@ -374,7 +356,7 @@ No! Jev-excluded books and chat/data-bank/file vectors keep their existing setti
 
 This selects the needed original paragraphs from a long event record. It does not create a new summary, save it or modify the existing lore.
 
-Jev recall → Advanced Jev settings → Turn on the switch to the right of **Partial injection (experimental)** (off by default)
+Lorebook Jev Recall → Advanced Jev settings → Check **Partial injection (experimental)** (off by default)
 
 <details>
 <summary>💡 Which memories qualify?</summary>
@@ -527,23 +509,19 @@ https://github.com/AmbasaS2/SillyTavern-LorebookOrdering
 
 ## ⚡ 간단 사용 설명
 
-<b>예산 관리만 사용한다면?</b><br />입력창 왼쪽 확장 메뉴 → 로어북 예산 관리기 → 예산 관리 → 목록 아래에서 로어북 선택 후 <b>로어북 추가</b> → 행에서 우선순위와 최대 주입량 편집 → <b>설정 저장</b>
+<b>예산 관리만 사용한다면?</b><br />입력창 왼쪽 확장 메뉴 → 로어북 예산 관리 → 로어북 추가 → 우선순위 및 예산 설정 → 저장 → 롤플!
 
-<b>Jev도 쓰고 싶다면?</b><br />나노GPT 구독 전용 연결 프로필 준비 → 로어북 예산 관리기 → Jev 호출 → 현재 캐릭터 오른쪽 스위치 켜기 → 연결 프로필과 총예산 설정 → <b>설정 저장</b>
+<b>Jev도 쓰고 싶다면?</b><br />나노GPT 구독 전용 연결 프로필 준비 → Jev 기억 호출 → Jev 사용 체크 → 연결 프로필 및 총예산 설정 → 저장 → 롤플!
 
 <img src="assets/readme/final/ko/ko-medium-stlo-menu-440.svg" width="440" alt="확장 메뉴" />
 
 ## 📖 사용 설명서
 
-로어북 예산 관리기 창에서 **예산 관리**, **Jev 호출**, **검색 결과**를 엽니다. 현재 탭은 밑줄로 표시됩니다. 탭을 옮겨도 편집 중인 값은 창에 남으며 각 설정 탭에서 따로 저장할 수 있습니다.
-
 ## ① 로어북마다 예산 정하기 (Jev 안 써도 됩니다!)
 
-확장 메뉴 → <b>로어북 예산 관리기</b> → <b>예산 관리</b>
+확장 메뉴 → <b>로어북 예산 관리</b> → 로어북 추가
 
 <img src="assets/readme/final/ko/ko-medium-four-ui-budget-manager-440-blue.svg" width="440" alt="로어북 예산 관리" />
-
-목록 아래 선택란에서 로어북을 고른 후 **로어북 추가**를 누릅니다. 책의 행에서 우선순위와 최대 주입량 및 단위를 바로 편집하고 아래 **설정 저장**을 누릅니다. 책별 고급 옵션은 각 행의 **세부 설정**에서 펼칠 수 있습니다.
 
 <b>우선순위:</b> 숫자가 높을수록 먼저 고려합니다. (기본 3)
 
@@ -593,13 +571,13 @@ https://github.com/AmbasaS2/SillyTavern-LorebookOrdering
 
 <b>1. 현재 캐릭터에서 Jev 켜기</b>
 
-확장 메뉴 → <b>🦥 로어북 예산 관리기</b> → <b>Jev 호출</b>
+확장 메뉴 → <b>Jev 기억 호출</b>
 
 <img src="assets/readme/final/ko/ko-medium-jev-settings-v12-440.svg" width="440" alt="Jev 기억 호출 설정" />
 
-- 현재 캐릭터 이름 오른쪽 스위치를 켭니다. 새 캐릭터는 기본 꺼짐입니다.
-- 공통 설정에서 연결 프로필과 Jev 전체 주입 예산을 지정합니다.
-- 검토 범위를 선택하고 아래 **설정 저장**을 누릅니다.
+- Jev 사용 체크 (새 캐릭터는 기본 꺼짐)
+- 연결 프로필 선택
+- Jev 전체 주입 예산 (토큰) 지정 → 저장
 
 <b>처음엔 나머지 설정을 그대로 두셔도 됩니다!</b>
 
@@ -622,14 +600,14 @@ https://nano-gpt.com/api/subscription/v1
 <details>
 <summary>💡 캐릭터마다 적용되나요?</summary>
 
-1:1 채팅은 캐릭터마다 Jev를 켜고 끌 수 있습니다. 연결 프로필, 총예산, 검토 범위, 고급 설정은 공통입니다. 그룹 채팅은 책별로 사용 여부를 정합니다. 특정 책에 기존 검색 방식을 쓰려면 **예산 관리**에서 해당 행의 **세부 설정**을 열고 **Jev 제외**를 선택하세요.
+1:1 채팅은 캐릭터마다 Jev를 켜고 끌 수 있습니다. 연결 프로필, 총예산, 고급 설정은 공통입니다.<br />그룹 채팅은 책별로 사용 여부를 정합니다. 특정 책만 기존 방식으로 사용하고 싶다면 예산 관리 카드에서 Jev 제외를 선택하세요.
 </details>
 
 <b>2. 제브에게 어떤 기억을 보여 줄까?</b>
 
 - <b>전체 로어북 항목 (기본값): </b>기존 검색에서 놓친 기억도 판단 (인풋 토큰이 가장 큼)
 - <b>벡터/키워드 검색 후보:</b> 기존 검색에 잡힌 기억만 판단 (벡터를 쓰면 벡터 비용이 나가지만 인풋 토큰은 적어짐)
-- <b>입력량에 따라 자동 전환:</b> 예상 입력량이 56,000토큰 이하면 전체를, 넘으면 검색 후보에 장기 기억 등의 단서를 보강해 판정합니다. 벡터 검색을 쓸 수 없거나 후보가 없으면 전체를 판정합니다.
+- <b>입력량에 따라 자동 전환 (실험):</b> 예상 입력량이 56,000토큰 이하면 전체를, 넘으면 검색 후보에 장기 기억 등의 단서를 보강해 판정 (벡터 검색이 불가능하거나 후보가 없으면 전체 판정)
 
 처음에는 전체 로어북 항목으로 쓰세요. 로어북이 정말 커졌을 때만 ⑥의 자동 전환을 고려해 보세요.
 
@@ -644,11 +622,11 @@ https://nano-gpt.com/api/subscription/v1
 후보가 너무 많아 모델 또는 인풋 한도의 예산을 초과하게 되면 요청을 나누어 처리합니다. 선택된 로어도 실제 발동과 주입 조건을 통과해야 롤플 모델에 들어갑니다.
 </details>
 
-<b>🎁 보너스 스위치 (선택 사항입니다)</b>
+<b>🎁 보너스 체크박스 (선택 사항입니다)</b>
 
 지금 장면에 필요한 기억 말고도 예전의 장난, 별명, 오래된 추억이 불쑥 떠오르면 재밌지 않을까? 싶어서 넣은 기능입니다.
 
-Jev 호출 → <b>Jev 고급 설정</b> → 🎁 <b>보너스</b> 행 오른쪽의 스위치 켜기 → <b>설정 저장</b>.
+Jev 기억 호출 → <b>Jev 고급 설정</b> → 기본 판정 성향 옆 🎁 <b>보너스</b> 체크 → 저장.
 
 <img src="assets/readme/final/ko/ko-medium-stlo-bonus-440.svg" width="440" alt="Jev 고급 설정에서 보너스 켜기" />
 
@@ -664,18 +642,16 @@ Jev 호출 → <b>Jev 고급 설정</b> → 🎁 <b>보너스</b> 행 오른쪽�
 
 ## ③ 다시 롤플! 궁금할 때만 호출 결과 확인하기 (통제광 전용)
 
-<b>로어북 예산 관리기 → 검색 결과</b><br />또는 호환 챗탑바의 메모리북 옆 ⚖️ 아이콘
+<b>로어북 예산 관리 → 최근 주입 계산 보기</b><br />또는 호환 챗탑바의 메모리북 옆 ⚖️ 아이콘
 
 <b>Jev를 쓴다면?</b>
 
 <img src="assets/readme/final/ko/ko-medium-jev-report-v12-440-blue.svg" width="440" alt="Jev 검색 결과" />
 
-- <b>실행 요약</b>에서 최근 상태와 소요 시간, 판정 완료 → Jev 선택 → 예산 내 선택 → 실제 발동 순서의 항목 수를 확인합니다.
-- <b>Jev 주입 예산 사용량</b>에서 사용량과 잔여량, 상시 항목과 추가 발동 항목이 각각 사용한 토큰을 확인합니다. 수치는 원문 전체 기준 추정치입니다.
-- <b>실제 RP 주입</b>에서 이번 롤플 프롬프트에 들어갔는지, 들어가지 않았는지, 확인할 수 없었는지 확인합니다.
-- <b>발동한 기억</b>에는 제목, 소속 로어북, 계측된 토큰 수가 표시됩니다. 제목을 눌러 원문을 읽을 수 있습니다.
-
-발동한 기억 아래에는 **기억 검색 비교** 버튼이 있습니다. 그 아래의 상세 영역을 펼치면 Jev AI 사용량, 로어북별 예산, 최근 실행 기록, 후보·예산 판정, 부분 주입, 기술 진단 정보를 확인할 수 있습니다.
+- <b>기억 검색 결과:</b> 판정 완료 → Jev 선택 → 예산 내 선택 → 실제 발동 순으로 각 단계의 로어 수 확인
+- <b>Jev 주입 예산 사용량:</b> 설정한 주입 예산 중 몇 토큰을 사용했고 얼마나 남았는지 (원문 전체 기준 추정치)
+- <b>Jev AI 사용량:</b> Jev가 기억을 판단하는 데 사용한 입력+출력 토큰, 요청 횟수, 소요 시간
+- <b>실제 주입 여부:</b> 발동한 Jev 로어가 이번 롤플 프롬프트에 실제로 들어갔는지, 제외됐는지, 확인할 수 없는지
 
 <b>Jev를 안 쓴다면?</b>
 
@@ -687,20 +663,10 @@ Jev 호출 → <b>Jev 고급 설정</b> → 🎁 <b>보너스</b> 행 오른쪽�
 
 호환 월드인포인포(.13 이상)를 같이 쓰세요. 주입 확인 근거와 동일 본문의 토큰 계측을 공유합니다. 근거가 없으면 미계측으로 남아요.
 
-### 기억 검색 비교
-
-**검색 결과**에서 **기억 검색 비교**를 열면 최근 대화의 마지막 메시지가 인용되고 현재 사용 중인 방식이 표시됩니다. 비교 조건을 펼치면 전체 대화 범위, 활성 로어북, 저장된 예산과 나노GPT 구독 연결 프로필을 볼 수 있습니다. 두 가지 이상 선택하면 실행할 수 있고, 버튼에서 선택한 방식의 수를 확인할 수 있습니다. 실행 가능한 Jev 방식은 화면에 표시된 대화와 적격 로어를 선택한 프로필로 전송할 수 있습니다. 실행을 취소하거나 실패한 방식만 다시 시도할 수 있습니다.
-
-SillyTavern 1.19.1에서 기본 벡터·키워드 검색은 채팅 발동 상태를 변경하거나 다른 확장에 이벤트를 보낼 수 있습니다. 비교에서 기본 검색과 Jev의 검색 후보 방식을 실행할 수 없습니다. Jev의 전체 항목 방식은 실행할 수 있습니다. 자동 전환에서 전체 항목 경로를 선택하면 실행할 수 있고, 요청 조건이 같으면 같은 응답을 재사용합니다. 그룹에서는 Jev를 켜 둔 로어북에 적용됩니다.
-
-비교에 사용하는 입력과 결과 단계, 현재 호스트의 조건을 확인할 수 있습니다. [비교 기능 상세](docs/memory-comparison.md)
-
-비교 표에는 방식별로 열이 생깁니다. 위쪽에서 선택된 기억 수, 원문 토큰 수, 소요 시간을 보고 아래쪽에서 각 방식이 기억을 선택했는지와 전문 기준 예산에 들었는지 확인합니다. 항목의 제목을 누르면 원문이 열립니다. **차이만 보기**를 켜면 완료된 모든 방식이 공통으로 고른 기억을 숨깁니다. 방식별 API 토큰과 요청 횟수는 계측값이 있을 때 표시됩니다. 비교는 실행 버튼을 눌렀을 때만 진행되며 롤플 답변을 생성하지 않습니다. **이 방식 사용하기**를 누르면 **Jev 호출** 탭에서 캐릭터 및 공통 설정의 변경 범위를 확인한 뒤 저장할 수 있습니다. 그룹에서 Jev 사용 여부는 각 로어북 설정을 따릅니다.
-
 <details>
 <summary>💡 보고서를 더 자세히 읽고 싶을 때</summary>
 
-**Jev AI 사용량**을 펼치면 입력·출력 토큰, 요청 횟수, 소요 시간을 볼 수 있습니다. 책별 전문 기준 한도, 사용량, 잔여량과 발동 및 탈락 수는 로어북별 예산에서 확인합니다. 최근 기록에는 완료하거나 취소한 실행이 최대 8회 표시됩니다. 후보·예산 판정, 사용한 경우의 부분 주입, 기술 진단 정보도 각각 펼쳐 볼 수 있습니다.
+책별 전문 기준 한도, 사용량, 잔여량, 발동 수와 스캔 탈락 수, 최근 8회 완료/취소 실행 숫자 기록, 후보 및 예산 판정 및 부분 주입 상세(사용 시), 요청, 사용량, 시간을 펼쳐 확인할 수 있습니다.
 
 Jev를 끄면 일반 예산 검사 보고서가 열립니다. Jev 사용량이나 최종 RP 주입량을 표시하지 않습니다.
 
@@ -745,7 +711,7 @@ Jev가 읽은 입력, 전문 기준 예산, 실제 RP에 들어간 개별 본문
 
 <b>🎲 같은 로어만 반복해서 선택된다면</b>
 
-로어북 예산 관리기 → **예산 관리** → 책의 행에서 상한이 있는 예산 방식 선택 → **세부 설정** 열기 → <b>예산 초과 시 항목을 무작위로 제외</b> 켜기.
+로어북 예산 관리 → 원하는 책 선택 → 개별 제한 없음이 아닌 예산 방식 선택 → 토큰 수 또는 비율 입력란 아래에 <b>'예산 초과 시 항목을 무작위로 제외'</b> 체크박스가 나타납니다.
 
 무작위 제외는 이미 발동한 항목의 예산 처리 순서를 섞는 기능입니다.
 
@@ -798,7 +764,7 @@ Jev가 읽은 입력, 전문 기준 예산, 실제 RP에 들어간 개별 본문
 
 <b>벡터/키워드 검색 후보</b><br />기존 검색에 걸린 로어만 Jev가 판정합니다. 추가 로컬 스캔 1회로 후보를 좁히지만 벡터 검색을 다시 실행하지는 않습니다.
 
-<b>입력량에 따라 자동 전환</b><br />Jev 검토 범위에서 선택하면 전체를 읽을지, 검색 후보를 보강해서 읽을지 자동으로 결정합니다.
+<b>입력량에 따라 자동 전환 (실험)</b><br />Jev 판정 대상에서 선택하면 전체를 읽을지, 검색 후보를 보강해서 읽을지 자동으로 결정합니다.
 
 <img src="assets/readme/final/ko/ko-medium-stlo-auto-threshold-440.svg" width="440" alt="자동 전환 기준 설정" />
 
@@ -830,7 +796,7 @@ UID나 목록 순서만으로 최근 기억이라고 판단하지는 않습니�
 
 긴 사건 기록에서 필요한 원문 문단만 골라 넣는 기능입니다. 새로 요약해서 저장하거나 기존 로어를 수정하는 기능은 아니에요.
 
-Jev 호출 → Jev 고급 설정 → <b>부분 주입 (실험)</b> 행 오른쪽의 스위치 켜기 (기본 꺼짐)
+Jev 기억 호출 → Jev 고급 설정 → <b>부분 주입 (실험)</b> 체크 (기본 꺼짐)
 
 <details>
 <summary>💡 어떤 기억에 적용되나요?</summary>

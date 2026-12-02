@@ -29,6 +29,9 @@ const EXTENSION_NAME = 'stlo';
 const SELECTORS = {
     WORLD_EDITOR_SELECT: '#world_editor_select',
     LOREBOOK_PRIORITY_SELECT: 'lorebook_priority_select',
+    LOREBOOK_BUDGET_MODE: 'lorebook_budget_mode',
+    LOREBOOK_BUDGET_VALUE: 'lorebook_budget_value',
+    LOREBOOK_BUDGET_VALUE_CONTAINER: 'lorebook_budget_value_container',
     LOREBOOK_RANDOM_TRIM: 'lorebook_random_trim',
     LOREBOOK_VECTOR_THRESHOLD: 'lorebook_vector_threshold'
 };
@@ -251,24 +254,19 @@ async function countBudgetEntry(entry, owner=jevGeneration){
     observeBudgetCount(m,entry,text,count,tokenizer);
     return count;
 }
-function knownBudgetCount(m,entry,tokenizer,canShare){
+function knownBudgetCount(m,entry){
     const text=String(entry.content??'')+'\n';
+    const tokenizer=metricsTokenizer();
     const local=m.localCounts.get(entry);
     if(local?.text===text&&local.tokenizer===tokenizer)return local.count;
-    if(canShare)return m.ledger.lookup({target:jevEntryKey(entry),text,tokenizer});
+    if(canShareMetrics(m,tokenizer))return m.ledger.lookup({target:jevEntryKey(entry),text,tokenizer});
     return null;
 }
 function publishScanMetrics(run, entries, observed){
     try{
         const m=run?.metrics;
         if(!m?.active||!isCurrentJev(run))return;
-        const keys=new Set();
-        const identities=observed?new Map():null;
-        for(const entry of entries){
-            const key=jevEntryKey(entry);
-            keys.add(key);
-            if(identities&&typeof entry.world==='string'&&entry.uid!=null&&!identities.has(key))identities.set(key,entry);
-        }
+        const keys=new Set(entries.map(jevEntryKey));
         if(observed)m.activated=keys;
         else if(m.activated!==null)return;
         const pending=m.pending;
@@ -276,8 +274,6 @@ function publishScanMetrics(run, entries, observed){
         const funnel=run.enabled?summarizeFunnel(run.report,m.trims,observed?keys:null,m.accepted):{};
         const allTrims=summarizeScanTrims(m.trims,keys);
         const observedTotals={totalActivated:observed?keys.size:null,totalScanDropped:observed?allTrims.total:null};
-        if(identities)observedTotals.memories=Array.from(identities,([key,entry])=>({world:entry.world,uid:entry.uid,title:entry.comment||null,
-            tokens:matches?pending.counts?.get(key)??null:null,constant:entry.constant===true}));
         // A real activation event with different keys must not inherit an
         // unrelated scan's budget total. Retain the observed funnel only.
         if(!matches){
@@ -308,16 +304,9 @@ function stageScanMetrics(run,entries,originallyIgnored){
         if(!m||!isCurrentJev(run)||m.activated!==null)return;
         m.active=true;
         const list=[...entries];
-        const tokenizer=metricsTokenizer();
-        const canShare=canShareMetrics(m,tokenizer);
-        const counts=new Map();
-        const rows=summarizeBookBudgets(list,m.limits,entry=>{
-            const count=knownBudgetCount(m,entry,tokenizer,canShare);
-            if(Number.isFinite(count)&&!(count===0&&String(entry.content??'').trim()))counts.set(jevEntryKey(entry),count);
-            return count;
-        },jevEntryKey,originallyIgnored,
+        const rows=summarizeBookBudgets(list,m.limits,entry=>knownBudgetCount(m,entry),jevEntryKey,originallyIgnored,
             m.accepted,run.selection?.worlds??new Set(),m.trims);
-        m.pending={rows,counts,keys:new Set(list.map(jevEntryKey))};
+        m.pending={rows,keys:new Set(list.map(jevEntryKey))};
         publishScanMetrics(run,list,false);
     }catch(error){stloDebug('Optional scan measurement:',error);}
 }
@@ -424,15 +413,6 @@ function makeReportSection(panel,label,open=false){
     reportNode(details,'summary','',label);
     return reportNode(details,'div','stlo-report-section-body');
 }
-function lazyReportSection(panel,label,render){
-    const body=makeReportSection(panel,label);
-    const details=body.parentElement;
-    details.ontoggle=()=>{
-        if(!details.open)return;
-        details.ontoggle=null;
-        render(body);
-    };
-}
 function reportLine(parent,label,value){
     const row=reportNode(parent,'div','stlo-report-row');
     reportNode(row,'span','',label);
@@ -462,22 +442,17 @@ function reportHeading(parent,label,icon){
 function reportStat(parent,label,value,caption){
     const item=reportNode(parent,'div','stlo-report-stat');
     reportNode(item,'small','',label);
-    const tally=reportNode(item,'strong','',value);
+    reportNode(item,'strong','',value);
     if(caption)reportNote(item,caption);
-    return tally;
     return item;
 }
-function reportBudgetBar(parent,cap,used,other){
+function reportBudgetBar(parent,cap,used){
     // Never infer a percentage from an unknown or unlimited budget.
     if(!Number.isFinite(cap)||cap<=0||!Number.isFinite(used)||used<0)return;
     const bar=reportNode(parent,'progress','stlo-report-budget-bar');
     bar.setAttribute('max',String(cap));
     bar.setAttribute('value',String(Math.min(cap,used)));
     bar.setAttribute('aria-label',reportLabel('budgetUse','Jev injection budget usage'));
-    if(Number.isFinite(other)&&used>0){
-        bar.className+=' stlo-report-budget-split';
-        bar.setAttribute('style','--stlo-other-share:'+String(100*Math.min(other,cap)/Math.min(used,cap))+'%');
-    }
 }
 function reportActivation(report){
     return report?.activationObserved===true&&Number.isFinite(report.injected)?report.injected:null;
@@ -491,15 +466,14 @@ function reportZeroBudgetExclusions(report){
 function appendReportOverview(panel,report,budgetOnly){
     const status=budgetOnly?(report.phase==='cancelled'?jevStatusLabel('cancelled'):translate('Budget check complete','stlo.metrics.budgetComplete')):jevStatusLabel(report?.phase);
     const overview=reportNode(panel,'section','stlo-report-overview');
-    if(!report){reportNote(overview,status);return;}
     const line=reportNode(overview,'div','stlo-report-status');
-    const hero=reportNode(line,'div','stlo-report-hero');
+    reportNode(line,'span','',status);
+    if(Number.isFinite(report?.elapsedMs))reportNode(line,'span','stlo-report-time',reportSeconds(report.elapsedMs));
+    if(!report)return;
+    const hero=reportNode(overview,'div','stlo-report-hero');
     const activated=budgetOnly?(report.activationObserved===true?report.totalActivated:null):reportActivation(report);
     reportNode(hero,'strong','',reportNum(activated));
     reportNode(hero,'span','',budgetOnly?translate('All activated lore entries','stlo.metrics.allActivated'):Number.isFinite(activated)?reportLabel('activated','Memories activated'):reportLabel('activatedShort','Activated'));
-    const completion=reportNode(line,'div',report.phase==='done'?'stlo-report-time stlo-report-done':'stlo-report-time');
-    if(Number.isFinite(report.elapsedMs))reportNode(completion,'span','',reportSeconds(report.elapsedMs));
-    reportNode(completion,'span','',Number.isFinite(report.elapsedMs)?' · '+status:status);
     if(!budgetOnly&&Number.isFinite(report.candidates))
         reportNote(hero,'/ '+reportNum(report.candidates)+' '+reportLabel('candidates','candidates'));
     if(budgetOnly){
@@ -519,33 +493,37 @@ function appendReportOverview(panel,report,budgetOnly){
     else if(report.activationObserved===false)reportNote(overview,translate('Provisional final scan; actual activation not confirmed.','stlo.metrics.provisional'));
 }
 function appendReportBudget(panel,report,budgetOnly){
-    if(!report||report.metricsId===undefined||budgetOnly)return;
+    if(!report||report.metricsId===undefined)return;
     const tr=(label,key)=>translate(label,'stlo.metrics.'+key);
-    const block=reportNode(panel,'section','stlo-report-primary');
-    reportHeading(block,reportLabel('budgetUse','Jev injection budget usage'));
-    const {sharedJevBudget:cap,sharedJevUsed:used,finalRecallBudgetTokens:recalled}=report;
-    // Both figures come from the same observed scan. A remainder is only
-    // meaningful if both are known and the recalled entries fit within it.
-    const other=Number.isFinite(used)&&Number.isFinite(recalled)&&recalled>=0&&used>=recalled?used-recalled:null;
-    const amount=n=>Number.isFinite(n)?reportNum(n)+' '+reportLabel('tokens','tokens'):reportNum(null);
-    const line=reportNode(block,'div','stlo-report-budget-summary');
-    const value=reportNode(line,'div','stlo-report-hero stlo-report-budget-number');
-    reportNode(value,'strong','',reportNum(used));
-    if(Number.isFinite(cap))reportNote(value,'/ '+amount(cap));
-    if(Number.isFinite(cap)&&cap>0&&Number.isFinite(used)&&used>=0){
-        reportNote(line,(100*used/cap).toLocaleString(stloDisplayLocale(),{maximumFractionDigits:1})+'%');
+    if(!budgetOnly){
+        const block=reportNode(panel,'section','stlo-report-primary');
+        reportHeading(block,reportLabel('budgetUse','Jev injection budget usage'),'gauge-high');
+        const value=reportNode(block,'div','stlo-report-hero stlo-report-budget-number');
+        reportNode(value,'strong','',reportNum(report.sharedJevUsed));
+        if(Number.isFinite(report.sharedJevBudget))reportNode(value,'span','','/ '+reportNum(report.sharedJevBudget)+' '+reportLabel('tokens','tokens'));
+        if(Number.isFinite(report.sharedJevBudget)&&report.sharedJevBudget>0&&Number.isFinite(report.sharedJevUsed)&&report.sharedJevUsed>=0){
+            reportNote(value,(100*report.sharedJevUsed/report.sharedJevBudget).toLocaleString(stloDisplayLocale(),{maximumFractionDigits:1})+'%');
+        }
+        reportBudgetBar(block,report.sharedJevBudget,report.sharedJevUsed);
+        if(Number.isFinite(report.sharedJevRemaining))reportLine(block,reportLabel('remaining','Remaining budget'),reportNum(report.sharedJevRemaining));
+        const known=report.finalRecallBudgetUnknown?' ('+reportNum(report.finalRecallBudgetKnown)+' + '+report.finalRecallBudgetUnknown+' '+tr('Unmeasured','unmeasured')+')':'';
+        reportLine(block,reportLabel('recalledTokens','Activated Jev lore · full-text tokens'),reportNum(report.finalRecallBudgetTokens)+known);
+        reportNote(block,reportLabel('budgetBasis','Estimated from full original text; actual injected tokens may differ.'));
+        if(!report.bookBudgetObserved&&report.bookBudgets)reportNote(block,tr('Provisional final scan; actual activation not confirmed.','provisional'));
+        if(report.bookBudgetObserved&&report.bookBudgets){
+            for(const book of report.bookBudgets.filter(book=>book.recalled>0)){
+                const row=reportNode(block,'div','stlo-report-book-preview');
+                reportIcon(row,'book-open');
+                reportNode(row,'span','stlo-report-book-name',book.world);
+                reportNode(row,'span','stlo-report-value',reportNum(book.recalled)+' · '+reportNum(book.recalledBudgetUnknown?null:book.recalledBudgetKnown)+' '+reportLabel('tokens','tokens'));
+            }
+        }
     }
-    reportBudgetBar(block,cap,used,other);
-    reportLine(block,reportLabel('otherSharedTokens','Always-on and other entries'),amount(other));
-    const known=report.finalRecallBudgetUnknown?' ('+reportNum(report.finalRecallBudgetKnown)+' + '+reportNum(report.finalRecallBudgetUnknown)+' '+tr('Unmeasured','unmeasured')+')':'';
-    reportLine(block,reportLabel('recalledTokens','Activated Jev lore · full-text tokens'),amount(recalled)+known);
-    reportLine(block,reportLabel('remaining','Remaining budget'),amount(report.sharedJevRemaining));
-    reportNote(block,reportLabel('budgetBasis','Estimated from full original text; actual injected tokens may differ.'));
-    if(!report.bookBudgetObserved&&report.bookBudgets)reportNote(block,tr('Provisional final scan; actual activation not confirmed.','provisional'));
 }
 function appendReportSearch(panel,report){
     if(!report||report.mode==='budget-only')return;
-    const block=reportNode(panel,'div','');
+    const block=reportNode(panel,'section','stlo-report-primary');
+    reportHeading(block,reportLabel('searchUsage','Jev AI usage'),'magnifying-glass');
     const grid=reportNode(block,'div','stlo-report-search-grid');
     const coverage=(reported,total)=>Number.isFinite(reported)&&Number.isFinite(total)&&reported<total?reportLabel('reportedRequests','Reported requests')+': '+reported+'/'+total:null;
     reportStat(grid,reportLabel('input','Input tokens'),reportUsage(report.actualInputTokens,report.usageReportedBatches,report.successfulRequests),coverage(report.usageReportedBatches,report.successfulRequests));
@@ -557,40 +535,25 @@ function appendReportSearch(panel,report){
 function appendReportRP(panel,report){
     if(!report||report.mode==='budget-only')return;
     const block=reportNode(panel,'section','stlo-report-primary stlo-report-rp');
-    reportHeading(block,reportLabel('rpInclusion','Actual RP injection'));
+    reportHeading(block,reportLabel('rpInclusion','Actual RP injection'),'circle-info');
     const rp=report.rpInjection,activated=reportActivation(report);
-    const grid=reportNode(block,'div','stlo-report-rp-grid');
-    const onlyUnknown=!rp||(!rp.complete&&rp.confirmed===0&&rp.excluded===0&&rp.unknown>0);
-    for(const [label,value] of [
-        [reportLabel('confirmed','Confirmed'),onlyUnknown?null:rp.confirmed],
-        [reportLabel('excluded','Not inserted'),onlyUnknown?null:rp.excluded],
-        [reportLabel('unknown','Unconfirmed'),rp?.unknown??activated],
-    ]){
-        const measured=Number.isFinite(value);
-        const tally=reportStat(grid,label,measured?reportNum(value):'—');
-        if(!measured)tally.setAttribute('title',reportNum(value));
-    }
     if(!rp){
+        if(Number.isFinite(activated))reportLine(block,reportLabel('unknown','Unconfirmed'),reportNum(activated));
         reportNote(block,translate('Final RP inclusion is unmeasured unless a compatible viewer provides evidence. Activation is not proof of injection.','stlo.metrics.rpUnavailable'));
         return;
+    }
+    if(rp.confirmed===0&&rp.excluded===0&&rp.unknown>0){
+        reportLine(block,reportLabel('unknown','Unconfirmed'),reportNum(rp.unknown));
+    }else{
+        const grid=reportNode(block,'div','stlo-report-rp-grid');
+        for(const [label,value] of [[reportLabel('confirmed','Confirmed'),rp.confirmed],[reportLabel('excluded','Not inserted'),rp.excluded],[reportLabel('unknown','Unconfirmed'),rp.unknown]])
+            reportStat(grid,label,reportNum(value));
     }
     if(rp.unknown>0||rp.complete!==true)reportNote(block,reportLabel('rpPending','Activation alone does not confirm final RP inclusion.'));
     if(rp.confirmed>0||rp.complete===true){
         reportLine(block,reportLabel('rpTokens','Confirmed inserted Jev lore tokens'),reportNum(rp.tokens));
         if(rp.measured!==rp.confirmed)reportNote(block,reportLabel('rpMeasured','Measured entries')+': '+reportNum(rp.measured)+' / '+reportNum(rp.confirmed));
     }
-}
-function appendActivatedTotals(panel,report){
-    if(report.activationObserved!==true||!Array.isArray(report.memories))return;
-    const totals=[{known:0,unknown:0},{known:0,unknown:0}];
-    for(const entry of report.memories){
-        const total=totals[entry.constant===true?0:1];
-        if(Number.isFinite(entry.tokens))total.known+=entry.tokens;
-        else total.unknown++;
-    }
-    const labels=[reportLabel('constantTokens','Always-on lore · full-text tokens'),reportLabel('additionalTokens','Additional activated lore · full-text tokens')];
-    totals.forEach(({known,unknown},i)=>reportLine(panel,labels[i],unknown
-        ? `${reportNum(known)} + ${reportNum(unknown)} ${reportLabel('entries','entries')} ${reportNum(null)}` : reportNum(known)));
 }
 function appendMemoryMetrics(panel,report){
     if(!report||report.metricsId===undefined)return;
@@ -605,12 +568,11 @@ function appendMemoryMetrics(panel,report){
     };
     const budgetOnly=report.mode==='budget-only';
     if(report.bookBudgets){
-        lazyReportSection(panel,reportLabel('bookDetails','Book budgets'),budgets=>{
+        const budgets=makeReportSection(panel,reportLabel('bookDetails','Book budgets'));
         if(budgetOnly)note(budgets,tr('Jev is off. Only existing lore budget checks are reported.','budgetOnlyHelp'));
         if(!report.bookBudgetObserved)note(budgets,tr('Provisional final scan; actual activation not confirmed.','provisional'));
         note(budgets,reportLabel('budgetBasis','Estimated from full original text; actual injected tokens may differ.'));
         if(report.sharedJevBudget!==undefined)row(budgets,tr('Shared Jev budget / used / remaining','sharedBudget'),[report.sharedJevBudget,report.sharedJevUsed,report.sharedJevRemaining].map(num).join(' / '));
-        if(!budgetOnly)appendActivatedTotals(budgets,report);
         for(const book of report.bookBudgets){
             const item=card(budgets,book.world);
             row(item,tr('Cap','cap'),book.capKnown?(book.cap===null?tr('Shared / no separate cap','noCap'):num(book.cap)):unknown);
@@ -619,16 +581,12 @@ function appendMemoryMetrics(panel,report){
             if(book.over>0)row(item,tr('Over budget','over'),num(book.over));
             row(item,tr('Ignored budget entries','ignored'),num(book.ignored));
             row(item,tr('Activated','activated'),num(book.activated));
-            if(book.recalled>0)row(item,reportLabel('recalledTokens','Activated Jev lore · full-text tokens'),
-                num(book.recalledBudgetUnknown?null:book.recalledBudgetKnown));
             row(item,tr('Removed by STLO scan budget','scanDropped'),num(book.scanDropped));
         }
-        });
     }
     if(metricsHistory.length){
-        const history=[...metricsHistory];
-        lazyReportSection(panel,tr('Recent runs (this chat, session only)','recent'),recent=>{
-        for(const run of history){
+        const recent=makeReportSection(panel,tr('Recent runs (this chat, session only)','recent'));
+        for(const run of metricsHistory){
             const item=card(recent,new Date(run.time).toLocaleTimeString(stloDisplayLocale())+' · '+reportModeLabel(run.mode)+' · '+jevStatusLabel(run.phase));
             if(run.mode==='budget-only'){
                 row(item,tr('All activated lore entries','allActivated'),num(run.totalActivated));
@@ -645,82 +603,17 @@ function appendMemoryMetrics(panel,report){
             row(detail,tr('Estimated input','estimated'),num(run.estimatedInputTokens));
             row(detail,tr('RP tokens','rpShort'),num(run.rpTokens));
         }
-        });
     }
 }
-function appendActivatedMemories(panel,report){
-    if(!report)return;
-    const block=reportNode(panel,'section','stlo-report-primary stlo-activated');
-    reportHeading(block,reportLabel('memoryList','Activated memories'));
-    if(report.activationObserved!==true||!Array.isArray(report.memories)){
-        reportNote(block,reportLabel('activationUnconfirmed','Activation is unconfirmed.'));
-        return;
-    }
-    if(report.mode==='budget-only')appendActivatedTotals(block,report);
-    if(!report.memories.length){
-        reportNote(block,reportLabel('noMemories','No memories activated.'));
-        return;
-    }
-    const list=reportNode(block,'div','stlo-activated-list');
-    const more=reportNode(block,'button','menu_button',reportLabel('moreMemories','Show more memories'));
-    more.type='button';
-    let cursor=0;
-    more.onclick=()=>{
-        for(const entry of report.memories.slice(cursor,cursor+30)){
-            const details=reportNode(list,'details','stlo-report-section');
-            const summary=reportNode(details,'summary','');
-            const identity=reportNode(summary,'span','stlo-activated-identity');
-            reportNode(identity,'strong','',entry.title??'#'+entry.uid);
-            reportNote(identity,entry.world+' · '+reportNum(entry.tokens)+' '+reportLabel('tokens','tokens'));
-            details.ontoggle=async()=>{
-                if(!details.open)return;
-                details.ontoggle=null;
-                const body=reportNode(details,'div','stlo-report-section-body');
-                const note=reportNote(body,reportLabel('sourceCurrent','Current lorebook text'));
-                const value=reportNode(body,'div','stlo-memory-text');
-                try{
-                    const book=getCachedLorebook(entry.world)??await loadWorldInfo(entry.world);
-                    const stored=Object.hasOwn(book?.entries??{},entry.uid)?book.entries[entry.uid]:null;
-                    if(stored&&typeof stored.content==='string')value.textContent=stored.content;
-                    else note.textContent=reportLabel('sourceUnavailable','The lore entry is unavailable.');
-                }catch{
-                    note.textContent=reportLabel('sourceUnavailable','The lore entry is unavailable.');
-                }
-            };
-        }
-        cursor+=30;
-        more.hidden=cursor>=report.memories.length;
-    };
-    more.onclick();
-}
-function renderJevReport(panel, compare, refresh) {
+function openJevReport() {
     const report=currentJevReport();
-    panel.replaceChildren();
+    const panel=reportNode(null,'div','stlo-jev-report');
     const budgetOnly=report?.mode==='budget-only';
-    const heading=reportNode(panel,'header','stlo-report-toolbar');
-    const title=report ? (budgetOnly?translate('Latest lorebook budget report','stlo.metrics.budgetReport'):reportLabel('title','Jev search result')):
-        translate('Search results','stlo.tabs.report');
-    reportNode(heading,'h3','',title);
-    const tools=reportNode(heading,'div','stlo-report-tools');
-    if(Number.isFinite(report?.metricsTime))reportNode(tools,'time','stlo-report-timestamp',
-        new Date(report.metricsTime).toLocaleTimeString(stloDisplayLocale(),{hour:'2-digit',minute:'2-digit'}));
-    const refreshButton=reportNode(tools,'button','menu_button stlo-report-refresh');
-    refreshButton.type='button';
-    const refreshLabel=reportLabel('refresh','Refresh report');
-    refreshButton.setAttribute('aria-label',refreshLabel);
-    refreshButton.title=refreshLabel;
-    reportIcon(refreshButton,'rotate-right');
-    refreshButton.onclick=refresh;
+    reportNode(panel,'h3','',budgetOnly?translate('Latest lorebook budget report','stlo.metrics.budgetReport'):reportLabel('title','Jev search result'));
     appendReportOverview(panel,report,budgetOnly);
     appendReportBudget(panel,report,budgetOnly);
+    appendReportSearch(panel,report);
     appendReportRP(panel,report);
-    appendActivatedMemories(panel,report);
-    const compareButton=reportNode(panel,'button','menu_button stlo-open-comparison',translate('Compare memory searches','stlo.compare.title'));
-    compareButton.type='button';
-    compareButton.onclick=compare;
-    if(report&&!budgetOnly){
-        lazyReportSection(panel,reportLabel('searchUsage','Jev AI usage'),body=>appendReportSearch(body,report));
-    }
     appendMemoryMetrics(panel,report);
     const fields = budgetOnly ? [
         [translate('Status','stlo.jev.status'),report.phase==='cancelled'?jevStatusLabel('cancelled'):translate('Budget check complete','stlo.metrics.budgetComplete'),'overview'],
@@ -795,22 +688,19 @@ function renderJevReport(panel, compare, refresh) {
     for(const group of ['selection','partial','request']){
         const rows=detailRows.filter(row=>row[2]===group);
         if(!rows.length)continue;
-        lazyReportSection(panel,sectionLabels[group],section=>{
-            for(const [name,value] of rows)reportLine(section,name,typeof value==='number'||value===null?reportNum(value):value);
-            if(group==='request'&&!budgetOnly){
-                reportNote(section,translate('Provider usage and host estimates are different units; cached tokens are not added again. Actual billing and unreported usage are unknown.','stlo.metrics.units'));
-                if(report?.rpInjection){
-                    const rp=report.rpInjection;
-                    reportLine(section,translate('RP confirmed / excluded / unknown','stlo.metrics.rpFunnel'),[rp.confirmed,rp.excluded,rp.unknown].map(reportNum).join(' / '));
-                    reportLine(section,translate('Confirmed RP Jev memory: rendered individual tokens (host estimate)','stlo.metrics.rpTokens'),reportNum(rp.tokens)+' ('+rp.measured+'/'+rp.confirmed+' '+translate('measured','stlo.metrics.measured')+')');
-                }
+        const section=makeReportSection(panel,sectionLabels[group]);
+        for(const [name,value] of rows)reportLine(section,name,typeof value==='number'||value===null?reportNum(value):value);
+        if(group==='request'&&!budgetOnly){
+            reportNote(section,translate('Provider usage and host estimates are different units; cached tokens are not added again. Actual billing and unreported usage are unknown.','stlo.metrics.units'));
+            if(report?.rpInjection){
+                const rp=report.rpInjection;
+                reportLine(section,translate('RP confirmed / excluded / unknown','stlo.metrics.rpFunnel'),[rp.confirmed,rp.excluded,rp.unknown].map(reportNum).join(' / '));
+                reportLine(section,translate('Confirmed RP Jev memory: rendered individual tokens (host estimate)','stlo.metrics.rpTokens'),reportNum(rp.tokens)+' ('+rp.measured+'/'+rp.confirmed+' '+translate('measured','stlo.metrics.measured')+')');
             }
-        });
+        }
     }
     if(report?.error)reportNode(panel,'p','stlo-report-error',report.error);
-}
-function openJevReport() {
-    return openStloSettings('report');
+    return markStloPopup(new Popup(panel,POPUP_TYPE.TEXT,'',{okButton:translate('Close','stlo.jev.close'),leftAlign:true,allowVerticalScrolling:true}), 'standard').show();
 }
 function syncJevTopBar() {
     const bar = document.getElementById('extensionTopBar');
@@ -1283,22 +1173,259 @@ function setupEventHandlers() {
 
 
 
-let stloStylesReady;
-
+/** Format only the STLO dialog; other SillyTavern panels are unaffected. */
 function installStloModalStyles() {
-    if (!stloStylesReady) {
-        stloStylesReady = import('./stloUiStyles.mjs').then(({ popupStyles }) => {
-            if (document.getElementById('stlo-modal-styles')) return;
-            const style = document.createElement('style');
-            style.id = 'stlo-modal-styles';
-            style.textContent = popupStyles;
-            document.head.appendChild(style);
-        }).catch(error => {
-            stloStylesReady = null;
-            stloDebug('STLO popup styles:', error);
-        });
-    }
-    return stloStylesReady;
+    if (document.getElementById('stlo-modal-styles')) return;
+    const style = document.createElement('style');
+    style.id = 'stlo-modal-styles';
+    style.textContent = `
+        /* Size only STLO dialogs; no viewport listeners or global popup overrides. */
+        .popup.stlo-popup-shell {
+            --stlo-popup-width:540px;
+            box-sizing:border-box;
+            width:min(var(--stlo-popup-width),calc(100vw - 24px)) !important;
+            max-width:calc(100vw - 24px) !important;
+            max-width:calc(100dvw - 24px) !important;
+            min-width:0 !important;
+            min-height:0; max-height:calc(100dvh - 24px);
+        }
+        .popup.stlo-popup-compact { --stlo-popup-width:420px; }
+        .popup.stlo-popup-editor { --stlo-popup-width:680px; }
+        .popup.stlo-popup-shell .popup-body { min-height:0; }
+        .popup.stlo-popup-shell .popup-content { min-height:0; min-width:0; max-width:100%; overflow-wrap:anywhere; }
+        .popup.stlo-popup-shell .popup-controls { flex-wrap:wrap; gap:6px; }
+        .popup.stlo-popup-shell .popup-controls .menu_button { max-width:100%; white-space:normal; overflow-wrap:anywhere; }
+        .stlo-dialog-heading { display:flex; align-items:center; gap:8px; min-width:0; text-align:start; }
+        .stlo-dialog-heading > i { flex:none; opacity:.8; }
+        .stlo-dialog-heading > span { min-width:0; overflow-wrap:anywhere; }
+        .stlo-confirm-panel { display:grid; gap:10px; min-width:0; text-align:start; line-height:1.45; }
+        .stlo-confirm-panel :is(h3,p) { margin:0; }
+        .stlo-confirm-reason { border-inline-start:2px solid var(--SmartThemeQuoteColor,currentColor); padding-inline-start:9px; }
+        .stlo-modal-ui .stlo-choice-select {
+            line-height:1.4; min-height:2em; padding:4px 7px; font-variant-numeric:tabular-nums;
+            --stlo-choice-ink:var(--SmartThemeBodyColor,currentColor);
+            color:var(--stlo-choice-ink) !important;
+        }
+        .stlo-modal-ui .stlo-choice-select option { color:var(--SmartThemeBodyColor); background:var(--SmartThemeBlurTintColor); }
+        .stlo-modal-ui .stlo-priority-select:has(option[value="5"]:checked),
+        .stlo-modal-ui .stlo-priority-select option[value="5"] { --stlo-choice-ink:color-mix(in srgb,var(--SmartThemeBodyColor) 56%,#dc6863); color:var(--stlo-choice-ink); }
+        .stlo-modal-ui .stlo-priority-select:has(option[value="4"]:checked),
+        .stlo-modal-ui .stlo-priority-select option[value="4"] { --stlo-choice-ink:color-mix(in srgb,var(--SmartThemeBodyColor) 56%,#d29a49); color:var(--stlo-choice-ink); }
+        .stlo-modal-ui .stlo-priority-select:has(option:is([value="1"],[value="2"]):checked),
+        .stlo-modal-ui .stlo-priority-select option:is([value="1"],[value="2"]) { --stlo-choice-ink:color-mix(in srgb,var(--SmartThemeBodyColor) 56%,#6290cf); color:var(--stlo-choice-ink); }
+        .stlo-modal-ui .stlo-budget-mode-select:has(option:not([value="default"]):checked),
+        .stlo-modal-ui .stlo-budget-mode-select option:not([value="default"]) { --stlo-choice-ink:color-mix(in srgb,var(--SmartThemeBodyColor) 65%,#6290cf); color:var(--stlo-choice-ink); }
+        .stlo-modal-ui .stlo-preset-select:has(option[value="strict"]:checked),
+        .stlo-modal-ui .stlo-preset-select option[value="strict"] { --stlo-choice-ink:color-mix(in srgb,var(--SmartThemeBodyColor) 65%,#6290cf); color:var(--stlo-choice-ink); }
+        .stlo-modal-ui .stlo-preset-select:has(option[value="generous"]:checked),
+        .stlo-modal-ui .stlo-preset-select option[value="generous"] { --stlo-choice-ink:color-mix(in srgb,var(--SmartThemeBodyColor) 65%,#a67bca); color:var(--stlo-choice-ink); }
+        .stlo-modal-ui .stlo-jev-radio { align-items:center; min-width:0; gap:7px; padding-block:2px; }
+        .stlo-modal-ui .stlo-mode-icon { flex:none; width:17px; text-align:center; opacity:.72; }
+        .stlo-modal-ui .stlo-jev-radio > span { min-width:0; overflow-wrap:anywhere; }
+        .stlo-modal-ui .stlo-jev-radio:has(input:checked) .stlo-mode-icon { opacity:1; color:var(--SmartThemeQuoteColor,currentColor); }
+        .stlo-modal-ui .stlo-jev-style-row { flex-wrap:wrap; }
+        .stlo-jev-expanded h3 { overflow-wrap:anywhere; text-align:start; }
+        .stlo-jev-report {
+            width:100%; min-width:0; display:flex; flex-direction:column; gap:11px; text-align:start; box-sizing:border-box;
+            --stlo-report-rule:color-mix(in srgb,var(--SmartThemeBodyColor) 21%,transparent);
+            --stlo-report-tint:color-mix(in srgb,var(--SmartThemeBodyColor) 5%,transparent);
+        }
+        .stlo-jev-report *, .stlo-jev-report *::before { box-sizing:border-box; }
+        .stlo-jev-report h3 { margin:0; font-size:1.15em; line-height:1.35; text-align:start; }
+        .stlo-jev-report h4 { margin:0; font-size:.98em; line-height:1.4; text-align:start; }
+        .stlo-report-overview { display:grid; gap:7px; min-width:0; }
+        .stlo-report-status { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:5px; font-size:.86em; opacity:.85; }
+        .stlo-report-time { font-variant-numeric:tabular-nums; white-space:nowrap; }
+        .stlo-report-hero { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 7px; min-width:0; }
+        .stlo-report-hero > strong { font-size:1.85em; font-weight:700; line-height:1.1; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+        .stlo-report-hero > span { font-size:.9em; font-weight:600; }
+        .stlo-report-hero > small { flex:0 1 auto; }
+        .stlo-report-funnel,.stlo-report-rp-grid,.stlo-report-search-grid { display:grid; gap:6px; min-width:0; }
+        .stlo-report-funnel { grid-template-columns:repeat(4,minmax(0,1fr)); padding:8px 5px; border-radius:8px; background:var(--stlo-report-tint); }
+        .stlo-report-rp-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+        .stlo-report-search-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px 12px; }
+        .stlo-report-stat { display:grid; align-content:start; gap:3px; min-width:0; text-align:start; }
+        .stlo-report-stat small { font-size:.79em; line-height:1.35; opacity:.78; overflow-wrap:anywhere; }
+        .stlo-report-stat strong { font-size:1.22em; font-variant-numeric:tabular-nums; line-height:1.3; overflow-wrap:anywhere; }
+        .stlo-report-funnel .stlo-report-stat,.stlo-report-rp-grid .stlo-report-stat { text-align:center; }
+        .stlo-report-funnel .stlo-report-stat { border-inline-end:1px solid var(--stlo-report-rule); }
+        .stlo-report-funnel .stlo-report-stat:last-child { border:0; }
+        .stlo-report-primary { display:grid; gap:7px; min-width:0; padding-block-start:11px; border-top:1px solid var(--stlo-report-rule); }
+        .stlo-report-heading { display:flex; align-items:center; gap:7px; min-width:0; }
+        .stlo-report-heading i { flex:none; width:16px; text-align:center; opacity:.78; }
+        .stlo-report-budget-number > strong { font-size:1.5em; }
+        .stlo-report-budget-bar { display:block; width:100%; height:7px; border:0; border-radius:5px; overflow:hidden; accent-color:var(--SmartThemeQuoteColor,var(--SmartThemeEmColor)); }
+        .stlo-report-book-preview { display:flex; align-items:baseline; flex-wrap:wrap; gap:6px; font-size:.88em; min-width:0; }
+        .stlo-report-book-preview i { flex:none; opacity:.65; }
+        .stlo-report-book-name { flex:1 1 40%; min-width:0; overflow-wrap:anywhere; }
+        .stlo-report-note { display:block; opacity:.77; font-size:.79em; line-height:1.45; overflow-wrap:anywhere; }
+        .stlo-report-section { border:1px solid var(--stlo-report-rule); border-radius:8px; margin:0; min-width:0; width:100%; }
+        .stlo-report-section > summary { display:flex; align-items:center; gap:8px; min-width:0; list-style:none; cursor:pointer; font-weight:600; padding:9px 10px; line-height:1.4; overflow-wrap:anywhere; }
+        .stlo-report-section > summary::-webkit-details-marker { display:none; }
+        .stlo-report-section > summary::before { content:""; flex:none; border-inline-start:6px solid currentColor; border-block:4px solid transparent; opacity:.75; }
+        .stlo-report-section[open] > summary::before { transform:rotate(90deg); }
+        .stlo-report-section > summary:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+        .stlo-report-section-body { display:grid; gap:3px; padding:3px 10px 10px; min-width:0; }
+        .stlo-report-section[open] > .stlo-report-section-body { border-top:1px solid var(--stlo-report-rule); }
+        .stlo-report-row { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,42%); align-items:baseline; gap:8px; padding-block:4px; font-size:.88em; line-height:1.4; min-width:0; }
+        .stlo-report-row > span:first-child { min-width:0; overflow-wrap:anywhere; }
+        .stlo-report-value { min-width:0; text-align:end; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; font-weight:600; }
+        .stlo-report-book-card { display:grid; gap:2px; min-width:0; padding:8px 0; border-bottom:1px solid var(--stlo-report-rule); }
+        .stlo-report-book-card:last-child { border-bottom:0; }
+        .stlo-report-book-card > strong { overflow-wrap:anywhere; line-height:1.4; margin-bottom:3px; }
+        .stlo-report-book-card > .stlo-report-section { border:0; background:var(--stlo-report-tint); }
+        .stlo-report-book-card > .stlo-report-section > summary { font-size:.83em; font-weight:500; padding:5px 7px; }
+        .stlo-report-error { overflow-wrap:anywhere; }
+        @media (max-width:360px) {
+            .stlo-report-funnel { grid-template-columns:repeat(2,minmax(0,1fr)); }
+            .stlo-report-funnel .stlo-report-stat:nth-child(2n) { border:0; }
+            .stlo-report-row { gap:6px; }
+        }
+        .stlo-modal-ui { display: flex; flex-direction: column; align-items: stretch; gap: 7px; width: 100%; min-width: 0; box-sizing: border-box; text-align: left; }
+        .stlo-modal-ui .stlo-section { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; width: 100%; min-width: 0; margin: 0; padding: 0 0 10px; border-bottom: 1px solid var(--SmartThemeBorderColor); text-align: left; box-sizing: border-box; }
+        .stlo-modal-ui .stlo-section:last-child { padding-bottom: 0; border-bottom: none; }
+        .stlo-modal-ui .stlo-section[hidden] { display: none; }
+        .stlo-modal-ui h3, .stlo-modal-ui h4, .stlo-modal-ui h5 { margin: 0; line-height: 1.35; text-align: left; }
+        .stlo-modal-ui h3 { margin-bottom: 3px; }
+        .stlo-modal-ui small { display: block; margin: 0; line-height: 1.4; text-align: left; opacity: .85; }
+        .stlo-modal-ui .stlo-section > select, .stlo-modal-ui .stlo-budget-options > select { width: min(100%, 320px) !important; max-width: 100%; min-width: 0; box-sizing: border-box; margin: 2px 0 0 !important; }
+        .stlo-modal-ui .stlo-section > input[type="number"] { width: min(100%, 220px) !important; max-width: 100%; min-width: 0; box-sizing: border-box; margin: 2px 0 0 !important; }
+        .stlo-modal-ui .stlo-field-heading, .stlo-modal-ui .stlo-option-line { display: flex; align-items: center; justify-content: flex-start; gap: 7px; width: 100%; min-width: 0; }
+        .stlo-modal-ui .stlo-option-line { gap: 6px; }
+        .stlo-modal-ui .stlo-toggle-block { display: flex; flex-direction: column; align-items: flex-start; gap: 0; width: 100%; margin: 2px 0 0; }
+        .stlo-modal-ui .stlo-checkrow { display: inline-flex; align-items: center; justify-content: flex-start; gap: 7px; width: auto; max-width: 100%; min-width: 0; margin: 0; line-height: 1.35; text-align: left; }
+        .stlo-modal-ui .stlo-checkrow input[type="checkbox"] { width: 16px !important; height: 16px !important; min-width: 16px !important; max-width: 16px !important; min-height: 16px !important; max-height: 16px !important; flex: 0 0 16px; aspect-ratio: 1; border-radius: 3px !important; box-sizing: border-box; margin: 0 !important; padding: 0 !important; }
+        .stlo-modal-ui .checkbox_label > .checkmark { display: none; }
+        .stlo-modal-ui .stlo-info { position: relative; display: inline-flex; align-items: center; flex: 0 0 auto; margin: 0; padding: 0; }
+        .stlo-modal-ui .stlo-info > summary { display: inline-flex; align-items: center; justify-content: flex-start; width: 22px; height: 22px; box-sizing: border-box; border: 0; border-radius: 50%; font-size: 0; line-height: 1; opacity: .8; list-style: none; cursor: pointer; user-select: none; }
+        .stlo-modal-ui .stlo-info > summary::before { content: "i"; display: inline-flex; align-items: center; justify-content: center; width: 12px; height: 12px; border: 1px solid currentColor; border-radius: 50%; box-sizing: border-box; font-size: 9px; font-style: normal; font-weight: 700; line-height: 1; }
+        .stlo-modal-ui .stlo-info > summary::-webkit-details-marker { display: none; }
+        .stlo-modal-ui .stlo-info > summary::marker { content: ""; }
+        .stlo-modal-ui .stlo-info > summary:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+        .stlo-modal-ui .stlo-info[open] > summary { opacity: 1; }
+        .stlo-modal-ui .stlo-info-body { display: none; }
+        .stlo-info-popup { position: fixed; z-index: 2147483000; width: min(270px, calc(100vw - 24px)); max-width: calc(100vw - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; box-sizing: border-box; padding: 9px 11px; border: 1px solid var(--SmartThemeBorderColor); border-radius: 7px; background: var(--SmartThemeBlurTintColor, #f8f3e9); color: var(--SmartThemeBodyColor, #333); box-shadow: 0 3px 12px rgba(0,0,0,.18); text-align: left; }
+        .stlo-info-popup[hidden] { display: none !important; }
+        .stlo-info-popup small { display: block; margin: 0; font-size: 14px; line-height: 1.5; color: inherit; }
+        .stlo-info-popup small + small { margin-top: 6px; }
+        .stlo-info-popup [data-i18n="stlo.jev.modeHelp"],
+        .stlo-info-popup [data-i18n="stlo.jev.adaptiveHelp"] { white-space: pre-line; }
+        .stlo-modal-ui .stlo-jev-advanced { width: 100%; box-sizing: border-box; margin: 2px 0; }
+        .stlo-modal-ui .stlo-jev-advanced > summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
+        .stlo-modal-ui .stlo-jev-advanced-body { display: flex; flex-direction: column; gap: 7px; padding: 7px 0 0 6px; width:100%; box-sizing:border-box; min-width:0; }
+        .stlo-modal-ui .stlo-scope-name { font-weight: 600; overflow-wrap: anywhere; }
+        .stlo-modal-ui .stlo-character-line { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; min-width:0; max-width:100%; }
+        .stlo-modal-ui .stlo-character-line > span { font-size:.9em; font-weight:400; }
+        .stlo-modal-ui .stlo-character-line > strong { font-size:1.05em; font-weight:700; overflow-wrap:anywhere; min-width:0; }
+        .stlo-modal-ui .stlo-reading-summary > small { display:inline; margin-inline-start:7px; font-weight:400; }
+        .stlo-modal-ui .stlo-legacy-book { width: 100%; margin: 2px 0 0; }
+        .stlo-modal-ui .stlo-legacy-book[hidden] { display: none !important; }
+        .stlo-jev-settings { gap:6px; }
+        .stlo-jev-settings > .stlo-section { gap:4px; padding-bottom:7px; }
+        .stlo-jev-settings > .stlo-section:last-child { padding-bottom:0; }
+        .stlo-jev-settings .stlo-jev-advanced { margin:0; }
+        .stlo-jev-settings .stlo-jev-advanced > summary { padding:3px 0; }
+        .stlo-jev-settings .stlo-jev-advanced-body { gap:5px; padding-top:5px; }
+        .stlo-jev-settings .stlo-jev-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); gap:6px 12px; align-items:stretch; width:100%; min-width:0; }
+        .stlo-jev-settings .stlo-jev-limit-fields { padding-top:4px; }
+        .stlo-jev-settings .stlo-jev-field { display:flex; flex-direction:column; justify-content:space-between; align-items:stretch; gap:2px; min-width:0; }
+        .stlo-jev-settings .stlo-jev-field .stlo-field-heading { gap:4px; }
+        .stlo-jev-settings .stlo-jev-field .stlo-field-heading > label { min-width:0; overflow-wrap:anywhere; text-align:left; }
+        .stlo-jev-settings .stlo-jev-style-row > select { flex:1 1 7em; min-width:0; margin:0 !important; }
+        .stlo-jev-settings .stlo-jev-style-row > label { flex:0 0 auto; white-space:nowrap; gap:4px; }
+        .stlo-jev-settings .stlo-jev-field > :is(select,input[type="number"]) { width:100% !important; min-width:0; max-width:100%; min-height:1.8em; box-sizing:border-box; margin:0 !important; }
+        .stlo-modal-ui .stlo-jev-prompt-library { display:grid; gap:5px; width:100%; min-width:0; text-align:start; margin-block:7px; }
+        .stlo-modal-ui .stlo-jev-prompt-library :is(.stlo-jev-prompt-heading,.stlo-jev-prompt-selection,.stlo-jev-prompt-tools) { display:flex; align-items:center; gap:4px; min-width:0; }
+        .stlo-modal-ui .stlo-jev-prompt-heading { justify-content:space-between; flex-wrap:wrap; }
+        .stlo-modal-ui .stlo-jev-prompt-heading .stlo-field-heading { flex:1 1 auto; width:auto; min-width:0; }
+        .stlo-modal-ui .stlo-jev-prompt-tools { flex:0 0 auto; }
+        .stlo-modal-ui .stlo-jev-prompt-selection select { flex:1 1 0; min-width:0; width:auto !important; margin:0 !important; }
+        .stlo-modal-ui .stlo-jev-prompt-library .stlo-jev-prompt-icon.menu_button { display:inline-flex; flex:0 0 max(24px,1.75em); align-items:center; justify-content:center; width:max(24px,1.75em) !important; min-width:24px !important; max-width:none !important; min-height:24px; height:max(24px,1.75em); padding:2px; font-size:.9em; margin:0 !important; box-sizing:border-box; white-space:nowrap; }
+        .stlo-modal-ui .stlo-jev-prompt-icon i { pointer-events:none; }
+        .stlo-modal-ui .stlo-jev-prompt-library textarea.text_pole, .stlo-jev-expanded textarea.text_pole { margin:0; width:100%; box-sizing:border-box; line-height:1.4; resize:vertical; }
+        .stlo-modal-ui .stlo-jev-prompt-library textarea[readonly] { opacity:.86; }
+        .stlo-jev-expanded h3 { margin:0 0 7px; }
+        .stlo-jev-expanded textarea.text_pole { min-height:7em; max-height:min(52dvh,30rem); }
+        .stlo-modal-ui .stlo-jev-prompt-library :is(.stlo-jev-prompt-status:empty,input[type="file"]) { display:none !important; }
+        .stlo-modal-ui .stlo-jev-radio { display: flex; font-weight: normal; }
+        .stlo-modal-ui .stlo-jev-radio input { flex: 0 0 auto; }
+        .stlo-modal-ui .stlo-jev-actions { display:flex; flex-wrap:wrap; align-items:center; gap:6px; width:100%; min-width:0; }
+        .stlo-modal-ui .stlo-jev-actions > .menu_button { display:inline-flex; align-items:center; justify-content:center; flex:0 0 auto; width:auto !important; min-width:max-content !important; max-width:100%; margin:0 !important; padding:4px 8px; white-space:nowrap !important; word-break:keep-all; overflow-wrap:normal; }
+        #stlo-jev-topbar[data-status="running"], #stlo-jev-topbar[data-status="preparing"] { opacity: .65; }
+        #stlo-jev-topbar[data-status="retry"], #stlo-jev-topbar[data-status="cancelled"] { color: var(--SmartThemeQuoteColor, inherit); }
+        .stlo-modal-ui .stlo-order-controls { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; margin: 3px 0 0; padding: 7px 0 0 12px; width: 100%; box-sizing: border-box; }
+        .stlo-modal-ui .stlo-order-controls[hidden] { display: none !important; }
+        .stlo-modal-ui .stlo-inline-number { display: flex; align-items: center; justify-content: flex-start; flex-wrap: wrap; gap: 7px; }
+        .stlo-modal-ui .stlo-inline-number input[type="number"] { width: 110px !important; max-width: 100%; }
+        .stlo-modal-ui .stlo-budget-options { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; width: 100%; }
+        .stlo-modal-ui .stlo-budget-value { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; width: 100%; }
+        .stlo-modal-ui .stlo-budget-value input[type="number"] { width: 130px !important; max-width: 100%; margin: 0 !important; }
+        .stlo-modal-ui .stlo-advanced-drawer { width:100%; margin:3px 0 0; box-sizing:border-box; }
+        .stlo-modal-ui .stlo-advanced-drawer > summary { cursor:pointer; font-weight:600; padding:4px 0; }
+        .stlo-modal-ui .stlo-advanced-drawer > .stlo-group-body { padding-top:6px; width:100%; box-sizing:border-box; }
+        .stlo-modal-ui .stlo-group-cards { display:flex; flex-direction:column; gap:8px; margin-top:8px; width:100%; min-width:0; }
+        .stlo-modal-ui .stlo-group-cards:empty { margin-top:0; }
+        .stlo-modal-ui .stlo-group-card { display:flex; flex-direction:column; gap:6px; border:1px solid var(--SmartThemeBorderColor); border-radius:7px; padding:9px; width:100%; min-width:0; box-sizing:border-box; }
+        .stlo-modal-ui .stlo-group-card-head { display:flex; align-items:center; justify-content:space-between; gap:6px; }
+        .stlo-modal-ui .stlo-group-card select { min-width:0; max-width:100%; margin:0 !important; box-sizing:border-box; }
+        .stlo-modal-ui .stlo-group-card > select { width:100% !important; }
+        .stlo-modal-ui .stlo-group-card .stlo-group-priority { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,156px); gap:6px; align-items:center; }
+        .stlo-modal-ui .stlo-group-card .stlo-group-priority select { width:100% !important; }
+        .stlo-modal-ui .stlo-group-card .stlo-group-adjust-row { display:flex; align-items:center; gap:5px; flex-wrap:wrap; }
+        .stlo-modal-ui .stlo-group-card .stlo-group-adjust-row .stlo-option-line { width:auto; flex:1 1 auto; }
+        .stlo-modal-ui .stlo-group-card input.stlo-group-adjustment { width:86px !important; max-width:100%; min-width:0; margin:0 !important; box-sizing:border-box; }
+        .stlo-modal-ui .stlo-group-card input.stlo-group-adjustment[hidden] { display:none !important; }
+        .stlo-modal-ui .stlo-group-card .stlo-group-remove.menu_button { display:inline-flex; flex:0 0 25px; width:25px !important; min-width:25px; height:25px; align-items:center; justify-content:center; margin:0 !important; }
+        .stlo-modal-ui .stlo-group-add.menu_button { display:inline-flex; align-items:center; justify-content:center; gap:6px; width:auto !important; min-width:max-content; max-width:100%; margin:8px 0 0 !important; padding:4px 10px; white-space:nowrap; word-break:keep-all; }
+        .stlo-modal-ui .stlo-advanced-drawer .stlo-group-body > .stlo-toggle-block { margin-top:5px; }
+        .stlo-book-manager { gap:10px; }
+        .stlo-book-manager .stlo-manager-top { gap:6px; padding-bottom:9px; }
+        .stlo-book-manager .stlo-manager-heading { display:flex; flex-wrap:wrap; align-items:center; gap:7px; padding-bottom:3px; }
+        .stlo-book-manager .stlo-manager-heading h3 { margin:0; }
+        .stlo-book-manager .stlo-manager-heading i { font-size:1.05em; }
+        .stlo-book-manager .stlo-manager-report.menu_button {
+            margin:0; margin-inline-start:auto; flex:0 0 auto; width:auto !important; white-space:nowrap; font-size:.85em;
+        }
+        .stlo-book-manager .stlo-book-cards { display:flex; flex-direction:column; gap:9px; width:100%; min-width:0; }
+        .stlo-book-manager .stlo-book-cards:empty { display:none; }
+        .stlo-book-manager .stlo-book-card { position:relative; width:100%; min-width:0; box-sizing:border-box; border:1px solid var(--SmartThemeBorderColor, #8885); border-radius:8px; }
+        .stlo-book-manager .stlo-book-disclosure { width:100%; margin:0; box-sizing:border-box; }
+        .stlo-book-manager .stlo-book-disclosure > summary { display:flex; align-items:center; gap:8px; cursor:pointer; min-width:0; padding:10px 42px 10px 12px; list-style:none; }
+        .stlo-book-manager .stlo-book-disclosure > summary::-webkit-details-marker { display:none; }
+        .stlo-book-manager .stlo-book-disclosure > summary::before { content:""; flex:0 0 7px; width:7px; height:7px; border-right:1.5px solid currentColor; border-bottom:1.5px solid currentColor; transform:rotate(-45deg); opacity:.75; }
+        .stlo-book-manager .stlo-book-disclosure[open] > summary::before { transform:rotate(45deg); }
+        .stlo-book-manager .stlo-book-heading { display:flex; flex-direction:column; gap:2px; min-width:0; overflow-wrap:anywhere; }
+        .stlo-book-manager .stlo-book-title { font-size:1em; line-height:1.35; }
+        .stlo-book-manager .stlo-book-summary { font-size:.82em; font-weight:400; opacity:.72; }
+        .stlo-book-manager .stlo-book-remove.menu_button { position:absolute; top:10px; right:10px; display:inline-flex; align-items:center; justify-content:center; width:25px !important; min-width:25px; height:25px; padding:0; margin:0 !important; }
+        .stlo-book-manager .stlo-book-body { padding:11px; border-top:1px solid var(--SmartThemeBorderColor, #8885); box-sizing:border-box; min-width:0; }
+        .stlo-book-manager .stlo-book-picker { width:100% !important; min-width:0; margin:0 !important; box-sizing:border-box; }
+        .stlo-book-manager .stlo-book-editor { display:flex; flex-direction:column; gap:8px; min-width:0; }
+        .stlo-book-manager .stlo-book-editor .stlo-section { gap:5px; padding-bottom:8px; }
+        .stlo-book-manager .stlo-book-editor .stlo-section:last-child { padding-bottom:0; }
+        .stlo-book-manager .stlo-book-editor .stlo-section > select, .stlo-book-manager .stlo-budget-options > select { width:100% !important; }
+        .stlo-book-manager .stlo-book-advanced { width:100%; }
+        .stlo-book-manager .stlo-book-advanced > summary { font-weight:600; cursor:pointer; padding:3px 0; }
+        .stlo-book-manager .stlo-book-advanced-body { display:flex; flex-direction:column; gap:4px; padding:7px 0 0; min-width:0; }
+        .stlo-book-manager .stlo-book-advanced-body > .stlo-toggle-block { margin:0; }
+        .stlo-book-manager .stlo-book-vector { display:flex; flex-direction:column; gap:4px; width:100%; min-width:0; margin-top:4px; }
+        .stlo-book-manager .stlo-book-vector input { width:min(100%, 156px) !important; margin:0 !important; }
+        .stlo-book-manager .stlo-manager-add.menu_button { display:inline-flex; align-items:center; justify-content:center; gap:6px; width:100% !important; min-width:0; padding:7px; margin:0 !important; white-space:nowrap; word-break:keep-all; }
+        .stlo-book-manager .stlo-manager-status:empty, .stlo-book-manager .stlo-manager-empty[hidden] { display:none !important; }
+        @media (max-width: 480px) {
+            .stlo-modal-ui { gap: 6px; }
+            .stlo-book-manager .stlo-book-body { padding:9px; }
+            .stlo-modal-ui .stlo-section { gap: 5px; padding-bottom: 8px; }
+            .stlo-modal-ui .stlo-jev-prompt-heading .stlo-field-heading { flex:1 1 130px; }
+            .stlo-modal-ui .stlo-group-card .stlo-group-priority { grid-template-columns:minmax(0,1fr) minmax(0,132px); }
+        }
+        @media (max-width:360px) {
+            .stlo-modal-ui .stlo-group-card .stlo-group-priority { grid-template-columns:minmax(0,1fr); }
+            .stlo-modal-ui .stlo-manager-report.menu_button { margin-inline-start:0; max-width:100%; white-space:normal; }
+            .stlo-modal-ui .stlo-jev-style-row > select { flex-basis:100%; }
+        }
+    `;
+    document.head.appendChild(style);
 }
 
 /**
@@ -1307,9 +1434,9 @@ function installStloModalStyles() {
  * Global and chat lorebooks are not included in the default filter.
  * No active character means all lorebooks are available.
  */
-function getCurrentCharacterLinkedLorebooks(chid = this_chid) {
-    if (chid === undefined || chid === null) return null;
-    const character = characters?.[chid];
+function getCurrentCharacterLinkedLorebooks() {
+    if (this_chid === undefined || this_chid === null) return null;
+    const character = characters?.[this_chid];
     if (!character) return null;
 
     const books = new Set();
@@ -1318,7 +1445,7 @@ function getCurrentCharacterLinkedLorebooks(chid = this_chid) {
 
     let fileName = '';
     try {
-        fileName = getCharaFilename(chid);
+        fileName = getCharaFilename(this_chid);
     } catch (error) {
         console.warn('🦥 STLO', '[STLO] Could not resolve character filename for linked lorebooks:', error);
     }
@@ -1337,198 +1464,10 @@ function getCurrentCharacterLinkedLorebooks(chid = this_chid) {
  * the current character's attached lorebooks.
  */
 async function openLorebookBudgetFromMenu() {
-    return openStloSettings();
+    return openLorebookSettings();
 }
 
-let stloSettingsDialog = null;
-
-async function openStloSettings(initialTab = 'budget', worldName = null) {
-    await installStloModalStyles();
-    if (stloSettingsDialog) {
-        stloSettingsDialog.showTab(initialTab, worldName);
-        return stloSettingsDialog.closed;
-    }
-    const root = reportNode(null, 'div', 'stlo-settings');
-    const title = reportNode(root, 'h3', 'stlo-settings-title', slothToastTitle());
-    title.id = 'stlo-settings-title';
-    const tabs = reportNode(root, 'div', 'stlo-tabs');
-    tabs.setAttribute('role', 'tablist');
-    tabs.setAttribute('aria-labelledby', title.id);
-    const entries = [
-        ['budget', translate('Budget', 'stlo.tabs.budget')],
-        ['jev', translate('Jev recall', 'stlo.tabs.jev')],
-        ['report', translate('Search results', 'stlo.tabs.report')],
-    ];
-    const listeners = [];
-    const views = new Map();
-    let active = true;
-    let currentTab;
-    let closePrompt = false;
-    let comparison;
-    let reportView;
-    let reportSnapshot;
-    let overview;
-    let comparisonRoot;
-    let disposeHelp;
-
-    async function showComparison() {
-        if (comparisonRoot) return;
-        const section = reportNode(views.get('report').panel, 'div', 'stlo-comparison');
-        comparisonRoot = section;
-        overview.hidden = true;
-        const back = () => {
-            comparison?.dispose();
-            comparison = null;
-            section.remove();
-            comparisonRoot = null;
-            overview.hidden = false;
-            updateReport();
-            overview.querySelector('.stlo-open-comparison')?.focus();
-        };
-        const status = reportNode(section, 'p', '', translate('Loading memory comparison…', 'stlo.compare.loading'));
-        status.setAttribute('role', 'status');
-        try {
-            const { mountMemoryComparison } = await import('./memoryComparisonUi.mjs');
-            if (!active || comparisonRoot !== section) return;
-            status.remove();
-            comparison = mountMemoryComparison(section, {
-                capture: captureMemoryComparison,
-                tr: translate,
-                number: reportNum,
-                elapsed: reportSeconds,
-                back,
-                stageMode: mode => {
-                    showTab('jev');
-                    views.get('jev').button.focus();
-                    return views.get('jev').handle.stageMode(mode);
-                },
-            });
-        } catch (error) {
-            if (!active || comparisonRoot !== section) return;
-            stloDebug('Memory comparison UI:', error);
-            status.textContent = translate('Could not open memory comparison.', 'stlo.compare.openError');
-            const button = reportNode(section, 'button', 'menu_button', translate('Back to search results', 'stlo.compare.back'));
-            button.type = 'button';
-            button.onclick = back;
-        }
-    }
-
-    function updateReport(force = false) {
-        const next = currentJevReport();
-        if (force || reportSnapshot !== next) {
-            reportSnapshot = next;
-            disposeHelp?.hide();
-            renderJevReport(reportView, showComparison, () => {
-                updateReport(true);
-                reportView.querySelector('.stlo-report-toolbar button')?.focus();
-            });
-        }
-    }
-
-    function showTab(tab, book = null) {
-        if (active && currentTab === tab && !book) {
-            if (tab === 'report' && !comparisonRoot) updateReport();
-            return;
-        }
-        const previous = views.get(currentTab);
-        const next = views.get(tab);
-        if (!next || !active) return;
-        if (previous !== next && previous) {
-            disposeHelp?.hide();
-            previous.button.setAttribute('aria-selected', 'false');
-            previous.button.tabIndex = -1;
-            previous.panel.hidden = true;
-        }
-        currentTab = tab;
-        next.button.setAttribute('aria-selected', 'true');
-        next.button.tabIndex = 0;
-        next.panel.hidden = false;
-        if (tab === 'budget') {
-            if (!next.handle) next.handle = mountLorebookBudget(next.panel, book);
-            else if (book) void next.handle.openBook(book);
-        } else if (tab === 'jev') {
-            if (!next.handle) next.handle = mountJevSettings(next.panel, listeners, () => active);
-        } else {
-            if (!reportView) {
-                overview = reportNode(next.panel, 'div', 'stlo-report-view');
-                reportView = reportNode(overview, 'div', 'stlo-jev-report');
-            }
-            if (!comparisonRoot) updateReport();
-        }
-    }
-
-    for (const [key, label] of entries) {
-        const button = reportNode(tabs, 'button', 'stlo-tab', label);
-        button.type = 'button';
-        button.id = `stlo-tab-${key}`;
-        button.dataset.tab = key;
-        button.tabIndex = -1;
-        button.setAttribute('role', 'tab');
-        button.setAttribute('aria-selected', 'false');
-        const panel = reportNode(root, 'div', 'stlo-panel');
-        panel.id = `stlo-panel-${key}`;
-        panel.hidden = true;
-        panel.setAttribute('role', 'tabpanel');
-        panel.setAttribute('aria-labelledby', button.id);
-        button.setAttribute('aria-controls', panel.id);
-        views.set(key, { button, panel });
-    }
-    tabs.onclick = event => {
-        const key = event.target.closest('[data-tab]')?.dataset.tab;
-        if (key) showTab(key);
-    };
-    tabs.onkeydown = event => {
-        const index = entries.findIndex(([key]) => key === event.target.dataset.tab);
-        if (index < 0) return;
-        const offsets = { ArrowLeft: -1, ArrowRight: 1 };
-        const offset = offsets[event.key];
-        const next = event.key === 'Home' ? 0 : event.key === 'End' ? entries.length - 1 :
-            offset ? (index + offset + entries.length) % entries.length : null;
-        if (next === null) return;
-        event.preventDefault();
-        showTab(entries[next][0]);
-        views.get(entries[next][0]).button.focus();
-    };
-
-    const popup = markStloPopup(new Popup(root, POPUP_TYPE.TEXT, '', {
-        okButton: translate('Close', 'stlo.jev.close'),
-        leftAlign: true,
-        allowVerticalScrolling: true,
-        async onClosing() {
-            const budget = views.get('budget').handle;
-            const jev = views.get('jev').handle;
-            if (closePrompt || budget?.isBusy?.() || jev?.isBusy?.()) return false;
-            if (!budget?.hasUnsavedChanges?.() && !jev?.isDirty?.()) return true;
-            closePrompt = true;
-            try {
-                const message = reportNode(null, 'p', 'stlo-confirm-panel', translate('Discard unsaved changes in this window?', 'stlo.tabs.discard'));
-                const result = await markStloPopup(new Popup(message, POPUP_TYPE.CONFIRM, '', {
-                    okButton: translate('Discard changes', 'stlo.tabs.discardButton'),
-                    cancelButton: translate('Keep editing', 'stlo.tabs.keepEditing'),
-                }), 'compact').show();
-                return result === 1 || result === true;
-            } finally {
-                closePrompt = false;
-            }
-        },
-        onClose() {
-            active = false;
-            disposeHelp?.dispose();
-            comparison?.dispose();
-            for (const view of views.values()) view.handle?.dispose?.();
-            removeModalListeners(listeners);
-            stloSettingsDialog = null;
-        },
-    }), 'editor');
-    popup.dlg.classList.add('stlo-settings-popup');
-    showTab(initialTab, worldName);
-    const closed = popup.show();
-    stloSettingsDialog = { showTab, closed };
-    disposeHelp = setupStloInfoPopups(root);
-    return closed;
-}
-
-/** Add the unified STLO entry to SillyTavern's extensions menu. */
+/** Add a Font Awesome book entry only to SillyTavern's extensions menu. */
 function addLorebookBudgetMenuItem() {
     const menu = document.getElementById('extensionsMenu');
     if (!menu) return;
@@ -1536,8 +1475,7 @@ function addLorebookBudgetMenuItem() {
         if (document.getElementById(id)) return;
         const container = document.createElement('div');
         container.className = 'extension_container';
-        const item = document.createElement('button');
-        item.type = 'button';
+        const item = document.createElement('div');
         item.id = id;
         item.className = 'list-group-item flex-container flexGap5';
         const icon = document.createElement('div');
@@ -1549,7 +1487,8 @@ function addLorebookBudgetMenuItem() {
         container.appendChild(item);
         menu.appendChild(container);
     };
-    add('stlo_budget_menu_item', 'fa-scale-balanced', slothToastTitle(), openLorebookBudgetFromMenu);
+    add('stlo_budget_menu_item', 'fa-scale-balanced', translate('Lorebook Budget Management', 'stlo.menu.budget'), openLorebookBudgetFromMenu);
+    add('stlo_jev_settings_menu_item', 'fa-key', translate('Lorebook Jev Recall', 'stlo.menu.jevRecall'), openJevSettings);
 }
 
 /**
@@ -1659,7 +1598,24 @@ function restrictNativeVectorActivations(entries) {
 function installPerLorebookVectorThresholds() {
     if (window.fetch.__stloPerLorebookThresholds) return;
     const nativeFetch = window.fetch.bind(window);
-    const queryWorldVectors = async (input, init, request) => {
+    const wrappedFetch = async (input, init) => {
+        if (typeof input !== 'string'
+            || (input !== '/api/vector/query-multi' && !input.startsWith('/api/vector/query-multi?'))
+            || !init || typeof init.body !== 'string') {
+            return nativeFetch(input, init);
+        }
+
+        let request;
+        try {
+            request = JSON.parse(init.body);
+        } catch {
+            return nativeFetch(input, init);
+        }
+        if (!Array.isArray(request.collectionIds) || request.collectionIds.length === 0
+            || !request.collectionIds.every(id => typeof id === 'string' && id.startsWith('world_'))) {
+            return nativeFetch(input, init);
+        }
+
         const worldByCollection = getVectorWorldByCollection();
         const originalThreshold = Number.isFinite(Number(request.threshold))
             ? Number(request.threshold) : 0;
@@ -1744,25 +1700,6 @@ function installPerLorebookVectorThresholds() {
             new Set(ids.flatMap(id => Array.isArray(allById.get(id)?.hashes) ? allById.get(id).hashes : []))]));
         return attachNativeVectorReceipt(response, pass, thresholds, groupHits);
     };
-    const wrappedFetch = (input, init) => {
-        if (typeof input !== 'string'
-            || (input !== '/api/vector/query-multi' && !input.startsWith('/api/vector/query-multi?'))
-            || !init || typeof init.body !== 'string') {
-            return nativeFetch(input, init);
-        }
-
-        let request;
-        try {
-            request = JSON.parse(init.body);
-        } catch {
-            return nativeFetch(input, init);
-        }
-        const ids = request?.collectionIds;
-        if (!Array.isArray(ids) || !ids.length || !ids.every(id => typeof id === 'string' && id.startsWith('world_'))) {
-            return nativeFetch(input, init);
-        }
-        return queryWorldVectors(input, init, request);
-    };
     wrappedFetch.__stloPerLorebookThresholds = true;
     window.fetch = wrappedFetch;
 }
@@ -1776,8 +1713,9 @@ function loreArrays(data) {
         Array.isArray(data[key]) ? data[key] : (data[key] = []));
 }
 
-function nativeLoreOrder(data, byOrder = (a, b) => (b?.order ?? 100) - (a?.order ?? 100)) {
+function nativeLoreOrder(data) {
     const [global, character, chat, persona] = loreArrays(data);
+    const byOrder = (a, b) => (b?.order ?? 100) - (a?.order ?? 100);
     const sorted = list => list.slice().sort(byOrder);
     const strategy = typeof world_info_character_strategy === 'undefined' ? 0 : Number(world_info_character_strategy);
     const modes = typeof world_info_insertion_strategy === 'undefined' ? { character_first:1, global_first:2 } : world_info_insertion_strategy;
@@ -1908,131 +1846,6 @@ function getJevConnection() {
     const profile = extension_settings.connectionManager?.profiles?.find(candidate => candidate?.id === profileId);
     return getNanoJevConnection(profile);
 }
-
-async function captureMemoryComparison({ signal } = {}) {
-    const {
-        createMemoryComparisonSnapshot, getComparisonBookSources, readComparisonBook,
-        createComparisonTokenCounter, recentComparisonMessages, matchesComparisonMessages, splitComparisonDecorators,
-        hasScopedCompanionLore,
-    } = await import('./memoryComparison.mjs');
-    signal?.throwIfAborted();
-    const context = getContext();
-    const chatId = getCurrentChatId();
-    if (!chatId) throw new Error('stale-context');
-    const groupId = context.groupId;
-    const group = groupId != null;
-    const groupInfo = group ? context.groups?.find(candidate => String(candidate.id) === String(groupId)) : null;
-    const speaker = group ? EXTENSION_STATE.currentSpeakingCharacter : null;
-    const character = group
-        ? characters?.find(candidate => candidate?.avatar && groupInfo?.members?.includes(candidate.avatar)
-            && candidate.avatar.replace(/\.[^/.]+$/, '') === speaker)
-        : characters?.[this_chid];
-    const avatar = character?.avatar;
-    const chid = character ? characters.indexOf(character) : null;
-    const characterRecall = group ? undefined : getCharacterJevRecall(avatar);
-    const headers = getRequestHeaders();
-    const readConfiguration = () => {
-        const contextSize = getMaxContextSize();
-        return {
-            options: getJevOptions(), connection: getJevConnection(), contextSize,
-            jevBudget: normalizeJevBudget(extension_settings[EXTENSION_NAME]?.jevBudget),
-            worldInfoBudget: calculateTotalWIBudget(contextSize), protect: getProtectAlwaysOn(),
-            nativeVectors: hasEnabledVectorRecall() && typeof globalThis.vectors_rearrangeChat === 'function'
-                && extension_settings.vectors?.enabled_world_info === true,
-            allVectorized: Boolean(extension_settings.vectors?.enabled_for_all),
-            insertionStrategy: world_info_character_strategy,
-            mainApi: main_api, tokenizer: metricsTokenizer(), configuredTokenizer: power_user.tokenizer,
-        };
-    };
-    const configuration = readConfiguration();
-    const { options, connection, contextSize, worldInfoBudget, jevBudget, protect, nativeVectors, allVectorized } = configuration;
-    const messages = recentComparisonMessages(context.chat ?? [], options);
-    const currentSources = () => {
-        const current = getContext();
-        return getComparisonBookSources(selected_world_info, getCurrentCharacterLinkedLorebooks(chid) ?? [],
-            current.chatMetadata?.[METADATA_KEY], power_user.persona_description_lorebook);
-    };
-    const sources = currentSources();
-    const lorebooks = Object.freeze([...new Set(Object.values(sources).flat())]);
-    const scope = metricsScope();
-    const bookCacheReferences = new Map();
-    const isCurrent = () => {
-        if (metricsScope() !== scope) return false;
-        if (!group && getCharacterJevRecall(avatar) !== characterRecall) return false;
-        for (const [name, reference] of bookCacheReferences) {
-            if (reference !== getCachedLorebook(name)) return false;
-        }
-        return equalBookSetting(configuration, readConfiguration())
-            && equalBookSetting(sources, currentSources())
-            && matchesComparisonMessages(getContext().chat ?? [], messages, options.recent);
-    };
-    const books = new Map();
-    let next = 0;
-    await Promise.all(Array.from({ length: Math.min(4, lorebooks.length) }, async () => {
-        while (next < lorebooks.length) {
-            const name = lorebooks[next++];
-            signal?.throwIfAborted();
-            const cached = getCachedLorebook(name);
-            bookCacheReferences.set(name, cached);
-            books.set(name, cached ? structuredClone(cached) : await readComparisonBook(name, headers, signal));
-        }
-    }));
-    if (!isCurrent()) throw new Error('stale-context');
-    const lore = {};
-    for (const [source, names] of Object.entries(sources)) {
-        lore[source] = names.flatMap(world => Object.values(books.get(world)?.entries ?? {}).map(entry => {
-            const { uid, ...fields } = entry;
-            return { uid, world, ...fields };
-        }));
-    }
-    const settings = new Map(lorebooks.map(name => [name, { ...DEFAULT_LOREBOOK_SETTINGS, ...books.get(name)?.[EXTENSION_NAME] }]));
-    const configuredWorlds = getJevWorlds(settings, group ? undefined : true);
-    applyLorePriority(Object.values(lore), settings, speaker, protect, configuredWorlds);
-    const originals = new Map();
-    const entries = nativeLoreOrder(lore, (a, b) => b.order - a.order).map(entry => {
-        const content = entry.content || '';
-        const key = jevEntryKey(entry);
-        if (!originals.has(key)) originals.set(key, { world: entry.world, uid: entry.uid, title: String(entry.comment ?? ''), content });
-        return { ...entry, ...splitComparisonDecorators(content) };
-    });
-    const active = new Set(entries.map(entry => entry.world));
-    const effectiveLorebooks = Object.freeze(lorebooks.filter(name => active.has(name)));
-    const worlds = new Set([...configuredWorlds].filter(world => active.has(world)));
-    const bookBudgets = new Map(await Promise.all([...active].map(async world =>
-        [world, await calculateLorebookBudget(settings.get(world), worldInfoBudget, contextSize, speaker)])));
-    const bookPriorities = new Map([...worlds].map(world => {
-        const book = settings.get(world);
-        const override = speaker ? book?.characterOverrides?.[speaker] : null;
-        return [world, override?.priority ?? book?.priority ?? PRIORITY_LEVELS.DEFAULT];
-    }));
-    const companion = extension_settings.disabledExtensions?.some(name => /memorybooks/i.test(name))
-        ? null : extension_settings.STMemoryBooks;
-    const countTokens = createComparisonTokenCounter({
-        mainApi: configuration.mainApi, configured: configuration.configuredTokenizer, tokenizers: stloTokenizers, headers,
-    });
-    const currentWorlds = getJevWorlds(settings, characterRecall);
-    const currentJevEnabled = characterRecall ?? [...currentWorlds].some(world => active.has(world));
-    const tags = avatar && Array.isArray(context.tagMap?.[avatar]) ? context.tagMap[avatar].slice() : undefined;
-    const groupSpeaker = group && !character ? 'speaker-unavailable' : null;
-    const narratorEnabled = context.chatMetadata?.STMemoryBooks?.narratorMode?.enabled === true;
-    let blockedReason = groupSpeaker || (hasScopedCompanionLore(companion, effectiveLorebooks, entries, group, narratorEnabled) ? 'companion-lore-unavailable' : null);
-    if (group && character && !worlds.size) blockedReason ??= 'no-jev-enabled-lorebooks';
-    signal?.throwIfAborted();
-    if (!isCurrent()) throw new Error('stale-context');
-    return createMemoryComparisonSnapshot({
-        chatId, characterName: character?.name ?? groupInfo?.name, group, avatar,
-        mode: currentJevEnabled ? options.mode : 'basic',
-        messages, recentMessageCount: options.recent, messageLength: options.messageLength, loreLength: options.loreLength,
-        lorebooks: effectiveLorebooks, worldInfoBudget, jevBudget, subscriptionProfileName: connection?.name,
-        tokenizerAvailable: Boolean(countTokens), isCurrent,
-    }, {
-        entries, originals, worlds, options, connection: connection ? structuredClone(connection) : null, headers,
-        countTokens, bookBudgets, bookPriorities, blockedReason,
-        vectorAvailable: nativeVectors && entries.some(entry => isJevCandidate(entry, worlds) && (entry.vectorized || allVectorized)),
-        activationContext: { type: 'normal', characterName: character ? getCharaFilename(chid) : undefined, tags },
-    });
-}
-
 function jevFailureReason(error) {
     if (error?.name === 'TimeoutError') return translate('Request timed out.', 'stlo.jev.timeout');
     if (error?.name === 'JevInputLimitError') return translate('The recent dialogue, background or one lore entry is too large for Jev. Reduce the recent message count or explicitly enable a reading limit.', 'stlo.jev.inputTooLarge');
@@ -2046,7 +1859,6 @@ function jevFailureReason(error) {
     return translate('Recall could not be completed.', 'stlo.jev.failureReason');
 }
 async function askJevRetry(run, error, retryAvailable = true) {
-    await installStloModalStyles();
     if (!isCurrentJev(run)) return false;
     const reason = jevFailureReason(error);
     updateJevReport(run, { phase: 'retry', error: reason });
@@ -2341,7 +2153,7 @@ function recordJevActivated(entries,fromScan=false) {
     if (!run || !isCurrentJev(run) || run.preview || !Array.isArray(entries)) return;
     if(!fromScan)publishScanMetrics(run,entries,true);
     if(!run.selection)return;
-    const keys = (fromScan ? null : run.metrics?.activated) ?? new Set(entries.map(jevEntryKey));
+    const keys = new Set(entries.map(jevEntryKey));
     const injected = [...run.selection.accepted.keys()].filter(key => keys.has(key)).length;
     updateJevReport(run, { phase: 'done', injected });
 }
@@ -2420,7 +2232,7 @@ async function rebindSavedWorldEditor(worldName, persisted) {
     }
 }
 
-async function setLorebookSettings(worldName, settings, original = null) {
+async function setLorebookSettings(worldName, settings) {
     return withSlothLorebookWriteLane(worldName, async () => {
         let optimistic;
         try {
@@ -2433,12 +2245,6 @@ async function setLorebookSettings(worldName, settings, original = null) {
                 throw Error('Lorebook changed in another editor. Save or reload it before retrying.');
             }
             const existing = loaded[EXTENSION_NAME] || {};
-            if (original && Object.entries(settings).some(([key, value]) =>
-                !equalBookSetting(existing[key], original[key]) && !equalBookSetting(existing[key], value)
-            )) {
-                toastr.warning(translate('These settings changed in another editor. Reopen the lorebook to reload them.', 'stlo.manager.saveConflict'), slothToastTitle());
-                return false;
-            }
             const worldData = { ...loaded, [EXTENSION_NAME]: { ...existing, ...settings } };
             optimistic = structuredClone(worldData);
             // Native saveWorldInfo(..., true) cancels ST's shared debounced
@@ -2574,95 +2380,84 @@ function infoHelp(key, fallback) {
     return `<details class="stlo-info"><summary aria-label="Show help" data-i18n="[aria-label]stlo.ui.showHelp">i</summary><div class="stlo-info-body"><small data-i18n="${key}">${fallback}</small></div></details>`;
 }
 
-function mountJevSettings(panel, listeners, isOpen) {
-    const avatar = getJevCharacterAvatar();
-    const characterName = avatar ? characters?.[this_chid]?.name || avatar : '';
-    const enabled = getCharacterJevRecall(avatar) === true;
-    const jevOptions = getJevOptions();
-    const tr = (fallback, key) => translate(fallback, 'stlo.jev.' + key);
-    const promptIcon = (action, icon, key) => '<button type="button" class="menu_button stlo-jev-prompt-icon" data-jev-prompt-action="' + action + '" data-jev-prompt-label="' + key + '"><i class="fa-solid ' + icon + '" aria-hidden="true"></i></button>';
-    const jevSwitch = (id, checked, labelKey, fallback, description) => `<label class="stlo-jev-switch" for="${id}">
-        <input type="checkbox" role="switch" id="${id}" aria-label="${fallback}" data-i18n="[aria-label]stlo.jev.${labelKey}" aria-describedby="${description}" ${checked ? 'checked' : ''}>
-        <span aria-hidden="true"></span>
-    </label>`;
-    panel.innerHTML = `
+async function openJevSettings() {
+    if (EXTENSION_STATE.modalOpen) return;
+    EXTENSION_STATE.modalOpen = true;
+    const listeners = [];
+    let frame = null;
+    try {
+        const avatar = getJevCharacterAvatar();
+        const characterName = avatar ? characters?.[this_chid]?.name || avatar : '';
+        const enabled = getCharacterJevRecall(avatar) === true;
+        const jevOptions = getJevOptions();
+        const tr = (fallback, key) => translate(fallback, 'stlo.jev.' + key);
+        const promptModel = createJevPromptLibrary(jevOptions, extension_settings[EXTENSION_NAME]?.jevPromptLibrary, {
+            defaultName: tr('Default prompt', 'promptDefault'),
+            previousName: tr('Previous prompt', 'promptPrevious'),
+        });
+        let promptUi = null;
+        let dialogOpen = true;
+        const promptIcon = (action, icon, key) => '<button type="button" class="menu_button stlo-jev-prompt-icon" data-jev-prompt-action="' + action + '" data-jev-prompt-label="' + key + '"><i class="fa-solid ' + icon + '" aria-hidden="true"></i></button>';
+        const html = `
             <div class="stlo-modal-ui stlo-jev-settings">
-                <div class="world_entry_form_control stlo-section stlo-jev-character">
+                <div class="world_entry_form_control stlo-section">
+                    <h3 class="stlo-dialog-heading"><i class="fa-solid fa-key" aria-hidden="true"></i><span data-i18n="stlo.jev.settingsTitle">Lorebook Jev Recall</span></h3>
                     ${HAS_WORLDINFO_SCAN_DONE && avatar ? `
-                        <div class="stlo-jev-switch-row">
-                            <div class="stlo-character-line">
-                                <small data-i18n="stlo.jev.characterTitle">Current character</small>
-                                <strong id="stlo-jev-character-name"></strong>
-                            </div>
-                            ${jevSwitch('stlo-jev-character-choice', enabled, 'characterActivation', 'Use Jev', 'stlo-jev-character-scope')}
+                        <div class="stlo-character-line">
+                            <span data-i18n="stlo.jev.characterTitle">Current character</span>
+                            <strong id="stlo-jev-character-name"></strong>
                         </div>
-                        <div class="stlo-jev-help-line">
-                            <small id="stlo-jev-character-scope" data-i18n="stlo.jev.characterChatScope">Applies to every chat with this character.</small>
+                        <div class="stlo-option-line">
+                            <label class="checkbox_label stlo-checkrow" for="stlo-jev-character-choice">
+                                <input type="checkbox" id="stlo-jev-character-choice" ${enabled ? 'checked' : ''}>
+                                <span class="checkmark"></span>
+                                <span data-i18n="stlo.jev.characterActivation">Use Jev</span>
+                            </label>
                             ${infoHelp('stlo.jev.characterActivationHelp', 'Applies to every chat with this character and all active linked lorebooks, except books excluded from Jev.')}
                         </div>` : HAS_WORLDINFO_SCAN_DONE ? `<small data-i18n="stlo.jev.noCharacter">Open a one-to-one chat to set character-level Jev. Group chats use the book settings.</small>` : `<small data-i18n="stlo.jev.unsupported">Jev requires World Info scan support.</small>`}
                 </div>
                 ${HAS_WORLDINFO_SCAN_DONE ? `
-                <div class="world_entry_form_control stlo-section stlo-jev-shared">
-                    <div class="stlo-jev-help-line">
-                        <h4><span data-i18n="stlo.jev.injectionSettings">Jev injection settings</span><small class="stlo-jev-inline-note" data-i18n="stlo.jev.sharedScopeLabel">Shared settings</small></h4>
-                        ${infoHelp('stlo.jev.sharedScope', 'These settings apply to every character and group chat that uses Jev.')}
-                    </div>
-                    <div class="stlo-jev-fields stlo-jev-shared-fields">
+                <div class="world_entry_form_control stlo-section">
+                    <h4 data-i18n="stlo.jev.sharedTitle">Jev injection settings (all characters)</h4>
+                    <div class="stlo-jev-fields">
+                        <div class="stlo-jev-field"><div class="stlo-field-heading"><label for="stlo-jev-budget" data-i18n="stlo.jev.budget">Total Jev injection budget (tokens)</label>${infoHelp('stlo.jev.budgetHelp', 'Maximum lore tokens admitted across Jev-managed books, including always-on entries; not how much Jev reads. World Info and individual book limits still apply.')}</div><input type="number" id="stlo-jev-budget" class="text_pole textarea_compact" min="1" step="1" value="${normalizeJevBudget(extension_settings[EXTENSION_NAME]?.jevBudget)}"></div>
                         <div class="stlo-jev-field"><div class="stlo-field-heading"><label for="stlo-jev-profile" data-i18n="stlo.jev.profile">NanoGPT connection profile</label>${infoHelp('stlo.jev.keyHelp', 'Only NanoGPT connection keys are supported. Use a key with Billing set to Subscription only to block balance charges.')}</div><select id="stlo-jev-profile" class="text_pole textarea_compact"><option value="" data-i18n="stlo.jev.chooseProfile">Select a profile</option></select></div>
-                        <div class="stlo-jev-field"><div class="stlo-field-heading"><label for="stlo-jev-budget" data-i18n="stlo.jev.budget">Total Jev injection budget (tokens)</label>${infoHelp('stlo.jev.budgetHelp', 'Maximum lore tokens admitted across Jev-managed books, including always-on entries. World Info and individual book limits still apply.')}</div><input type="number" id="stlo-jev-budget" class="text_pole textarea_compact" min="1" step="1" aria-describedby="stlo-jev-budget-brief" value="${normalizeJevBudget(extension_settings[EXTENSION_NAME]?.jevBudget)}"><small id="stlo-jev-budget-brief" data-i18n="stlo.jev.budgetBrief">Maximum injected lore, including always-on entries.</small></div>
                     </div>
-                <fieldset class="stlo-jev-mode-options">
-                    <legend data-i18n="stlo.jev.mode">Jev review scope</legend>
-                    <label class="stlo-jev-radio" for="stlo-jev-mode-all">
-                        <input type="radio" id="stlo-jev-mode-all" name="stlo-jev-mode" value="all" aria-labelledby="stlo-jev-mode-all-title" aria-describedby="stlo-jev-mode-all-description" ${jevOptions.mode === 'all' ? 'checked' : ''}>
-                        <span><strong id="stlo-jev-mode-all-title" data-i18n="stlo.jev.modeAll">All entries</strong><small class="stlo-jev-inline-note" data-i18n="stlo.jev.modeDefault">Default</small><small id="stlo-jev-mode-all-description" data-i18n="stlo.jev.modeAllDescription">Jev reads every eligible lore entry and selects relevant memories.</small></span>
-                    </label>
-                    <label class="stlo-jev-radio" for="stlo-jev-mode-filtered">
-                        <input type="radio" id="stlo-jev-mode-filtered" name="stlo-jev-mode" value="filtered" aria-labelledby="stlo-jev-mode-filtered-title" aria-describedby="stlo-jev-mode-filtered-description" ${jevOptions.mode === 'filtered' ? 'checked' : ''}>
-                        <span><strong id="stlo-jev-mode-filtered-title" data-i18n="stlo.jev.modeFiltered">Vector and keyword search candidates</strong><small id="stlo-jev-mode-filtered-description" data-i18n="stlo.jev.modeFilteredDescription">Jev assesses the memories found by the base search.</small></span>
-                    </label>
-                    <label class="stlo-jev-radio" for="stlo-jev-mode-adaptive">
-                        <input type="radio" id="stlo-jev-mode-adaptive" name="stlo-jev-mode" value="adaptive" aria-labelledby="stlo-jev-mode-adaptive-title" aria-describedby="stlo-jev-mode-adaptive-description" ${jevOptions.mode === 'adaptive' ? 'checked' : ''}>
-                        <span><strong id="stlo-jev-mode-adaptive-title" data-i18n="stlo.jev.modeAdaptive">Switch by input size</strong><small id="stlo-jev-mode-adaptive-description" data-i18n="stlo.jev.modeAdaptiveDescription">Jev switches between reviewing all entries and supplementing search hits, depending on the amount of lore.</small></span>
-                    </label>
-                </fieldset>
+                </div>
+                <div class="world_entry_form_control stlo-section">
+                <div class="stlo-field-heading"><h4 data-i18n="stlo.jev.mode">Jev candidate source</h4>${infoHelp('stlo.jev.modeHelp', 'All passes every eligible lore entry to Jev.\n\nWith search candidates, Jev assesses only keyword and vector hits.\n\nAutomatic switching uses all entries for smaller inputs. For large inputs, it narrows the list to search hits plus extra memory candidates.')}</div>
+                <label class="stlo-jev-radio"><input type="radio" name="stlo-jev-mode" value="all" ${jevOptions.mode === "all" ? "checked" : ""}><i class="fa-solid fa-book-open stlo-mode-icon" aria-hidden="true"></i><span data-i18n="stlo.jev.modeAll">All eligible lorebook entries (default)</span></label>
+                <label class="stlo-jev-radio"><input type="radio" name="stlo-jev-mode" value="filtered" ${jevOptions.mode === "filtered" ? "checked" : ""}><i class="fa-solid fa-magnifying-glass stlo-mode-icon" aria-hidden="true"></i><span data-i18n="stlo.jev.modeFiltered">Vector / keyword search candidates</span></label>
+                <label class="stlo-jev-radio"><input type="radio" name="stlo-jev-mode" value="adaptive" ${jevOptions.mode === "adaptive" ? "checked" : ""}><i class="fa-solid fa-wand-magic-sparkles stlo-mode-icon" aria-hidden="true"></i><span data-i18n="stlo.jev.modeAdaptive">Switch by input size (experimental)</span></label>
                 <div class="stlo-jev-field" id="stlo-jev-adaptive-field" ${jevOptions.mode==='adaptive'?'':'hidden'}>
-                    <label for="stlo-jev-adaptive-threshold" data-i18n="stlo.jev.adaptiveThreshold">Switching threshold (estimated input tokens)</label>
-                    <input type="number" id="stlo-jev-adaptive-threshold" class="text_pole textarea_compact" min="1" max="100000000" step="1" aria-describedby="stlo-jev-adaptive-help" value="${jevOptions.adaptiveThreshold??DEFAULT_JEV_ADAPTIVE_THRESHOLD}">
-                    <small id="stlo-jev-adaptive-help" data-i18n="stlo.jev.adaptiveHelp">At or below the threshold, Jev assesses all eligible entries. Above it, or if an entry exceeds the request limit, Jev assesses search hits plus extra memory candidates. Jev assesses all eligible entries if World Info vectors are unavailable or return no eligible candidates. The threshold estimates what Jev reads, and the separate injection budget limits what gets injected.</small>
+                    <div class="stlo-field-heading"><label for="stlo-jev-adaptive-threshold" data-i18n="stlo.jev.adaptiveThreshold">Switching threshold (estimated input tokens)</label>${infoHelp('stlo.jev.adaptiveHelp', 'At or below the threshold, Jev assesses all eligible entries. If the estimate is higher or an entry exceeds the request limit, Jev assesses search hits plus extra memory candidates.\n\nIf World Info vector search is unavailable or finds no candidates, Jev uses all eligible entries.\n\nThis threshold estimates what Jev reads. The separate total Jev budget controls how much lore is injected.')}</div>
+                    <input type="number" id="stlo-jev-adaptive-threshold" class="text_pole textarea_compact" min="1" max="100000000" step="1" value="${jevOptions.adaptiveThreshold??DEFAULT_JEV_ADAPTIVE_THRESHOLD}">
                 </div>
                 </div>
-                <div class="world_entry_form_control stlo-section stlo-jev-advanced-section">
-                <details class="stlo-jev-advanced" id="stlo-jev-advanced"><summary data-i18n="stlo.jev.advanced">Advanced Jev settings</summary><div class="stlo-jev-advanced-body">
-                <div class="stlo-jev-fields stlo-jev-paired-fields">
+                <div class="world_entry_form_control stlo-section">
+                <details class="stlo-jev-advanced"><summary data-i18n="stlo.jev.advanced">Advanced Jev settings</summary><div class="stlo-jev-advanced-body">
+                <div class="stlo-jev-fields">
                 <div class="stlo-jev-field"><div class="stlo-field-heading"><label for="stlo-jev-recent" data-i18n="stlo.jev.recent">Recent messages</label>${infoHelp('stlo.jev.recentHelp', 'Jev reads this many recent messages in full by default. Default: 20.')}</div><input type="number" id="stlo-jev-recent" class="text_pole textarea_compact" min="1" max="100" step="1" value="${jevOptions.recent}"></div>
                 <div class="stlo-jev-field">
                     <div class="stlo-field-heading"><label for="stlo-jev-preset" data-i18n="stlo.jev.preset">Default selection style</label>${infoHelp('stlo.jev.presetHelp', 'Strict: direct relevance. Balanced: default. Generous: indirect relevance too. Changing this selects the built-in prompt.')}</div>
-                    <select id="stlo-jev-preset" class="text_pole textarea_compact stlo-choice-select stlo-preset-select" aria-label="Default selection style" aria-describedby="stlo-jev-preset-brief" data-i18n="[aria-label]stlo.jev.preset"><option value="strict" data-i18n="stlo.jev.strict">◎  Strict</option><option value="balanced" data-i18n="stlo.jev.balanced">⚖︎  Balanced</option><option value="generous" data-i18n="stlo.jev.generous">✦  Generous</option></select>
+                    <div class="stlo-option-line stlo-jev-style-row">
+                        <select id="stlo-jev-preset" class="text_pole textarea_compact stlo-choice-select stlo-preset-select" aria-label="Default selection style" data-i18n="[aria-label]stlo.jev.preset"><option value="strict" data-i18n="stlo.jev.strict">◎  Strict</option><option value="balanced" data-i18n="stlo.jev.balanced">⚖︎  Balanced</option><option value="generous" data-i18n="stlo.jev.generous">✦  Generous</option></select>
+                        <label class="checkbox_label stlo-checkrow" for="stlo-jev-bonus"><input type="checkbox" id="stlo-jev-bonus" ${jevOptions.bonus?'checked':''}><span class="checkmark"></span><i class="fa-solid fa-gift" aria-hidden="true"></i><span data-i18n="stlo.jev.bonus">Bonus</span></label>
+                        ${infoHelp('stlo.jev.bonusHelp', 'Jev also looks for memories that could make the current scene more entertaining or surprising.')}
+                    </div>
                 </div>
                 </div>
-                <small id="stlo-jev-preset-brief"></small>
-                <div class="stlo-jev-switch-row">
-                    <div><strong><i class="fa-solid fa-gift" aria-hidden="true"></i> <span data-i18n="stlo.jev.bonus">Bonus</span></strong><small id="stlo-jev-bonus-brief" data-i18n="stlo.jev.bonusHelp">Jev also looks for memories that could make the current scene more entertaining or surprising.</small></div>
-                    ${jevSwitch('stlo-jev-bonus', jevOptions.bonus, 'bonus', 'Bonus', 'stlo-jev-bonus-brief')}
-                </div>
-                <div class="stlo-jev-switch-row">
-                    <div><div class="stlo-jev-help-line"><strong data-i18n="stlo.jev.partial">Partial injection (experimental)</strong>${infoHelp('stlo.jev.partialHelp','Only long structured Scene memories, with a built-in prompt and no reading limits. Jev may select a safe excerpt in the same request; uncertainty keeps the full text. Full-text budgets and native activation remain unchanged.')}</div><small id="stlo-jev-partial-brief" data-i18n="stlo.jev.partialBrief">Inject only a relevant part of suitable long Scene memories.</small></div>
-                    ${jevSwitch('stlo-jev-partial', jevOptions.partialInjection === true, 'partial', 'Partial injection (experimental)', 'stlo-jev-partial-brief')}
-                </div>
-                <section class="stlo-jev-reading-limits">
-                    <h4><span data-i18n="stlo.jev.readingLimits">Reading limits</span><small class="stlo-jev-inline-note" id="stlo-jev-reading-status"></small></h4>
-                    <div class="stlo-jev-fields stlo-jev-paired-fields">
+                <div class="stlo-option-line"><label class="checkbox_label stlo-checkrow" for="stlo-jev-partial"><input type="checkbox" id="stlo-jev-partial" ${jevOptions.partialInjection===true?'checked':''}><span class="checkmark"></span><span data-i18n="stlo.jev.partial">Partial injection (experimental)</span></label>${infoHelp('stlo.jev.partialHelp','Only long structured Scene memories, with a built-in prompt and no reading limits. Jev may select a safe excerpt in the same request; uncertainty keeps the full text. Full-text budgets and native activation remain unchanged.')}</div>
+                <details class="stlo-jev-advanced stlo-jev-reading-limits" ${jevOptions.messageLength || jevOptions.loreLength ? 'open' : ''}>
+                    <summary class="stlo-reading-summary"><span data-i18n="stlo.jev.readingLimits">Reading limits</span><small id="stlo-jev-reading-status"></small></summary>
+                    <div class="stlo-jev-fields stlo-jev-limit-fields">
                         <div class="stlo-jev-field"><div class="stlo-field-heading"><label for="stlo-jev-message-length" data-i18n="stlo.jev.messageLength">Message character limit</label>${infoHelp('stlo.jev.messageLengthHelp', '0 reads the full message. A positive limit keeps the end.')}</div><input type="number" id="stlo-jev-message-length" class="text_pole textarea_compact" min="0" max="20000" step="1" value="${jevOptions.messageLength}"></div>
                         <div class="stlo-jev-field"><div class="stlo-field-heading"><label for="stlo-jev-lore-length" data-i18n="stlo.jev.loreLength">Lore character limit</label>${infoHelp('stlo.jev.loreLengthHelp', '0 reads the full entry. A positive limit keeps the beginning and end.')}</div><input type="number" id="stlo-jev-lore-length" class="text_pole textarea_compact" min="0" max="20000" step="1" value="${jevOptions.loreLength}"></div>
                     </div>
-                    <small data-i18n="stlo.jev.readingZero">0 reads the full text.</small>
-                </section>
-                <details class="stlo-jev-disclosure" id="stlo-jev-prompt-disclosure">
-                    <summary data-i18n="stlo.jev.prompt">Selection prompt</summary>
+                </details>
                 <div class="stlo-jev-prompt-library" id="stlo-jev-prompt-library">
                     <header class="stlo-jev-prompt-heading">
-                        <div class="stlo-field-heading"><label for="stlo-jev-prompt-choice" data-i18n="stlo.jev.promptPicker">Choose a prompt</label>${infoHelp('stlo.jev.promptHelp', 'Edit decision criteria, not the structured response format. The settings are shared across characters.')}</div>
+                        <div class="stlo-field-heading"><h4 data-i18n="stlo.jev.prompt">Selection prompt</h4>${infoHelp('stlo.jev.promptHelp', 'Edit decision criteria, not the structured response format. The settings are shared across characters.')}</div>
                         <div class="stlo-jev-prompt-tools">
                             ${promptIcon('expand','fa-expand','promptExpand')}
                             ${promptIcon('export','fa-file-export','promptExport')}
@@ -2671,7 +2466,7 @@ function mountJevSettings(panel, listeners, isOpen) {
                         </div>
                     </header>
                     <div class="stlo-jev-prompt-selection">
-                        <select id="stlo-jev-prompt-choice" class="text_pole"></select>
+                        <select id="stlo-jev-prompt-choice" class="text_pole" aria-label="Jev prompt" data-i18n="[aria-label]stlo.jev.prompt"></select>
                         ${promptIcon('save','fa-floppy-disk','promptSave')}
                         ${promptIcon('rename','fa-pen','promptRename')}
                         ${promptIcon('copy','fa-file-circle-plus','promptSaveAs')}
@@ -2680,252 +2475,203 @@ function mountJevSettings(panel, listeners, isOpen) {
                     <small class="stlo-jev-prompt-status" id="stlo-jev-prompt-status" role="status" aria-live="polite"></small>
                     <input type="file" id="stlo-jev-prompt-file" accept=".json,application/json" hidden>
                 </div>
-                </details>
                 <div class="stlo-jev-actions"><button type="button" class="menu_button" id="stlo-jev-reset" data-i18n="stlo.jev.reset">Restore defaults</button></div></div></details>
-                </div>
-                <div class="stlo-jev-actions stlo-jev-save-row">
-                    <button type="button" class="menu_button stlo-primary-action" id="stlo-jev-save" data-i18n="stlo.modal.save.ok">Save settings</button>
-                    <small id="stlo-jev-draft-status" role="status"></small>
                 </div>` : ''}
             </div>`;
-    applyStloLocale(panel);
-    if (!HAS_WORLDINFO_SCAN_DONE) return { isDirty: () => false, save: () => false, stageMode: () => false };
-
-    const field = id => panel.querySelector('#stlo-jev-' + id);
-    const listen = (element, event, handler) => {
-        element.addEventListener(event, handler);
-        listeners.push({ element, event, handler });
-    };
-    const character = field('character-choice');
-    if (character) field('character-name').textContent = characterName;
-    const profile = field('profile');
-    for (const candidate of extension_settings.connectionManager?.profiles ?? []) {
-        const connection = getNanoJevConnection(candidate);
-        if (connection) profile.add(new Option(connection.name || connection.id, connection.id));
-    }
-    const storedProfile = extension_settings[EXTENSION_NAME]?.jevProfileId || '';
-    if (storedProfile && !Array.from(profile.options).some(option => option.value === storedProfile)) {
-        profile.add(new Option(tr('Saved profile (unavailable)', 'unavailableProfile'), storedProfile));
-    }
-    profile.value = storedProfile;
-
-    const modes = [...panel.querySelectorAll('input[name="stlo-jev-mode"]')];
-    const controls = {
-        adaptiveThreshold: field('adaptive-threshold'),
-        partialInjection: field('partial'),
-        bonus: field('bonus'),
-        recent: field('recent'),
-        messageLength: field('message-length'),
-        loreLength: field('lore-length'),
-    };
-    const budget = field('budget');
-    const saveButton = field('save');
-    const status = field('draft-status');
-    const adaptiveField = field('adaptive-field');
-    const readingStatus = field('reading-status');
-    const preset = field('preset');
-    const presetBrief = field('preset-brief');
-    const presetDescriptions = {
-        strict: tr('Select memories directly relevant to the current scene.', 'presetBriefStrict'),
-        balanced: tr('Select the memories that help the current scene.', 'presetBriefBalanced'),
-        generous: tr('Also consider memories with indirect connections.', 'presetBriefGenerous'),
-    };
-    let saved;
-    let promptModel;
-    let promptUi;
-    let savedPrompt;
-    let promptDirty = false;
-    let stagedNotice = '';
-    let previousStagedMode;
-    let previousStagedCharacter;
-    const modeValue = () => modes.find(input => input.checked)?.value;
-    const read = () => ({
-        ...Object.fromEntries(Object.entries(controls).map(([key, input]) => [key, input.type === 'checkbox' ? input.checked : input.valueAsNumber])),
-        mode: modeValue(),
-        budget: budget.valueAsNumber,
-        profile: profile.value,
-        character: character?.checked,
-    });
-    saved = read();
-
-    const optionsChanged = draft => Object.keys(controls).concat('mode').filter(key => !Object.is(saved[key], draft[key]));
-    const changeScopes = draft => ({
-        character: draft.character !== saved.character,
-        shared: draft.budget !== saved.budget || draft.profile !== saved.profile || optionsChanged(draft).length > 0 || promptDirty,
-    });
-    const isDirty = () => Object.values(changeScopes(read())).some(Boolean);
-    const refresh = () => {
-        const hideAdaptive = modeValue() !== 'adaptive';
-        if (adaptiveField.hidden !== hideAdaptive) adaptiveField.hidden = hideAdaptive;
-        const limited = controls.messageLength.valueAsNumber > 0 || controls.loreLength.valueAsNumber > 0;
-        const readingText = limited ? tr('Limit enabled', 'readingLimited') : '';
-        if (readingStatus.hidden === limited) readingStatus.hidden = !limited;
-        if (readingStatus.textContent !== readingText) readingStatus.textContent = readingText;
-        const brief = presetDescriptions[preset.value] ?? presetDescriptions.balanced;
-        if (presetBrief.textContent !== brief) presetBrief.textContent = brief;
-        const pending = changeScopes(read());
-        const clean = !pending.character && !pending.shared;
-        if (saveButton.disabled !== clean) saveButton.disabled = clean;
-        const state = pending.character && pending.shared ? tr('Unsaved for this character and for all Jev users.', 'draftBoth')
-            : pending.character ? tr('Unsaved for this character.', 'draftCharacter')
-                : pending.shared ? tr('Unsaved shared settings.', 'draftShared') : '';
-        const text = [stagedNotice, state].filter(Boolean).join(' ');
-        if (status.textContent !== text) status.textContent = text;
-    };
-    const advanced = field('advanced');
-    const initializePrompt = () => {
-        if (promptUi || !advanced.open || !isOpen()) return;
-        promptModel = createJevPromptLibrary(getJevOptions(), extension_settings[EXTENSION_NAME]?.jevPromptLibrary, {
-            defaultName: tr('Default prompt', 'promptDefault'), previousName: tr('Previous prompt', 'promptPrevious'),
+        const result = await new Promise(resolve => {
+            const popup = markStloPopup(new Popup(html, POPUP_TYPE.CONFIRM, '', {
+                okButton: translate('Save Settings', 'stlo.modal.save.ok'),
+                cancelButton: translate('Cancel', 'stlo.modal.cancel'),
+                wide: false, large: false, allowVerticalScrolling: true,
+                onClosing: closingPopup => {
+                    if (closingPopup.result !== 1) { dialogOpen = false; resolve(null); return true; }
+                    const result = {};
+                    if (HAS_WORLDINFO_SCAN_DONE) {
+                        if (!promptUi || promptUi.isBusy()) return false;
+                        const promptState = promptModel.snapshot();
+                        if (!promptState) {
+                            toastr.warning(tr('Prompt text cannot be empty.', 'promptEmpty'), slothToastTitle());
+                            return false;
+                        }
+                        const val = id => document.getElementById(id)?.value;
+                        const opts = {
+                            inputVersion: 2,
+                            mode: document.querySelector('input[name="stlo-jev-mode"]:checked')?.value,
+                            adaptiveThreshold: val('stlo-jev-adaptive-threshold'),
+                            partialInjection: document.getElementById('stlo-jev-partial')?.checked===true,
+                            bonus: document.getElementById('stlo-jev-bonus')?.checked===true,
+                            recent: val('stlo-jev-recent'),
+                            messageLength: val('stlo-jev-message-length'),
+                            loreLength: val('stlo-jev-lore-length'),
+                            preset: promptState.preset,
+                            prompt: promptState.prompt,
+                        };
+                        const numeric = [[opts.recent, 1, 100, false], [opts.messageLength, 100, 20000, true], [opts.loreLength, 100, 20000, true],[opts.adaptiveThreshold,1,100000000,false]];
+                        if (numeric.some(([value, min, max, allowZero]) => !String(value ?? '').trim() || !Number.isSafeInteger(Number(value)) || (!(allowZero && Number(value) === 0) && (Number(value) < min || Number(value) > max)))) {
+                            toastr.error(translate('Check the Jev numeric settings and custom prompt.', 'stlo.jev.validation'), slothToastTitle());
+                            return false;
+                        }
+                        const rawBudget = val('stlo-jev-budget');
+                        const budget = Number(rawBudget);
+                        if (!String(rawBudget ?? '').trim() || !Number.isSafeInteger(budget) || budget <= 0) {
+                            toastr.error(translate('Enter a positive whole-number injection budget.', 'stlo.jev.invalidBudget'), slothToastTitle());
+                            return false;
+                        }
+                        result.jevBudget = budget;
+                        result.jevProfileId = val('stlo-jev-profile') ?? '';
+                        result.jevOptions = normalizeJevOptions(opts);
+                        result.jevPromptLibrary = promptState.library;
+                        const characterChoice = document.getElementById('stlo-jev-character-choice');
+                        result.characterChoice = characterChoice ? (characterChoice.checked ? 'on' : 'off') : undefined;
+                    }
+                    dialogOpen = false;
+                    resolve(result);
+                    return true;
+                },
+            }), 'standard');
+            popup.show();
+            frame = requestAnimationFrame(() => {
+                frame = null;
+                const name = document.getElementById('stlo-jev-character-name');
+                if (name) name.textContent = characterName;
+                setupStloInfoPopups(listeners);
+                if (HAS_WORLDINFO_SCAN_DONE) {
+                    promptUi = setupJevModalBehavior(listeners, promptModel, tr, () => dialogOpen);
+                }
+            });
         });
-        savedPrompt = JSON.stringify(promptModel.snapshot());
-        const target = field('prompt-library');
-        const labelDefaults = {
-            promptExpand: 'View full prompt', promptExport: 'Export prompt', promptImport: 'Import prompt',
-            promptDelete: 'Delete prompt', promptSave: 'Save', promptRename: 'Rename prompt', promptSaveAs: 'Save as new prompt',
-        };
-        for (const button of target.querySelectorAll('[data-jev-prompt-label]')) {
-            const key = button.dataset.jevPromptLabel;
-            const label = tr(labelDefaults[key], key);
-            button.title = label;
-            button.setAttribute('aria-label', label);
-        }
-        promptUi = mountJevPromptLibrary({ target, model: promptModel, generosity: field('preset'), Popup, POPUP_TYPE, tr,
-            warn: message => toastr.warning(message, slothToastTitle()), isOpen,
-            onChange: () => {
-                promptDirty = promptModel.dirty() || JSON.stringify(promptModel.snapshot()) !== savedPrompt;
-                refresh();
-            },
-        });
-    };
-    listen(advanced, 'toggle', initializePrompt);
-    const onEdited = event => {
-        if (event.target === character) {
-            previousStagedCharacter = undefined;
-            stagedNotice = '';
-        } else if (modes.includes(event.target)) {
-            previousStagedMode = undefined;
-            stagedNotice = '';
-        }
-        if (!event.target.closest('#stlo-jev-prompt-library')) refresh();
-    };
-    listen(panel, 'input', onEdited);
-    listen(panel, 'change', onEdited);
-    listen(field('reset'), 'click', () => {
-        initializePrompt();
-        if (!promptUi || promptUi.isBusy()) return;
-        const defaults = normalizeJevOptions();
-        controls.recent.value = String(defaults.recent);
-        controls.messageLength.value = String(defaults.messageLength);
-        controls.loreLength.value = String(defaults.loreLength);
-        controls.adaptiveThreshold.value = String(DEFAULT_JEV_ADAPTIVE_THRESHOLD);
-        controls.partialInjection.checked = false;
-        promptModel.chooseBuiltin('balanced');
-        promptUi.render();
-    });
-
-    const save = () => {
-        if (!isOpen() || promptUi?.isBusy()) return false;
-        const draft = read();
-        const pending = changeScopes(draft);
-        if (!pending.character && !pending.shared) return true;
-        if (pending.character && avatar !== getJevCharacterAvatar()) {
-            toastr.warning(tr('The current character changed. Reopen Jev settings to edit its toggle.', 'draftCharacterChanged'), slothToastTitle());
-            return false;
-        }
-        const promptState = promptDirty ? promptModel.snapshot() : null;
-        if (promptDirty && !promptState) {
-            toastr.warning(tr('Prompt text cannot be empty.', 'promptEmpty'), slothToastTitle());
-            return false;
-        }
-        const numeric = [
-            ['recent', 1, 100], ['messageLength', 100, 20000, true],
-            ['loreLength', 100, 20000, true], ['adaptiveThreshold', 1, 100000000],
-        ];
-        if (numeric.some(([key, min, max, allowZero]) => {
-            const value = draft[key];
-            return !Number.isSafeInteger(value) || (!(allowZero && value === 0) && (value < min || value > max));
-        })) {
-            toastr.error(tr('Check the Jev numeric settings and custom prompt.', 'validation'), slothToastTitle());
-            return false;
-        }
-        if (!Number.isSafeInteger(draft.budget) || draft.budget <= 0) {
-            toastr.error(tr('Enter a positive whole-number injection budget.', 'invalidBudget'), slothToastTitle());
-            return false;
-        }
-        const settings = extension_settings[EXTENSION_NAME] ??= {};
-        if (draft.profile !== saved.profile) settings.jevProfileId = draft.profile;
-        if (draft.budget !== saved.budget) settings.jevBudget = draft.budget;
-        const changed = optionsChanged(draft);
-        if (changed.length || promptState) {
-            const next = { ...settings.jevOptions, ...getJevOptions() };
-            for (const key of changed) next[key] = draft[key];
-            if (promptState) {
-                next.preset = promptState.preset;
-                next.prompt = promptState.prompt;
-                settings.jevPromptLibrary = promptState.library;
+        if (result) {
+            const settings = extension_settings[EXTENSION_NAME] ??= {};
+            if (HAS_WORLDINFO_SCAN_DONE) {
+                settings.jevBudget = result.jevBudget;
+                settings.jevProfileId = result.jevProfileId;
+                settings.jevOptions = result.jevOptions;
+                settings.jevPromptLibrary = result.jevPromptLibrary;
+                setCharacterJevRecall(settings, avatar, result.characterChoice);
             }
-            settings.jevOptions = next;
+            saveSettingsDebounced();
+            toastr.success(translate('Settings saved.', 'stlo.jev.settingsSaved'), slothToastTitle());
         }
-        if (pending.character) setCharacterJevRecall(settings, avatar, draft.character ? 'on' : 'off');
-        saveSettingsDebounced();
-        saved = read();
-        stagedNotice = '';
-        previousStagedMode = undefined;
-        previousStagedCharacter = undefined;
-        if (promptState) {
-            promptModel.commit(promptState);
-            savedPrompt = JSON.stringify(promptState);
-            promptUi.render();
+    } catch (error) {
+        console.error('🦥 STLO', '[STLO] Error opening Jev settings:', error);
+        toastr.error(translate('Failed to open or save Jev settings.', 'stlo.jev.settingsError'), slothToastTitle());
+    } finally {
+        if (frame !== null) cancelAnimationFrame(frame);
+        document.getElementById('stlo-info-popup')?.remove();
+        for (const { element, event, handler, capture } of listeners) {
+            element.removeEventListener(event, handler, Boolean(capture));
         }
-        refresh();
-        toastr.success(tr('Settings saved.', 'settingsSaved'), slothToastTitle());
-        return true;
-    };
-    listen(saveButton, 'click', save);
-    const stageMode = mode => {
-        if (!isOpen() || avatar !== getJevCharacterAvatar()) return false;
-        const nativeMode = mode === 'native' || mode === 'basic';
-        const choice = modes.find(input => input.value === mode);
-        if (nativeMode ? !character : !choice) return false;
-
-        // A new comparison choice replaces the previous preview. Manual
-        // changes in either setting scope remain available to review.
-        if (previousStagedMode !== undefined) modes.find(input => input.value === previousStagedMode).checked = true;
-        if (previousStagedCharacter !== undefined) character.checked = previousStagedCharacter;
-        previousStagedMode = undefined;
-        previousStagedCharacter = character?.checked;
-        stagedNotice = '';
-        if (nativeMode) {
-            character.checked = false;
-            if (saved.character) stagedNotice = tKey('stlo.jev.stageNative', 'Draft: turn Jev off for ${0}.', characterName);
-        } else {
-            previousStagedMode = modeValue();
-            choice.checked = true;
-            if (character) character.checked = true;
-            if (saved.mode !== mode) {
-                const label = field('mode-' + mode + '-title').textContent;
-                stagedNotice = character && !saved.character
-                    ? tKey('stlo.jev.stageSharedCharacter', 'Draft: use ${0} for all Jev users and turn Jev on for ${1}.', label, characterName)
-                    : tKey('stlo.jev.stageShared', 'Draft: use ${0} for all Jev users.', label);
-            }
-        }
-        refresh();
-        return true;
-    };
-    refresh();
-    return { isDirty, save, stageMode };
+        EXTENSION_STATE.modalOpen = false;
+    }
 }
 
-// All IDs inside a book row are namespaced so several editors, including
+function setupJevModalBehavior(modalEventListeners, promptModel, tr, isOpen) {
+    const jevProfile = document.getElementById('stlo-jev-profile');
+    if (jevProfile) {
+        for (const profile of extension_settings.connectionManager?.profiles ?? []) {
+            const connection = getNanoJevConnection(profile);
+            if (connection) jevProfile.add(new Option(connection.name || connection.id, connection.id));
+        }
+        const stored = extension_settings[EXTENSION_NAME]?.jevProfileId || '';
+        jevProfile.value = stored;
+        if (stored && jevProfile.selectedIndex < 0) {
+            jevProfile.add(new Option(translate('Saved profile (unavailable)', 'stlo.jev.unavailableProfile'), stored));
+            jevProfile.value = stored;
+        }
+        if (jevProfile.selectedIndex < 0) jevProfile.selectedIndex = 0;
+    }
+
+    const preset = document.getElementById('stlo-jev-preset');
+    const target = document.getElementById('stlo-jev-prompt-library');
+    const reset = document.getElementById('stlo-jev-reset');
+    if (!preset || !target || !reset) return null;
+    const labelDefaults = {
+        promptExpand: 'View full prompt', promptExport: 'Export prompt', promptImport: 'Import prompt',
+        promptDelete: 'Delete prompt', promptSave: 'Save', promptRename: 'Rename prompt', promptSaveAs: 'Save as new prompt',
+    };
+    for (const button of target.querySelectorAll('[data-jev-prompt-label]')) {
+        const key = button.dataset.jevPromptLabel;
+        const label = tr(labelDefaults[key], key);
+        button.title = label;
+        button.setAttribute('aria-label', label);
+    }
+    const ui = mountJevPromptLibrary({ target, model: promptModel, generosity: preset, Popup, POPUP_TYPE, tr,
+        warn: message => toastr.warning(message, slothToastTitle()), isOpen });
+    const adaptiveField=document.getElementById('stlo-jev-adaptive-field');
+    const syncAdaptive=()=>{if(adaptiveField)adaptiveField.hidden=document.querySelector('input[name="stlo-jev-mode"]:checked')?.value!=='adaptive';};
+    for(const input of document.querySelectorAll('input[name="stlo-jev-mode"]')){
+        input.addEventListener('change',syncAdaptive);
+        modalEventListeners.push({element:input,event:'change',handler:syncAdaptive});
+    }
+    syncAdaptive();
+    const messageLimit = document.getElementById('stlo-jev-message-length');
+    const loreLimit = document.getElementById('stlo-jev-lore-length');
+    const readingStatus = document.getElementById('stlo-jev-reading-status');
+    const syncReadingStatus = () => {
+        if (!readingStatus) return;
+        const limited = Number(messageLimit?.value) > 0 || Number(loreLimit?.value) > 0;
+        readingStatus.textContent = limited ? tr('Limit enabled', 'readingLimited') : tr('Full text', 'readingFull');
+    };
+    for (const input of [messageLimit, loreLimit]) {
+        if (!input) continue;
+        input.addEventListener('input', syncReadingStatus);
+        modalEventListeners.push({ element: input, event: 'input', handler: syncReadingStatus });
+    }
+    syncReadingStatus();
+    const onReset = () => {
+        if (ui.isBusy()) return;
+        const defaults = normalizeJevOptions();
+        document.getElementById('stlo-jev-recent').value = String(defaults.recent);
+        document.getElementById('stlo-jev-message-length').value = String(defaults.messageLength);
+        document.getElementById('stlo-jev-lore-length').value = String(defaults.loreLength);
+        const threshold=document.getElementById('stlo-jev-adaptive-threshold');
+        if(threshold)threshold.value=String(DEFAULT_JEV_ADAPTIVE_THRESHOLD);
+        const partial=document.getElementById('stlo-jev-partial');
+        if(partial)partial.checked=false;
+        syncReadingStatus();
+        promptModel.chooseBuiltin('balanced');
+        ui.render();
+    };
+    reset.addEventListener('click', onReset);
+    modalEventListeners.push({ element: reset, event: 'click', handler: onReset });
+    return ui;
+
+}
+
+// All IDs inside a book card are namespaced so several editors, including
 // nested character cards, can coexist without selector or label collisions.
 function bookField(root, id) {
     return root.querySelector('[data-stlo-field="' + id + '"]');
 }
 
-function createBookAdvanced(root, currentSettings, characterAvatar, showBookJev, prefix) {
+function createBookEditor(root, currentSettings, characterAvatar, showBookJev, prefix) {
     root.innerHTML = `
             <div class="world_entry_form_control stlo-section">
+                <div class="stlo-field-heading">
+                    <h4 data-i18n="stlo.modal.priority.title">Lorebook Priority</h4>
+                    <details class="stlo-info">
+                        <summary aria-label="Show help" data-i18n="[aria-label]stlo.ui.showHelp">i</summary>
+                        <div class="stlo-info-body"><small data-i18n="stlo.modal.priority.help">Higher numbers (4-5) process first. Lower numbers (1-2) process last.</small></div>
+                    </details>
+                </div>
+
+                <select id="${SELECTORS.LOREBOOK_PRIORITY_SELECT}" class="text_pole textarea_compact stlo-choice-select stlo-priority-select" aria-label="Lorebook Priority" data-i18n="[aria-label]stlo.modal.priority.title">
+                    <option value="5" ${currentSettings.priority === 5 ? 'selected' : ''} data-i18n="stlo.modal.priority.option.5">⇈  5 - Highest Priority (Processes First)</option>
+                    <option value="4" ${currentSettings.priority === 4 ? 'selected' : ''} data-i18n="stlo.modal.priority.option.4">↑  4 - High Priority</option>
+                    <option value="null" ${currentSettings.priority == null || Number(currentSettings.priority) === 3 ? 'selected' : ''} data-i18n="stlo.modal.priority.option.3">−  3 - Normal (SillyTavern Default)</option>
+                    <option value="2" ${currentSettings.priority === 2 ? 'selected' : ''} data-i18n="stlo.modal.priority.option.2">↓  2 - Low Priority</option>
+                    <option value="1" ${currentSettings.priority === 1 ? 'selected' : ''} data-i18n="stlo.modal.priority.option.1">⇊  1 - Lowest Priority (Processes Last)</option>
+                </select>
+            </div>
+
+            <div class="world_entry_form_control stlo-section">
+                ${createBudgetControls('lorebook', currentSettings)}
+            </div>
+
+            <div class="world_entry_form_control stlo-section">
+                <details class="stlo-book-advanced">
+                    <summary data-i18n="stlo.manager.advanced">Advanced settings</summary>
+                    <div class="stlo-book-advanced-body">
                 <div class="stlo-toggle-block">
                     <div class="stlo-option-line">
                         <label class="checkbox_label stlo-checkrow" for="lorebook-order-adjustment-enabled">
@@ -2971,13 +2717,6 @@ function createBookAdvanced(root, currentSettings, characterAvatar, showBookJev,
                         </div>
                     </div>
                 </div>
-                <div class="stlo-toggle-block">
-                    <label class="checkbox_label stlo-checkrow" for="${SELECTORS.LOREBOOK_RANDOM_TRIM}">
-                        <input type="checkbox" id="${SELECTORS.LOREBOOK_RANDOM_TRIM}" ${currentSettings.randomTrim ? 'checked' : ''}>
-                        <span class="checkmark"></span>
-                        <span data-i18n="stlo.budget.randomTrim">Random trim (drop random entries when over budget)</span>
-                    </label>
-                </div>
                         ${showBookJev ? `<div class="stlo-toggle-block">
                             <div class="stlo-option-line"><label class="checkbox_label stlo-checkrow" for="stlo-jev-exclude"><input type="checkbox" id="stlo-jev-exclude" ${currentSettings.jevExclude === true ? "checked" : ""}><span class="checkmark"></span><span data-i18n="stlo.jev.exclude">Exclude this lorebook from Jev</span></label>${infoHelp('stlo.jev.excludeHelp', 'This book keeps native activation, including configured vector retrieval.')}</div>
                             <div class="stlo-legacy-book" ${characterAvatar ? "hidden" : ""}>
@@ -2998,6 +2737,8 @@ function createBookAdvanced(root, currentSettings, characterAvatar, showBookJev,
                            && typeof currentSettings.vectorThreshold === 'number'
                            ? currentSettings.vectorThreshold : ''}">
             </div>
+                    </div>
+                </details>
             </div>
             <div class="world_entry_form_control stlo-section stlo-group-section">
                 <details class="stlo-advanced-drawer">
@@ -3019,6 +2760,7 @@ function createBookAdvanced(root, currentSettings, characterAvatar, showBookJev,
                 </details>
             </div>
         `;
+    root.dataset.stloPrefix = prefix;
     for (const node of root.querySelectorAll('[id]')) {
         const original = node.id;
         node.dataset.stloField = original;
@@ -3028,29 +2770,48 @@ function createBookAdvanced(root, currentSettings, characterAvatar, showBookJev,
     applyStloLocale(root);
 }
 
-function readBookAdvancedSettings(root, currentSettings, characterAvatar, showBookJev, validate = true) {
+function readBookSettings(root, currentSettings, characterAvatar, showBookJev) {
     const field = id => bookField(root, id);
-    const required = ['lorebook-order-adjustment-enabled', 'lorebook-order-adjustment',
+    const required = [SELECTORS.LOREBOOK_PRIORITY_SELECT, SELECTORS.LOREBOOK_BUDGET_MODE,
+        SELECTORS.LOREBOOK_BUDGET_VALUE, 'lorebook-order-adjustment-enabled', 'lorebook-order-adjustment',
         'lorebook-order-adjustment-group-only', 'lorebook-only-when-speaking'];
     const fail = (fallback, key) => { toastr.error(translate(fallback, key), slothToastTitle()); return null; };
     if (required.some(id => !field(id))) return fail('Settings form not properly loaded. Please try again.', 'stlo.validation.formNotLoaded');
+    const priorityValue = field(SELECTORS.LOREBOOK_PRIORITY_SELECT).value;
+    const priority = priorityValue === 'null' ? null : Number(priorityValue);
+    if (priority !== null && (!Number.isInteger(priority) || priority < 1 || priority > 5)) {
+        return fail('Priority value must be between 1 and 5', 'stlo.validation.priorityRange');
+    }
     const orderEnabled = field('lorebook-order-adjustment-enabled').checked;
     const rawOrder = field('lorebook-order-adjustment').value;
     const orderAdjustment = orderEnabled ? Number(rawOrder) : 0;
-    if (validate && ((orderEnabled && !rawOrder.trim()) || !Number.isInteger(orderAdjustment) || Math.abs(orderAdjustment) > 10000)) {
+    if ((orderEnabled && !rawOrder.trim()) || !Number.isInteger(orderAdjustment) || Math.abs(orderAdjustment) > 10000) {
         return fail('Order adjustment must be between -10000 and 10000', 'stlo.validation.orderAdjustmentRange');
     }
-    const thresholdField = field(SELECTORS.LOREBOOK_VECTOR_THRESHOLD);
-    const rawThreshold = String(thresholdField?.value ?? '').trim();
-    const vectorThreshold = thresholdField?.validity.badInput ? NaN : rawThreshold === '' ? null : Number(rawThreshold);
-    if (validate && vectorThreshold !== null && (!Number.isFinite(vectorThreshold) || vectorThreshold < 0 || vectorThreshold > 1)) {
+    const mode = field(SELECTORS.LOREBOOK_BUDGET_MODE).value;
+    const rawBudget = field(SELECTORS.LOREBOOK_BUDGET_VALUE).value;
+    const budget = mode === 'default' ? 0 : Number(rawBudget);
+    if (mode === 'percentage_context' || mode === 'percentage_budget') {
+        if (!Number.isInteger(budget) || budget < 1 || budget > 100) {
+            return fail('Budget percent must be between 1 and 100', 'stlo.validation.budgetPercentRange');
+        }
+    } else if (mode === 'fixed') {
+        if (!Number.isSafeInteger(budget) || budget <= 0) {
+            return fail('Fixed budget must be a positive integer', 'stlo.validation.fixedBudgetPositive');
+        }
+    } else if (mode !== 'default') {
+        return fail('Settings form not properly loaded. Please try again.', 'stlo.validation.formNotLoaded');
+    }
+    const rawThreshold = String(field(SELECTORS.LOREBOOK_VECTOR_THRESHOLD)?.value ?? '').trim();
+    const vectorThreshold = rawThreshold === '' ? null : Number(rawThreshold);
+    if (vectorThreshold !== null && (!Number.isFinite(vectorThreshold) || vectorThreshold < 0 || vectorThreshold > 1)) {
         return fail('Enter a vector threshold between 0 and 1.', 'stlo.manager.thresholdRange');
     }
     // A collapsed or unopened drawer does not discard its saved assignments.
     const characterOverrides = getCharacterOverrides(root, currentSettings.characterOverrides || {});
     if (characterOverrides === null) return null;
     const result = {
-        orderAdjustment, characterOverrides,
+        priority, budgetMode: mode, budget, orderAdjustment, characterOverrides,
         orderAdjustmentGroupOnly: field('lorebook-order-adjustment-group-only').checked,
         onlyWhenSpeaking: field('lorebook-only-when-speaking').checked,
         randomTrim: Boolean(field(SELECTORS.LOREBOOK_RANDOM_TRIM)?.checked),
@@ -3067,442 +2828,271 @@ function changedBookFields(baseline, next) {
     return Object.fromEntries(Object.entries(next).filter(([key, value]) => !baseline || !equalBookSetting(baseline[key], value)));
 }
 
+function summarizeBook(root) {
+    const priority = Number(bookField(root, SELECTORS.LOREBOOK_PRIORITY_SELECT)?.value) || 3;
+    const mode = bookField(root, SELECTORS.LOREBOOK_BUDGET_MODE)?.value || 'default';
+    const value = bookField(root, SELECTORS.LOREBOOK_BUDGET_VALUE)?.value || '0';
+    const name = translate('Priority', 'stlo.modal.groupOverrides.priority');
+    let budget = translate('Shared budget', 'stlo.manager.sharedBudget');
+    if (mode === 'fixed') budget = Number(value).toLocaleString(stloDisplayLocale()) + ' ' + translate('tokens', 'stlo.manager.tokens');
+    else if (mode === 'percentage_budget') budget = value + '% ' + translate('of WI budget', 'stlo.manager.wiPercent');
+    else if (mode === 'percentage_context') budget = value + '% ' + translate('of context', 'stlo.manager.contextPercent');
+    return name + ' ' + priority + ' · ' + budget;
+}
+
 function removeModalListeners(listeners) {
     for (const { element, event, handler, capture } of listeners) element.removeEventListener(event, handler, Boolean(capture));
     listeners.length = 0;
 }
 
-function openLorebookSettings(worldName = null) {
-    return openStloSettings('budget', worldName);
-}
-
-function mountLorebookBudget(root, worldName = null) {
-    root.classList.add('stlo-modal-ui', 'stlo-book-manager');
-    const context = getContext();
-    const characterAvatar = getJevCharacterAvatar(context);
-    const linked = context.groupId == null ? getCurrentCharacterLinkedLorebooks() : null;
-    const showBookJev = HAS_WORLDINFO_SCAN_DONE;
-    const maxContext = Number(getMaxContextSize());
-    const totalBudget = calculateTotalWIBudget(maxContext);
-    const tr = (fallback, key) => translate(fallback, 'stlo.manager.' + key);
-    const missingBook = () => tr('This lorebook was removed or renamed. Add it again under its current name.', 'missingBook');
-    let listSource, names = new Set();
-    const available = () => {
-        if (listSource !== world_names) {
-            listSource = world_names;
-            names = new Set((Array.isArray(listSource) ? listSource : []).filter(name => typeof name === 'string' && name.trim()));
-        }
-        return names;
-    };
-    const listeners = new AbortController();
-    const cards = new Map();
-    const byName = new Map();
-    let alive = true, saving = false, serial = 0, protectSaved = getProtectAlwaysOn();
-    root.innerHTML = `
-        <div class="stlo-section stlo-manager-top">
-            <div class="stlo-manager-total-row">
-                <div class="stlo-field-heading">
-                    <h4 data-i18n="stlo.budget.total">Total World Info budget</h4>
-                    ${infoHelp('stlo.budget.totalHelp', 'Based on the current maximum context and World Info settings in SillyTavern.')}
+async function openLorebookSettings(worldName = null) {
+    if (EXTENSION_STATE.modalOpen) return;
+    EXTENSION_STATE.modalOpen = true;
+    const listeners = [];
+    const cards = [];
+    let alive = true, saving = false, serial = 0;
+    try {
+        const available = [...new Set((Array.isArray(world_names) ? world_names : []).filter(name => typeof name === 'string' && name.trim()))];
+        const context = getContext();
+        const characterAvatar = getJevCharacterAvatar(context);
+        const linked = context.groupId == null ? getCurrentCharacterLinkedLorebooks() : null;
+        const showBookJev = HAS_WORLDINFO_SCAN_DONE && (!characterAvatar || getCharacterJevRecall(characterAvatar) === true);
+        const protectInitially = getProtectAlwaysOn();
+        const tr = (fallback, key) => translate(fallback, 'stlo.manager.' + key);
+        const root = document.createElement('div');
+        root.className = 'stlo-modal-ui stlo-book-manager';
+        root.innerHTML = `
+            <div class="stlo-section stlo-manager-top">
+                <div class="stlo-manager-heading">
+                    <i class="fa-solid fa-scale-balanced" aria-hidden="true"></i>
+                    <h3 data-i18n="stlo.manager.title">Lorebook Ordering (Sloth)</h3>
+                    <button type="button" class="menu_button stlo-manager-report" data-i18n="stlo.manager.latestCalculation">View latest injection calculation</button>
                 </div>
-                <strong class="stlo-manager-total"></strong>
+                <div class="stlo-option-line">
+                    <label class="checkbox_label stlo-checkrow" for="stlo-manager-protect">
+                        <input type="checkbox" id="stlo-manager-protect" ${protectInitially ? 'checked' : ''}>
+                        <span class="checkmark"></span><span data-i18n="stlo.budget.protect">Protect always-on entries first</span>
+                    </label>
+                    ${infoHelp('stlo.budget.protectHelp', 'Applies to all lorebooks. Prioritizes budget, not insertion order.')}
+                </div>
+                <div class="stlo-option-line">
+                    <label class="checkbox_label stlo-checkrow" for="stlo-manager-all">
+                        <input type="checkbox" id="stlo-manager-all" ${linked === null ? 'checked disabled' : ''}>
+                        <span class="checkmark"></span><span data-i18n="stlo.manager.all">Show all lorebooks</span>
+                    </label>
+                    ${infoHelp('stlo.manager.filterHelp', 'Changes only the add list, never lorebook connections.')}
+                </div>
             </div>
-            <div class="stlo-option-line">
-                <label class="checkbox_label stlo-checkrow" for="stlo-manager-protect">
-                    <input type="checkbox" id="stlo-manager-protect" ${protectSaved ? 'checked' : ''}>
-                    <span class="checkmark"></span><span data-i18n="stlo.budget.protect">Protect always-on entries first</span>
-                </label>
-                ${infoHelp('stlo.budget.protectHelp', 'Applies to all lorebooks. Prioritizes budget, not insertion order.')}
-            </div>
-            <div class="stlo-option-line">
-                <label class="checkbox_label stlo-checkrow" for="stlo-manager-all">
-                    <input type="checkbox" id="stlo-manager-all" ${linked === null ? 'checked disabled' : ''}>
-                    <span class="checkmark"></span><span data-i18n="stlo.manager.all">Show all lorebooks</span>
-                </label>
-                ${infoHelp('stlo.manager.filterHelp', 'Only changes the list of books you can add.')}
-            </div>
-        </div>
-        <div class="stlo-field-heading">
-            <small data-i18n="stlo.manager.limitHelp">Each lorebook can use up to its limit. Unused capacity is shared.</small>
-            ${infoHelp('stlo.modal.priority.help', 'Higher priorities process first.')}
-        </div>
-        <div class="stlo-book-list-heading stlo-book-row" aria-hidden="true">
-            <span data-i18n="stlo.manager.columnBook">Lorebook</span>
-            <span><span data-i18n="stlo.priority.label">Priority</span> ↑</span>
-            <span data-i18n="stlo.manager.columnLimit">Maximum injection</span>
-            <span></span>
-        </div>
-        <div class="stlo-book-cards"></div>
-        <small class="stlo-manager-empty" role="status"></small>
-        <div class="stlo-manager-actions">
-            <div class="stlo-manager-add-row">
-                <select class="text_pole stlo-manager-add-select" aria-label="Choose a lorebook" data-i18n="[aria-label]stlo.manager.choose"></select>
-                <button type="button" class="menu_button stlo-manager-add"><i class="fa-solid fa-plus" aria-hidden="true"></i><span data-i18n="stlo.manager.add">Add lorebook</span></button>
-            </div>
-            <button type="button" class="menu_button stlo-manager-save stlo-primary-action" data-i18n="stlo.modal.save.ok">Save Settings</button>
-        </div>
-        <small class="stlo-manager-status" role="status" aria-live="polite"></small>`;
-    applyStloLocale(root);
-    const list = root.querySelector('.stlo-book-cards');
-    const heading = root.querySelector('.stlo-book-list-heading');
-    const add = root.querySelector('.stlo-manager-add');
-    const addPicker = root.querySelector('.stlo-manager-add-select');
-    const save = root.querySelector('.stlo-manager-save');
-    const showAll = root.querySelector('#stlo-manager-all');
-    const protect = root.querySelector('#stlo-manager-protect');
-    const status = root.querySelector('.stlo-manager-status');
-    const empty = root.querySelector('.stlo-manager-empty');
-    const formatTokens = value => value.toLocaleString(stloDisplayLocale()) + ' ' + tr('tokens', 'tokens');
-    root.querySelector('.stlo-manager-total').textContent = totalBudget > 0 ? formatTokens(totalBudget) : '—';
-
-    const eligible = () => [...available()].filter(name => showAll.checked || linked === null || linked.has(name));
-    let addNames;
-    const hasUnsavedChanges = () => protect.checked !== protectSaved || [...cards.values()].some(card => card.dirty);
-    const updateChanges = (message = '') => {
-        const dirty = hasUnsavedChanges();
-        save.disabled = saving || !dirty || [...cards.values()].some(card => card.loading);
-        const statusText = message || (dirty ? tr('Unsaved changes', 'dirtyStatus') : '');
-        if (status.textContent !== statusText) status.textContent = statusText;
-    };
-    const updateChoices = () => {
-        const names = eligible().filter(name => !byName.has(name));
-        let pending = false;
-        for (const card of cards.values()) {
-            if (card.loading || !card.name) pending = true;
-            if (card.name) continue;
-            card.picker.replaceChildren(new Option(tr('Choose a lorebook', 'choose'), ''), ...names.map(name => new Option(name, name)));
-            card.picker.disabled = !names.length;
-        }
-        add.disabled = saving || pending || !names.length;
-        if (!addNames || addNames.length !== names.length || names.some((name, index) => name !== addNames[index])) {
-            const previouslySelected = addPicker.value;
-            addPicker.replaceChildren(...(names.length ? names.map(name => new Option(name, name)) : [new Option(tr('Choose a lorebook', 'choose'), '')]));
-            if (names.includes(previouslySelected)) addPicker.value = previouslySelected;
-            addNames = names;
-        }
-        addPicker.disabled = add.disabled;
-        add.title = !pending && !names.length
-            ? (showAll.checked || linked === null ? tr('All available books are already listed.', 'allAdded') : tr('All linked books are already listed. Enable Show all lorebooks for other books.', 'linkedAdded'))
-            : '';
-        heading.hidden = !cards.size;
-        empty.textContent = !cards.size && !names.length ? tr('No lorebooks in this list. Enable Show all lorebooks to see other books.', 'empty') : '';
-        empty.hidden = !empty.textContent;
-    };
-
-    const updatePreview = card => {
-        const denominator = card.mode.value === 'percentage_budget' ? totalBudget : card.mode.value === 'percentage_context' ? maxContext : 0;
-        const value = card.budget.valueAsNumber;
-        card.preview.textContent = denominator > 0 && Number.isInteger(value) && value >= 1 && value <= 100
-            ? '≈ ' + formatTokens(Math.floor((value / 100) * denominator)) : '';
-    };
-    const applyBudgetMode = card => {
-        const mode = card.mode.value;
-        if (card.activeMode && card.activeMode !== 'default' && card.activeMode !== mode) {
-            card.values.set(card.activeMode, card.budget.value);
-        }
-        if (mode !== card.activeMode) {
-            card.budget.hidden = mode === 'default';
-            card.budget.max = mode === 'fixed' ? String(Number.MAX_SAFE_INTEGER) : '100';
-            card.budget.value = card.values.get(mode) ?? '';
-            card.activeMode = mode;
-        }
-        updatePreview(card);
-    };
-    const refreshCardDirty = card => {
-        if (!card.initial) return;
-        const dirty = card.advancedDirty || card.priority.validity.badInput || card.budget.validity.badInput
-            || Number(card.priority.value || 0) !== card.initial.priority || card.mode.value !== card.initial.budgetMode
-            || (card.mode.value !== 'default' && Number(card.budget.value || 0) !== card.initial.budget)
-            || (card.mode.value !== 'default' && card.budget.value === '');
-        if (card.dirty === dirty) return;
-        card.dirty = dirty;
-        card.state.textContent = dirty ? tr('Modified', 'modified') : '';
-        updateChanges();
-    };
-    const removeCard = card => {
-        removeModalListeners(card.editorListeners);
-        byName.delete(card.name);
-        cards.delete(card.element);
-        card.element.remove();
-        updateChoices();
-        updateChanges();
-    };
-    const loadCard = async (card, name) => {
-        if (!alive || card.loading || !name || byName.has(name)) return;
-        if (!available().has(name)) {
+            <div class="stlo-book-cards"></div>
+            <small class="stlo-manager-empty" role="status"></small>
+            <button type="button" class="menu_button stlo-manager-add"><i class="fa-solid fa-plus" aria-hidden="true"></i><span data-i18n="stlo.manager.add">Add lorebook</span></button>
+            <small class="stlo-manager-status" role="status" aria-live="polite"></small>`;
+        applyStloLocale(root);
+        const list = root.querySelector('.stlo-book-cards');
+        const add = root.querySelector('.stlo-manager-add');
+        const showAll = root.querySelector('#stlo-manager-all');
+        const protect = root.querySelector('#stlo-manager-protect');
+        const status = root.querySelector('.stlo-manager-status');
+        const empty = root.querySelector('.stlo-manager-empty');
+        const picked = () => new Set(cards.map(card => card.name).filter(Boolean));
+        const eligible = () => available.filter(name => showAll.checked || linked === null || linked.has(name));
+        const listen = (element, event, handler, bag = listeners) => {
+            element.addEventListener(event, handler);
+            bag.push({ element, event, handler });
+        };
+        listen(root.querySelector('.stlo-manager-report'), 'click', () => { void openJevReport(); });
+        const updateChoices = () => {
+            const taken = picked();
+            const names = eligible().filter(name => !taken.has(name));
+            for (const card of cards) {
+                if (!card.picker || card.name) continue;
+                card.picker.replaceChildren(new Option(tr('Choose a lorebook', 'choose'), ''), ...names.map(name => new Option(name, name)));
+                card.picker.value = '';
+                card.picker.disabled = !names.length;
+            }
+            const pending = cards.some(card => !card.name || card.loading);
+            add.disabled = saving || pending || !names.length;
+            add.title = !pending && !names.length
+                ? (showAll.checked || linked === null ? tr('All available books are already listed.', 'allAdded') : tr('All linked books are already listed. Enable Show all lorebooks for other books.', 'linkedAdded'))
+                : '';
+            empty.textContent = !cards.length && !names.length
+                ? tr('No lorebooks in this list. Enable Show all lorebooks to see other books.', 'empty')
+                : '';
+            empty.hidden = !empty.textContent;
+        };
+        const removeCard = card => {
+            removeModalListeners(card.editorListeners);
+            removeModalListeners(card.listeners);
+            cards.splice(cards.indexOf(card), 1);
+            card.element.remove();
             updateChoices();
-            updateChanges(missingBook() + ' ' + name);
-            return;
-        }
-        card.name = name;
-        byName.set(name, card);
-        card.loading = true;
-        card.picker.hidden = true;
-        card.title.textContent = name;
-        card.state.textContent = tr('Loading settings…', 'loading');
-        card.remove.disabled = true;
-        updateChoices();
-        updateChanges();
-        let loadError = '';
-        try {
-            // Cached world data can contain thousands of entries. Read only
-            // the STLO metadata and avoid cloning the native entry map.
-            const data = getCachedLorebook(name) ?? await loadWorldInfo(name);
-            if (!alive || !cards.has(card.element)) return;
-            if (!data || !available().has(name)) throw Error('Could not load the selected lorebook.');
-            const stored = structuredClone(data[EXTENSION_NAME] || {});
-            const settings = { ...DEFAULT_LOREBOOK_SETTINGS, ...stored };
-            card.stored = stored;
-            card.settings = settings;
-            const priority = Number(settings.priority);
-            card.priority.value = Number.isInteger(priority) && priority >= 1 && priority <= 5 ? String(priority) : '3';
-            const mode = ['fixed', 'percentage_budget', 'percentage_context'].includes(settings.budgetMode) ? settings.budgetMode : 'default';
-            card.mode.value = mode;
-            const budget = Number(settings.budget);
-            card.values = new Map([['fixed', '500'], ['percentage_budget', '25'], ['percentage_context', '25']]);
-            if (mode !== 'default' && Number.isSafeInteger(budget) && budget > 0) card.values.set(mode, String(budget));
-            applyBudgetMode(card);
-            card.initial = { priority: Number(card.priority.value), budgetMode: mode, budget: Number(card.budget.value) };
-            card.priority.parentElement.hidden = false;
-            card.mode.closest('.stlo-book-limit').hidden = false;
-            card.advanced.hidden = false;
-            card.state.textContent = '';
-        } catch (error) {
-            console.error('🦥 STLO', '[STLO] Could not open book settings:', name, error);
-            if (!alive || !cards.has(card.element)) return;
-            byName.delete(name);
-            card.name = '';
-            card.title.textContent = '';
-            card.state.textContent = '';
-            card.picker.hidden = false;
-            loadError = (available().has(name) ? tr('Could not load lorebook settings.', 'loadFailed')
-                : missingBook()) + ' ' + name;
-        } finally {
-            if (alive && cards.has(card.element)) {
+        };
+        const setTitle = card => {
+            card.title.textContent = card.name || tr('New lorebook', 'new');
+            card.summary.textContent = card.loading ? tr('Loading settings…', 'loading')
+                : card.editor ? summarizeBook(card.editor) : tr('Choose a lorebook', 'choose');
+            if (card.dirty && card.editor) card.summary.textContent += ' · ' + tr('Modified', 'modified');
+        };
+        const loadCard = async (card, name) => {
+            if (!alive || card.loading || !name || picked().has(name)) return;
+            card.name = name;
+            card.loading = true;
+            card.picker.disabled = true;
+            card.remove.disabled = true;
+            setTitle(card);
+            updateChoices();
+            try {
+                const data = await loadWorldInfo(name);
+                if (!data || typeof data !== 'object') throw Error('Could not load the selected lorebook.');
+                if (!alive || !cards.includes(card)) return;
+                const settings = { ...DEFAULT_LOREBOOK_SETTINGS, ...structuredClone(data[EXTENSION_NAME] || {}) };
+                card.settings = settings;
+                const editor = document.createElement('div');
+                editor.className = 'stlo-book-editor';
+                createBookEditor(editor, settings, characterAvatar, showBookJev, card.prefix);
+                card.editor = editor;
+                card.body.replaceChildren(editor);
+                setupModalBehavior(card.editorListeners, settings, editor);
+                card.baseline = readBookSettings(editor, settings, characterAvatar, showBookJev);
+                const onEdit = () => { card.dirty = true; setTitle(card); };
+                for (const event of ['change', 'input', 'stlo-book-change']) listen(editor, event, onEdit, card.editorListeners);
+            } catch (error) {
+                console.error('🦥 STLO', '[STLO] Could not open book settings:', name, error);
+                if (!alive || !cards.includes(card)) return;
+                removeModalListeners(card.editorListeners);
+                card.name = '';
+                card.editor = null;
+                card.body.replaceChildren(card.picker);
+                card.picker.disabled = false;
+                toastr.error(tr('Could not load lorebook settings.', 'loadFailed') + ' ' + name, slothToastTitle());
+            } finally {
                 card.loading = false;
                 card.remove.disabled = false;
-                updateChoices();
-                updateChanges(loadError);
+                if (alive && cards.includes(card)) { setTitle(card); updateChoices(); }
             }
-        }
-    };
-    const addCard = (initialName = '') => {
-        const element = document.createElement('section');
-        element.className = 'stlo-book-card';
-        const prefix = 'stlo-book-' + (++serial) + '-';
-        element.dataset.stloPrefix = prefix;
-        element.innerHTML = `
-            <div class="stlo-book-row">
-                <div class="stlo-book-heading">
-                    <strong class="stlo-book-title"></strong>
-                    <small class="stlo-book-state"></small>
-                    <select class="text_pole textarea_compact stlo-book-picker" aria-label="Choose a lorebook" data-i18n="[aria-label]stlo.manager.choose"></select>
-                </div>
-                <label class="stlo-book-priority" hidden>
-                    <span class="stlo-row-label" aria-hidden="true" data-i18n="stlo.priority.label">Priority</span>
-                    <input class="text_pole textarea_compact" id="${prefix}priority" data-stlo-field="${SELECTORS.LOREBOOK_PRIORITY_SELECT}" type="number" min="1" max="5" step="1" inputmode="numeric" required aria-label="Priority" data-i18n="[aria-label]stlo.priority.label">
-                </label>
-                <div class="stlo-book-limit" hidden>
-                    <span class="stlo-row-label" aria-hidden="true" data-i18n="stlo.manager.columnLimit">Maximum injection</span>
-                    <div class="stlo-budget-unit">
-                        <input type="number" class="text_pole textarea_compact stlo-budget-number" id="${prefix}budget" min="1" step="1" inputmode="numeric" required aria-label="Maximum injection" data-i18n="[aria-label]stlo.manager.columnLimit" aria-describedby="${prefix}preview">
-                        <select class="text_pole textarea_compact stlo-budget-mode-select" aria-label="Budget unit" data-i18n="[aria-label]stlo.manager.unit">
-                            <option value="default" data-i18n="stlo.manager.individualLimit">No individual limit</option>
-                            <option value="percentage_budget" data-i18n="stlo.manager.wiUnit">Total WI %</option>
-                            <option value="percentage_context" data-i18n="stlo.manager.contextUnit">Max context %</option>
-                            <option value="fixed" data-i18n="stlo.manager.tokens">Tokens</option>
-                        </select>
-                    </div>
-                    <small id="${prefix}preview" class="stlo-budget-preview"></small>
-                </div>
-                <button type="button" class="menu_button stlo-book-remove"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
-            </div>
-            <details class="stlo-book-advanced" hidden>
-                <summary data-i18n="stlo.manager.advanced">Advanced settings</summary>
-                <div class="stlo-book-advanced-body"></div>
-            </details>`;
-        const card = {
-            element, prefix, picker: element.querySelector('.stlo-book-picker'), title: element.querySelector('.stlo-book-title'),
-            state: element.querySelector('.stlo-book-state'), remove: element.querySelector('.stlo-book-remove'),
-            priority: element.querySelector('.stlo-book-priority input'), mode: element.querySelector('.stlo-budget-mode-select'),
-            budget: element.querySelector('.stlo-budget-number'), preview: element.querySelector('.stlo-budget-preview'),
-            advanced: element.querySelector('.stlo-book-advanced'), editorListeners: [], name: '', loading: false,
-            dirty: false, advancedDirty: false,
         };
-        card.remove.title = tr('Remove from editor (does not delete the lorebook)', 'remove');
-        card.remove.setAttribute('aria-label', card.remove.title);
-        applyStloLocale(element);
-        cards.set(element, card);
-        list.appendChild(element);
-        if (initialName) void loadCard(card, initialName);
-        else {
-            updateChoices();
-            card.picker.focus();
-        }
-        return card;
-    };
-    const openBook = name => {
-        if (saving || !name) return;
-        const card = byName.get(name);
-        if (card) {
-            card.element.scrollIntoView({ block: 'nearest' });
-            if (!card.loading) card.priority.focus();
-        } else if (available().has(name)) {
-            const pending = [...cards.values()].find(row => !row.name);
-            if (pending) void loadCard(pending, name);
-            else addCard(name);
-        } else {
-            updateChanges(missingBook() + ' ' + name);
-        }
-    };
-    const saveAll = async () => {
-        if (saving || save.disabled) return;
-        const jobs = [];
-        for (const card of cards.values()) {
-            if (!card.dirty) continue;
-            const next = {};
-            let advanced;
-            const mode = card.mode.value;
-            const priority = card.priority.valueAsNumber;
-            if (priority !== card.initial.priority) {
-                if (!card.priority.reportValidity()) return;
-                next.priority = priority === 3 ? null : priority;
-            }
-            const budget = mode === 'default' ? 0 : card.budget.valueAsNumber;
-            if (mode !== 'default' && (mode !== card.initial.budgetMode || budget !== card.initial.budget) && !card.budget.reportValidity()) return;
-            if (mode !== card.initial.budgetMode) next.budgetMode = mode;
-            if (mode !== card.initial.budgetMode || budget !== card.initial.budget) next.budget = budget;
-            if (card.advancedDirty) {
-                advanced = readBookAdvancedSettings(card.element, card.settings, characterAvatar, showBookJev);
-                if (!advanced) { card.advanced.open = true; card.element.scrollIntoView({ block: 'nearest' }); return; }
-                Object.assign(next, changedBookFields(card.advancedBaseline, advanced));
-            }
-            jobs.push({ card, next, budget, priority, mode, advanced });
-        }
-        saving = true;
-        list.inert = true;
-        protect.disabled = true;
-        showAll.disabled = true;
-        updateChoices();
-        updateChanges(tr('Saving settings…', 'saving'));
-        const failed = [];
-        let count = 0;
-        let message;
-        try {
-            for (const { card, next, budget, priority, mode, advanced } of jobs) {
-                if (Object.keys(next).length) {
-                    if (!await setLorebookSettings(card.name, next, card.stored)) { failed.push(card); continue; }
-                    count++;
+        const addCard = (initialName = '') => {
+            if (!alive || saving) return;
+            const element = document.createElement('section');
+            element.className = 'stlo-book-card';
+            element.innerHTML = `
+                <details class="stlo-book-disclosure" open>
+                    <summary><span class="stlo-book-heading"><strong class="stlo-book-title"></strong><small class="stlo-book-summary"></small></span></summary>
+                    <div class="stlo-book-body"></div>
+                </details>
+                <button type="button" class="menu_button stlo-book-remove"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>`;
+            const body = element.querySelector('.stlo-book-body');
+            const picker = document.createElement('select');
+            picker.className = 'text_pole textarea_compact stlo-book-picker';
+            picker.setAttribute('aria-label', tr('Choose a lorebook', 'choose'));
+            body.appendChild(picker);
+            const card = {
+                element, body, picker, name: '', prefix: 'stlo-book-' + (++serial) + '-',
+                title: element.querySelector('.stlo-book-title'),
+                summary: element.querySelector('.stlo-book-summary'),
+                remove: element.querySelector('.stlo-book-remove'),
+                disclosure: element.querySelector('.stlo-book-disclosure'),
+                listeners: [], editorListeners: [], loading: false, dirty: false, editor: null,
+            };
+            card.remove.title = tr('Remove from editor (does not delete the lorebook)', 'remove');
+            card.remove.setAttribute('aria-label', card.remove.title);
+            cards.push(card);
+            list.appendChild(element);
+            listen(picker, 'change', () => void loadCard(card, picker.value), card.listeners);
+            listen(card.remove, 'click', async () => {
+                if (saving || card.loading) return;
+                if (card.dirty) {
+                    const message = document.createElement('div');
+                    message.textContent = tr('Discard unsaved edits to this book and remove its card? The lorebook itself is not deleted.', 'discard');
+                    message.className = 'stlo-confirm-panel';
+                    if (await markStloPopup(new Popup(message, POPUP_TYPE.CONFIRM, '', { allowVerticalScrolling: true }), 'compact').show() !== 1) return;
                 }
-                Object.assign(card.stored, next);
-                Object.assign(card.settings, next);
-                if (advanced) card.advancedBaseline = advanced;
-                card.initial = { priority, budgetMode: mode, budget };
-                card.advancedDirty = false;
-                card.dirty = false;
-                card.state.textContent = '';
-            }
-            if (failed.length) {
-                const currentNames = available();
-                const missing = failed.filter(card => !currentNames.has(card.name));
-                message = tr('Saved', 'savedCount') + ': ' + count + ' · ' + tr('Save not verified', 'failedCount') + ': ' + failed.map(card => card.name).join(', ');
-                if (missing.length) message += ' · ' + missingBook();
-                failed[0].element.scrollIntoView({ block: 'nearest' });
-                toastr.error(message, slothToastTitle());
-                return;
-            }
-            if (protect.checked !== protectSaved) { setProtectAlwaysOn(protect.checked); protectSaved = protect.checked; }
-            message = translate('Settings saved.', 'stlo.jev.settingsSaved');
-            toastr.success(message, slothToastTitle());
-        } finally {
-            saving = false;
-            list.inert = false;
-            protect.disabled = false;
-            showAll.disabled = linked === null;
+                if (alive && cards.includes(card) && !saving) removeCard(card);
+            }, card.listeners);
+            setTitle(card);
             updateChoices();
-            updateChanges(message);
-        }
-    };
-    const cardFor = target => cards.get(target.closest?.('.stlo-book-card'));
-    root.addEventListener('change', event => {
-        const target = event.target;
-        if (target === showAll) updateChoices();
-        else if (target === protect) updateChanges();
-        else {
-            const card = cardFor(target);
-            if (!card) return;
-            if (target === card.picker) { void loadCard(card, target.value); return; }
-            if (target === card.mode) applyBudgetMode(card);
-            if (card.advanced.contains(target)) {
-                if (target.dataset.stloField === 'lorebook-order-adjustment-enabled') {
-                    bookField(card.element, 'lorebook-order-adjustment-container').hidden = !target.checked;
+            if (initialName) void loadCard(card, initialName);
+            else picker.focus();
+            return card;
+        };
+        listen(showAll, 'change', updateChoices);
+        listen(add, 'click', () => { if (!add.disabled) addCard(); });
+        const currentBook = getCurrentLorebookName();
+        const initial = available.includes(worldName) ? worldName :
+            eligible().includes(currentBook) ? currentBook : eligible()[0];
+        if (initial) addCard(initial);
+        else updateChoices();
+        // Prevent changes while async native writes run. The popup stays
+        // open on partial failure, with successful cards marked clean.
+        const setBusy = value => {
+            saving = value;
+            list.inert = value;
+            for (const control of popup.dlg.querySelectorAll('[data-result]')) control.inert = value;
+            protect.disabled = value;
+            showAll.disabled = value || linked === null;
+            updateChoices();
+        };
+        const saveAll = async () => {
+            if (saving || cards.some(card => card.loading)) return false;
+            const jobs = [];
+            // Validate every changed card before the first write.
+            for (const card of cards) {
+                if (!card.editor || !card.dirty) continue;
+                const next = readBookSettings(card.editor, card.settings, characterAvatar, showBookJev);
+                if (!next) { card.disclosure.open = true; card.element.scrollIntoView({ block: 'nearest' }); return false; }
+                const patch = changedBookFields(card.baseline, next);
+                if (Object.keys(patch).length) jobs.push({ card, next, patch });
+                else { card.dirty = false; setTitle(card); }
+            }
+            setBusy(true);
+            status.textContent = jobs.length ? tr('Saving settings…', 'saving') : '';
+            const failed = [];
+            let count = 0;
+            try {
+                for (const { card, next, patch } of jobs) {
+                    if (await setLorebookSettings(card.name, patch)) {
+                        card.baseline = next;
+                        card.settings = { ...card.settings, ...patch };
+                        card.dirty = false;
+                        count++;
+                        setTitle(card);
+                    } else failed.push(card);
                 }
-                card.advancedDirty = true;
-            }
-            refreshCardDirty(card);
-        }
-    }, { signal: listeners.signal });
-    root.addEventListener('input', event => {
-        const card = cardFor(event.target);
-        if (!card) return;
-        if (event.target === card.budget) updatePreview(card);
-        if (card.advanced.contains(event.target)) card.advancedDirty = true;
-        refreshCardDirty(card);
-    }, { signal: listeners.signal });
-    root.addEventListener('stlo-book-change', event => {
-        const card = cardFor(event.target);
-        if (!card) return;
-        card.advancedDirty = true;
-        refreshCardDirty(card);
-    }, { signal: listeners.signal });
-    root.addEventListener('toggle', event => {
-        const drawer = event.target;
-        if (!drawer.open || !drawer.matches('.stlo-book-advanced, .stlo-advanced-drawer')) return;
-        const card = cardFor(drawer);
-        if (!card?.settings) return;
-        if (drawer === card.advanced) {
-            if (card.advancedBaseline) return;
-            createBookAdvanced(drawer.lastElementChild, card.settings, characterAvatar, showBookJev, card.prefix);
-            card.advancedBaseline = readBookAdvancedSettings(card.element, card.settings, characterAvatar, showBookJev, false);
-        } else setupAdvancedBehavior(card.editorListeners, card.settings, card.element);
-    }, { capture: true, signal: listeners.signal });
-    root.addEventListener('click', async event => {
-        if (saving) return;
-        const button = event.target.closest?.('button');
-        if (button === add && !add.disabled && addPicker.value) addCard(addPicker.value);
-        else if (button === save) void saveAll();
-        else if (button?.classList.contains('stlo-book-remove')) {
-            const card = cardFor(button);
-            if (!card || card.loading) return;
-            if (card.dirty) {
-                const message = document.createElement('div');
-                message.className = 'stlo-confirm-panel';
-                message.textContent = tr('Discard unsaved edits and remove this row?', 'discard');
-                if (await markStloPopup(new Popup(message, POPUP_TYPE.CONFIRM, '', { allowVerticalScrolling: true }), 'compact').show() !== 1) return;
-            }
-            if (alive && cards.has(card.element) && !saving) {
-                removeCard(card);
-                (add.disabled ? showAll : add).focus();
-            }
-        }
-    }, { signal: listeners.signal });
-
-    const currentBook = getCurrentLorebookName();
-    const eligibleNames = eligible();
-    const initial = worldName || (eligibleNames.includes(currentBook) ? currentBook : eligibleNames[0]);
-    updateChoices();
-    if (initial) openBook(initial);
-    else updateChanges();
-    return {
-        openBook, hasUnsavedChanges, isBusy: () => saving,
-        dispose() {
-            alive = false;
-            listeners.abort();
-            for (const card of cards.values()) removeModalListeners(card.editorListeners);
-            cards.clear();
-            byName.clear();
-        },
-    };
+                if (failed.length) {
+                    status.textContent = tr('Saved', 'savedCount') + ': ' + count + ' · ' + tr('Not verified', 'failedCount') + ': ' + failed.map(card => card.name).join(', ');
+                    toastr.error(status.textContent, slothToastTitle());
+                    failed[0].disclosure.open = true;
+                    return false;
+                }
+                if (protect.checked !== getProtectAlwaysOn()) setProtectAlwaysOn(protect.checked);
+                toastr.success(translate('Settings saved.', 'stlo.jev.settingsSaved'), slothToastTitle());
+                return true;
+            } finally { setBusy(false); }
+        };
+        const popup = markStloPopup(new Popup(root, POPUP_TYPE.CONFIRM, '', {
+            okButton: translate('Save Settings', 'stlo.modal.save.ok'),
+            cancelButton: translate('Cancel', 'stlo.modal.cancel'),
+            wide: false, large: false, allowVerticalScrolling: true,
+            onClosing: async closingPopup => {
+                if (saving) return false;
+                if (closingPopup.result === 1 && !await saveAll()) return false;
+                alive = false;
+                return true;
+            },
+        }), 'standard');
+        const closed = popup.show();
+        setupStloInfoPopups(listeners, root);
+        await closed;
+    } catch (error) {
+        console.error('🦥 STLO', '[STLO] Could not open lorebook manager:', error);
+        toastr.error(translate('Could not open lorebook settings.', 'stlo.manager.loadFailed'), slothToastTitle());
+    } finally {
+        alive = false;
+        for (const card of cards) { removeModalListeners(card.editorListeners); removeModalListeners(card.listeners); }
+        removeModalListeners(listeners);
+        document.getElementById('stlo-info-popup')?.remove();
+        EXTENSION_STATE.modalOpen = false;
+    }
 }
 
 /**
@@ -3511,7 +3101,10 @@ function mountLorebookBudget(root, worldName = null) {
  * overlay would render *behind* a modal dialog in the browser's top layer.
  * Placement is clamped to the viewport, including narrow mobile screens.
  */
-function setupStloInfoPopups(modal) {
+function setupStloInfoPopups(modalEventListeners, modal = document.querySelector('.stlo-modal-ui')) {
+    if (!modal) return;
+
+    document.getElementById('stlo-info-popup')?.remove();
     const overlay = document.createElement('div');
     overlay.id = 'stlo-info-popup';
     overlay.className = 'stlo-info-popup';
@@ -3521,13 +3114,12 @@ function setupStloInfoPopups(modal) {
     popupLayer.appendChild(overlay);
 
     let current = null;
-    let visible;
     const hide = () => {
-        if (!current) return;
-        visible.abort();
-        current.open = false;
-        current.querySelector('summary')?.removeAttribute('aria-describedby');
-        current = null;
+        if (current) {
+            current.open = false;
+            current.querySelector('summary')?.removeAttribute('aria-describedby');
+            current = null;
+        }
         overlay.hidden = true;
         overlay.replaceChildren();
     };
@@ -3558,13 +3150,6 @@ function setupStloInfoPopups(modal) {
         details.open = true;
         summary.setAttribute('aria-describedby', overlay.id);
         current = details;
-        visible = new AbortController();
-        const { signal } = visible;
-        popupLayer.addEventListener('keydown', onKeyDown, { signal });
-        popupLayer.addEventListener('scroll', event => {
-            if (!overlay.contains(event.target)) hide();
-        }, { capture:true, passive:true, signal });
-        window.addEventListener('resize', hide, { passive:true, signal });
     };
     const onClick = event => {
         if (overlay.contains(event.target)) return;
@@ -3589,14 +3174,183 @@ function setupStloInfoPopups(modal) {
             hide();
         }
     };
-    popupLayer.addEventListener('click', onClick);
-    return { hide, dispose() {
-        hide();
-        popupLayer.removeEventListener('click', onClick);
-        overlay.remove();
-    } };
+    // Close on scroll/resize rather than leaving a tooltip over unrelated UI.
+    document.addEventListener('click', onClick);
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('scroll', hide, true);
+    window.addEventListener('resize', hide);
+    modalEventListeners.push(
+        { element: document, event: 'click', handler: onClick },
+        { element: document, event: 'keydown', handler: onKeyDown },
+        { element: document, event: 'scroll', handler: hide, capture: true },
+        { element: window, event: 'resize', handler: hide },
+    );
 }
 
+/**
+ * Set up interactive behavior for the modal
+ * @param {Array} modalEventListeners - Array to track event listeners for cleanup
+ * @param {Object} currentSettings - Current lorebook settings
+ */
+function setupModalBehavior(modalEventListeners = [], currentSettings = {}, root) {
+    // Set up order adjustment behavior for main settings
+    const orderAdjustmentEnabled = bookField(root, 'lorebook-order-adjustment-enabled');
+    const orderAdjustmentContainer = bookField(root, 'lorebook-order-adjustment-container');
+    const orderAdjustmentInput = bookField(root, 'lorebook-order-adjustment');
+
+    if (orderAdjustmentEnabled && orderAdjustmentContainer && orderAdjustmentInput) {
+        const orderAdjustmentChangeHandler = () => {
+            if (orderAdjustmentEnabled.checked) {
+                orderAdjustmentContainer.hidden = false;
+                if (orderAdjustmentInput.value === '' || orderAdjustmentInput.value === '0') {
+                    orderAdjustmentInput.value = '0';
+                }
+            } else {
+                orderAdjustmentContainer.hidden = true;
+                orderAdjustmentInput.value = '0';
+            }
+        };
+
+        // Add input validation handler for order adjustment
+        const orderAdjustmentInputHandler = () => {
+            const value = parseInt(orderAdjustmentInput.value);
+            if (value < -10000) {
+                orderAdjustmentInput.value = '-10000';
+            } else if (value > 10000) {
+                orderAdjustmentInput.value = '10000';
+            }
+        };
+
+        orderAdjustmentEnabled.addEventListener('change', orderAdjustmentChangeHandler);
+        orderAdjustmentInput.addEventListener('input', orderAdjustmentInputHandler);
+
+        modalEventListeners.push(
+            { element: orderAdjustmentEnabled, event: 'change', handler: orderAdjustmentChangeHandler },
+            { element: orderAdjustmentInput, event: 'input', handler: orderAdjustmentInputHandler }
+        );
+
+        // Set initial state
+        orderAdjustmentChangeHandler();
+    }
+
+    // Set up Budget controls
+    setupBudgetControls(modalEventListeners, currentSettings, root);
+
+    setupDrawerBehavior(modalEventListeners, () => setupAdvancedBehavior(modalEventListeners, currentSettings, root), root);
+}
+
+/**
+ * Set up simple drawer toggle behavior
+ * @param {Array} modalEventListeners - Array to track event listeners for cleanup
+ */
+function setupDrawerBehavior(modalEventListeners = [], mountOverrides, root) {
+    const drawer = root.querySelector('.stlo-advanced-drawer');
+    if (!drawer) return;
+    const onToggle = () => { if (drawer.open) mountOverrides(); };
+    drawer.addEventListener('toggle', onToggle);
+    modalEventListeners.push({ element: drawer, event: 'toggle', handler: onToggle });
+    onToggle();
+}
+
+// Render budget controls (mode + value)
+function createBudgetControls(scope, currentSettings = {}) {
+    const mode = currentSettings.budgetMode || 'default';
+    const value = Number(currentSettings.budget) || 0;
+    return `
+        <div class="stlo-field-heading">
+            <h4 data-i18n="stlo.budget.title">Budget</h4>
+            <details class="stlo-info">
+                <summary aria-label="Show help" data-i18n="[aria-label]stlo.ui.showHelp">i</summary>
+                <div class="stlo-info-body">
+                    <small data-i18n="stlo.budget.unifiedHelp">Maximum this book can inject. With Jev, this amount is also prioritized for relevant entries.</small>
+                    <small data-i18n="stlo.budget.unifiedTip">Unused capacity is shared. All overall budgets still apply.</small>
+                    <small data-i18n="stlo.budget.recursionHelp">With recursive scanning, lore excluded from the final prompt can still have activated other lore.</small>
+                </div>
+            </details>
+        </div>
+        <div class="stlo-budget-options">
+            <select id="${SELECTORS.LOREBOOK_BUDGET_MODE}" class="text_pole textarea_compact stlo-choice-select stlo-budget-mode-select" aria-label="Budget" data-i18n="[aria-label]stlo.budget.title">
+                <option value="default" ${mode === 'default' ? 'selected' : ''} data-i18n="stlo.budget.mode.default">∞  Use ST World Info Budget (default)</option>
+                <option value="percentage_budget" ${mode === 'percentage_budget' ? 'selected' : ''} data-i18n="stlo.budget.mode.percentBudget">%  % of World Info budget</option>
+                <option value="percentage_context" ${mode === 'percentage_context' ? 'selected' : ''} data-i18n="stlo.budget.mode.percentContext">◫  % of Max Context</option>
+                <option value="fixed" ${mode === 'fixed' ? 'selected' : ''} data-i18n="stlo.budget.mode.fixed">#  Fixed tokens</option>
+            </select>
+            <div id="${SELECTORS.LOREBOOK_BUDGET_VALUE_CONTAINER}" class="stlo-budget-value" style="${mode === 'default' ? 'display:none;' : ''}">
+                <div class="stlo-inline-number">
+                    <input type="number" id="${SELECTORS.LOREBOOK_BUDGET_VALUE}" class="text_pole textarea_compact"
+                           value="${value || 0}" placeholder="0">
+                    <details class="stlo-info"><summary aria-label="Show help" data-i18n="[aria-label]stlo.ui.showHelp">i</summary><div class="stlo-info-body"><small id="${SELECTORS.LOREBOOK_BUDGET_VALUE_CONTAINER}-hint"></small></div></details>
+                </div>
+                <div class="stlo-toggle-block">
+                    <label class="checkbox_label stlo-checkrow" for="${SELECTORS.LOREBOOK_RANDOM_TRIM}">
+                        <input type="checkbox" id="${SELECTORS.LOREBOOK_RANDOM_TRIM}" ${currentSettings.randomTrim ? 'checked' : ''}>
+                        <span class="checkmark"></span>
+                        <span>${translate('Random trim (drop random entries when over budget)', 'stlo.budget.randomTrim')}</span>
+                    </label>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+// Wire up budget controls (visibility + clamping)
+function setupBudgetControls(modalEventListeners = [], currentSettings = {}, root) {
+    const modeSelect = bookField(root, SELECTORS.LOREBOOK_BUDGET_MODE);
+    const valueContainer = bookField(root, SELECTORS.LOREBOOK_BUDGET_VALUE_CONTAINER);
+    const valueInput = bookField(root, SELECTORS.LOREBOOK_BUDGET_VALUE);
+    const hint = bookField(root, `${SELECTORS.LOREBOOK_BUDGET_VALUE_CONTAINER}-hint`);
+
+    if (!modeSelect || !valueContainer || !valueInput) return;
+
+    const applyMode = () => {
+        const mode = modeSelect.value;
+        if (mode === 'default') {
+            valueContainer.style.display = 'none';
+            valueInput.value = '0';
+            if (hint) hint.textContent = '';
+        } else if (mode === 'percentage_budget' || mode === 'percentage_context') {
+            valueContainer.style.display = 'flex';
+            valueInput.min = '1';
+            valueInput.max = '100';
+            valueInput.step = '1';
+            if (hint) hint.textContent = (mode === 'percentage_budget'
+                ? translate('% of World Info budget (1–100)', 'stlo.budget.hint.percentBudget')
+                : translate('% of Max Context (1–100)', 'stlo.budget.hint.percentContext'));
+            if (valueInput.value === '' || Number(valueInput.value) === 0) valueInput.value = '25';
+        } else {
+            // fixed
+            valueContainer.style.display = 'flex';
+            valueInput.min = '1';
+            valueInput.removeAttribute('max');
+            valueInput.step = '1';
+            if (hint) hint.textContent = translate('tokens (>= 1)', 'stlo.budget.hint.fixed');
+            if (valueInput.value === '' || Number(valueInput.value) === 0) valueInput.value = '500';
+        }
+    };
+
+    const clampInput = () => {
+        const mode = modeSelect.value;
+        let v = parseInt(valueInput.value, 10);
+        if (isNaN(v)) v = 0;
+        if (mode === 'percentage_budget' || mode === 'percentage_context') {
+            if (v < 1) v = 1;
+            if (v > 100) v = 100;
+        } else if (mode === 'fixed') {
+            if (v < 1) v = 1;
+        }
+        valueInput.value = String(v);
+    };
+
+    modeSelect.addEventListener('change', applyMode);
+    valueInput.addEventListener('input', clampInput);
+
+    modalEventListeners.push(
+        { element: modeSelect, event: 'change', handler: applyMode },
+        { element: valueInput, event: 'input', handler: clampInput },
+    );
+
+    applyMode();
+}
 
 /**
  * Build per-character overrides on first expansion only. Saved keys are the
@@ -3701,13 +3455,13 @@ function setupAdvancedBehavior(modalEventListeners = [], currentSettings = {}, r
         if (!button) return;
         button.closest('.stlo-group-card').remove();
         syncChoices();
-        root.dispatchEvent(new Event('stlo-book-change', { bubbles: true }));
+        root.dispatchEvent(new Event('stlo-book-change'));
     };
     const onAdd = () => {
         if (add.disabled) return;
         const card = addCard();
         syncChoices();
-        root.dispatchEvent(new Event('stlo-book-change', { bubbles: true }));
+        root.dispatchEvent(new Event('stlo-book-change'));
         card.querySelector('.stlo-group-character').focus();
     };
     for (const [key, value] of Object.entries(stored)) addCard(key, value);
@@ -3819,66 +3573,69 @@ async function applyPriorityOrdering(eventData, stillCurrent = () => true) {
         EXTENSION_STATE.scanBudgetWorlds = budgetWorlds;
         EXTENSION_STATE.scanHasExplicitBudgets = budgetWorlds.size > 0;
 
+        const arrays = [gl, cl, chat, persona];
+        const speaker = EXTENSION_STATE.currentSpeakingCharacter;
+        const effective = entry => {
+            const settings = settingsCache.get(entry?.world) || {};
+            const override = speaker && settings.characterOverrides?.[speaker];
+            return {
+                priority: override?.priority ?? settings.priority ?? PRIORITY_LEVELS.DEFAULT,
+                adjustment: settings.orderAdjustmentGroupOnly && !speaker
+                    ? 0 : (override?.orderAdjustment ?? settings.orderAdjustment ?? 0),
+            };
+        };
+        let skippedOnlyWhenSpeaking = 0;
+        let customOrder = false;
+        for (const list of arrays) {
+            let write = 0;
+            for (const entry of list) {
+                const settings = settingsCache.get(entry?.world) || {};
+                if (settings.onlyWhenSpeaking && speaker && !Object.hasOwn(settings.characterOverrides || {}, speaker)) {
+                    skippedOnlyWhenSpeaking++;
+                    continue;
+                }
+                const { priority, adjustment } = effective(entry);
+                if (Number(priority) !== PRIORITY_LEVELS.DEFAULT || Number(adjustment) !== 0) customOrder = true;
+                list[write++] = entry;
+            }
+            list.length = write;
+        }
         const run = jevGeneration;
         const protect = HAS_WORLDINFO_SCAN_DONE && getProtectAlwaysOn();
         const managed = HAS_WORLDINFO_SCAN_DONE && run?.enabled && isCurrentJev(run)
             ? getJevWorlds(settingsCache, run.characterRecall) : new Set();
-        applyLorePriority([gl, cl, chat, persona], settingsCache, EXTENSION_STATE.currentSpeakingCharacter, protect, managed);
+        // Bypass native early budget admission only for constants whose
+        // priority was explicitly requested, or whose Jev share needs to
+        // be counted first. The structured scan hook re-applies the caps.
+        // Do not change the entry's order, activation flags or saved data.
+        if (protect || managed.size) {
+            for (const list of arrays) for (const entry of list) {
+                if (entry.constant === true && !entry.disable && !entry.ignoreBudget
+                    && (protect || managed.has(entry.world))) {
+                    entry.__stloReservedConstant = true;
+                    entry.ignoreBudget = true;
+                }
+            }
+        }
+        // Only an explicit effective priority/adjustment requests source
+        // consolidation. Filtering and budget protection leave native
+        // chat/persona/global/character precedence and order intact.
+        if (!customOrder) return true;
+        const processedEntries = arrays.flat();
+        for (const entry of processedEntries) {
+            const { priority, adjustment } = effective(entry);
+            entry.order = Number(priority) * 10000 + Number(adjustment) + Math.min(entry.order ?? 100, 9999);
+        }
+        processedEntries.sort((a,b) => b.order-a.order || (a.uid??0)-(b.uid??0) || String(a.world??'').localeCompare(String(b.world??'')));
+        for (const list of arrays) list.length = 0;
+        gl.push(...processedEntries);
+        if (DEBUG_STLO) {
+            stloDebug('applyPriorityOrdering summary:', { processed: processedEntries.length, skippedOnlyWhenSpeaking });
+        }
         return true;
     } catch (error) {
         console.error('🦥 STLO', 'Error applying priority ordering:', error);
         return false;
-    }
-}
-
-function applyLorePriority(arrays, settingsCache, speaker, protect, managed) {
-    const effective = entry => {
-        const settings = settingsCache.get(entry?.world) || {};
-        const override = speaker && settings.characterOverrides?.[speaker];
-        return {
-            priority: override?.priority ?? settings.priority ?? PRIORITY_LEVELS.DEFAULT,
-            adjustment: settings.orderAdjustmentGroupOnly && !speaker
-                ? 0 : (override?.orderAdjustment ?? settings.orderAdjustment ?? 0),
-        };
-    };
-    let skippedOnlyWhenSpeaking = 0;
-    let customOrder = false;
-    for (const list of arrays) {
-        let write = 0;
-        for (const entry of list) {
-            const settings = settingsCache.get(entry?.world) || {};
-            if (settings.onlyWhenSpeaking && speaker && !Object.hasOwn(settings.characterOverrides || {}, speaker)) {
-                skippedOnlyWhenSpeaking++;
-                continue;
-            }
-            const { priority, adjustment } = effective(entry);
-            if (Number(priority) !== PRIORITY_LEVELS.DEFAULT || Number(adjustment) !== 0) customOrder = true;
-            list[write++] = entry;
-        }
-        list.length = write;
-    }
-    // The structured scan hook re-applies the caps after constant reservation.
-    if (protect || managed.size) {
-        for (const list of arrays) for (const entry of list) {
-            if (entry.constant === true && !entry.disable && !entry.ignoreBudget
-                && (protect || managed.has(entry.world))) {
-                entry.__stloReservedConstant = true;
-                entry.ignoreBudget = true;
-            }
-        }
-    }
-    // Keep native source precedence unless a custom priority was requested.
-    if (!customOrder) return;
-    const processedEntries = arrays.flat();
-    for (const entry of processedEntries) {
-        const { priority, adjustment } = effective(entry);
-        entry.order = Number(priority) * 10000 + Number(adjustment) + Math.min(entry.order ?? 100, 9999);
-    }
-    processedEntries.sort((a,b) => b.order-a.order || (a.uid??0)-(b.uid??0) || String(a.world??'').localeCompare(String(b.world??'')));
-    for (const list of arrays) list.length = 0;
-    arrays[0].push(...processedEntries);
-    if (DEBUG_STLO) {
-        stloDebug('applyPriorityOrdering summary:', { processed: processedEntries.length, skippedOnlyWhenSpeaking });
     }
 }
 
@@ -3895,6 +3652,7 @@ async function init() {
             setupEventHandlers();
             await loadStloLocale();
             addLorebookBudgetMenuItem();
+            installStloModalStyles();
             installPerLorebookVectorThresholds();
             registerStloSlashCommand();
             registerBudgetEnforcementHandlers();
@@ -3952,7 +3710,7 @@ function calculateTotalWIBudget(contextSize = null) {
 
 // Resolve per-lorebook token budget by mode (default | %budget | %context | fixed)
 // Applies character-specific overrides when present
-async function calculateLorebookBudget(settings, totalBudget, contextSize = null, speaker = EXTENSION_STATE.currentSpeakingCharacter) {
+async function calculateLorebookBudget(settings, totalBudget, contextSize = null) {
     try {
         const usableContext = Number(contextSize ?? (typeof getMaxContextSize === 'function' ? getMaxContextSize() : 0));
 
@@ -3960,8 +3718,8 @@ async function calculateLorebookBudget(settings, totalBudget, contextSize = null
         let budgetValue = Number(settings?.budget || 0) || 0;
 
         // Apply character override if present
-        if (speaker && settings?.characterOverrides) {
-            const override = settings.characterOverrides[speaker];
+        if (EXTENSION_STATE.currentSpeakingCharacter && settings?.characterOverrides) {
+            const override = settings.characterOverrides[EXTENSION_STATE.currentSpeakingCharacter];
             if (override && override.budgetMode && override.budgetMode !== 'default') {
                 budgetMode = override.budgetMode;
                 budgetValue = Number(override.budget || 0) || 0;

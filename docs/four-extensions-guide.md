@@ -60,16 +60,16 @@ NanoGPT subscription key → Billing → Subscription only. Save a Custom Chat C
 https://nano-gpt.com/api/subscription/v1
 ```
 
-**Extensions → Lorebook Budget Management → Jev recall → Use Jev → profile and total budget → save.**
+**Extensions → Lorebook Jev Recall → Use Jev → profile and total budget → save.**
 
 <img src="../assets/readme/final/en/ui-jev-settings.svg" width="440" alt="jev settings" />
 
 Start with defaults. Jev chooses relevant saved lore; the RP model stays unchanged.
 
 <details>
-<summary>Review scope and partial injection</summary>
+<summary>Candidate modes and experimental options</summary>
 
-Review all eligible entries (default), native vector and keyword candidates, or switch by input size. Automatic switching supplements native hits with memory cues above the estimated threshold (default 56,000), falling back to all eligible entries when vectors or hits are unavailable. Partial injection (experimental, default off) may use eligible original-paragraph excerpts; full-text admission, budget and recursion remain. No refill from freed space and no guaranteed savings. World Info, per-book and Jev ceilings all apply. Jev budget is not an API input cap. Existing special activation rules remain. Retry or cancel on failure. Groups use per-book Jev. Direct Jev keys aren't supported.
+All eligible entries (default), native vector/keyword candidates, or Adaptive (experimental). Adaptive supplements native hits with memory cues above the estimated threshold (default 56,000), falling back to full when vectors/hits are unavailable. Partial injection (experimental, default off) may use eligible original-paragraph excerpts; full-text admission, budget and recursion remain. No refill from freed space and no guaranteed savings. World Info, per-book and Jev ceilings all apply. Jev budget is not an API input cap. Existing special activation rules remain. Retry or cancel on failure. Groups use per-book Jev. Direct Jev keys aren't supported.
 
 </details>
 
@@ -404,7 +404,7 @@ https://github.com/AmbasaS2/lore-manager
 https://nano-gpt.com/api/subscription/v1
 ```
 
-확장 메뉴 → <b>로어북 예산 관리기 → Jev 호출 → Jev 사용 → 연결 프로필과 Jev 전체 주입 예산 → 저장</b>
+확장 메뉴 → <b>Jev 기억 호출 → Jev 사용 → 연결 프로필과 Jev 전체 주입 예산 → 저장</b>
 
 <img src="../assets/readme/final/ko/ko-medium-jev-settings-v12-440.svg" width="440" alt="Jev 기억 호출 설정" />
 
@@ -423,7 +423,7 @@ Jev가 지금 장면에 재미나 의외성을 더할 기억도 함께 찾습니
 
 - 전체 로어북 항목: 기본값. 적격 기억 전체 판단
 - 벡터/키워드 검색 후보: 기존 검색에 잡힌 것만 판단
-- 입력량에 따라 자동 전환: 예상 입력 기준 기본 56,000토큰입니다. 기준 이하에서는 전체를, 기준을 넘으면 검색 후보에 기억 단서를 보강해 판정합니다. 벡터 검색을 쓸 수 없거나 적격 후보가 없으면 전체를 판정합니다.
+- 입력량에 따라 자동 전환 (실험): 예상 입력 기준 기본 56,000. 기준 이하면 전체를, 넘으면 검색 후보와 기억 단서를 판단. 벡터 회수 불가/적격 후보 없음이면 전체 판단으로 돌아갑니다.
 - 부분 주입(실험): 기본 꺼짐. 내장 판정 프롬프트, 읽기 제한 없음, Timeline/Scene/Result 구조가 분명한 적격 긴 Scene에서 원문 발췌가 가능합니다. 전문 기준 발동, 재귀, 예산은 그대로. 남는 공간에 다른 기억을 더 넣지 않으며 품질이나 절약을 보장하지 않습니다.
 - 기본 설정: TypeSafe Jev 1.14 / 최근 메시지 20개(시스템 제외) / 글자 제한 0 / 총 주입 예산 10,000토큰 / 균형 성향. 엄격/관대/사용자 프롬프트도 선택 가능합니다.
 - Jev가 읽는 입력량과 골라 주입할 전문 예산은 다릅니다. 후보가 많으면 요청을 나누며, 실패한 배치만 재시도합니다. 복구 불가 또는 답변 취소 시 롤플 생성도 중단되고 기존 키워드 방식으로 자동 대체되지 않습니다.

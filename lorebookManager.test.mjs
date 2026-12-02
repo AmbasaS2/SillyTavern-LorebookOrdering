@@ -5,7 +5,7 @@ import { runInNewContext } from 'node:vm';
 import { withSlothLorebookWriteLane } from './slothWriteLane.js';
 import { selectedNativeWorld, rebindNativeWorldAfterWrite } from './native-editor-sync.js';
 
-const source = readFileSync(new URL('./index.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+const source = readFileSync(new URL('./index.js', import.meta.url), 'utf8');
 function extract(start, end) {
     const a = source.indexOf(start), b = source.indexOf(end, a);
     assert.ok(a >= 0 && b > a, start);
@@ -13,7 +13,7 @@ function extract(start, end) {
 }
 
 const helpers = extract('function equalBookSetting(', '/**\n * Get the currently active/selected lorebook name');
-const patchHelper = extract('function changedBookFields(', 'function removeModalListeners(');
+const patchHelper = extract('function changedBookFields(', 'function summarizeBook(');
 function harness({ failWrite = false, failVerify = false, selected = '0' } = {}) {
     const original = {
         entries: { 0: { uid: 0, content: 'Unchanged original lore.' } },
@@ -100,19 +100,6 @@ test('missing books are not recreated by manager save', async () => {
     assert.equal(await h.setLorebookSettings('Missing', { budget: 6000 }), false);
     assert.deepEqual(h.writes, []);
     assert.deepEqual(h.reads, []);
-});
-
-test('stale rows cannot overwrite changes to the same fields saved elsewhere', async () => {
-    const h = harness();
-    const opened = structuredClone(h.original.stlo);
-    h.disk.get('Book').stlo.budget = 3100;
-    h.cache.set('Book', structuredClone(h.disk.get('Book')));
-    assert.equal(await h.setLorebookSettings('Book', { budget: 6000 }, opened), false);
-    assert.deepEqual(h.writes, []);
-    assert.equal(h.disk.get('Book').stlo.budget, 3100);
-    assert.equal(await h.setLorebookSettings('Book', { priority: 4 }, opened), true);
-    assert.equal(h.disk.get('Book').stlo.budget, 3100);
-    assert.equal(h.disk.get('Book').stlo.priority, 4);
 });
 
 test('Ordering waits for a same-page memory write and reads the fresh book inside the lane', async () => {

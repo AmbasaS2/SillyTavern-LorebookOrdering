@@ -78,28 +78,6 @@ test('selecting default/reset preserves named custom prompts',()=>{
     assert.equal(m.text(),'Legacy rule');
 });
 
-test('saving settings accepts drafts from all presets while the panel stays open', () => {
-    const stored = { selectedId: 'first', presets: [
-        { id: 'first', name: 'First', text: 'Old first rule' },
-        { id: 'second', name: 'Second', text: 'Old second rule' },
-    ] };
-    const m = model({ prompt: 'Old first rule' }, stored);
-    m.edit('  New first rule  ');
-    m.choose('second');
-    m.edit('  New second rule  ');
-    const saved = m.snapshot();
-    m.commit(saved);
-    assert.equal(m.dirty(), false);
-    assert.equal(m.text(), 'New second rule');
-    m.choose('first');
-    assert.equal(m.dirty(), false);
-    assert.equal(m.text(), 'New first rule');
-    assert.equal(stored.presets[0].text, 'Old first rule');
-    m.edit('Next edit');
-    assert.equal(m.dirty(), true);
-    assert.equal(saved.library.presets[0].text, 'New first rule');
-});
-
 test('reject empty/invalid imports and duplicate names; import valid duplicates with unique names',()=>{
     const m=model();
     assert.equal(m.add('Default'),false);
