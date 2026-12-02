@@ -46,7 +46,7 @@ No books yet? First successful collection can create them. Use chat-only assignm
 
 ### ③ ⚖️ Set book budgets
 
-**Extensions → Lorebook Budget Management → Budget → choose and add a lorebook → edit priority and maximum injection → Save Settings.**
+**Extensions → Lorebook Budget Management → Budget → choose and add a lorebook → edit priority and maximum injection beneath the book name → Save Settings.**
 
 <img src="../assets/readme/final/en/ui-budget-manager.svg" width="440" alt="budget manager" />
 
@@ -367,7 +367,7 @@ https://github.com/AmbasaS2/lore-manager
 
 ## ③ 로어북 예산 설정하기
 
-<i>확장 메뉴 → </i><i><b>로어북 예산 관리기 → 예산 관리</b></i><i> → 로어북을 골라 추가 → 우선순위와 최대 주입량 편집 → 설정 저장</i>
+<i>확장 메뉴 → </i><i><b>로어북 예산 관리기 → 예산 관리</b></i><i> → 로어북을 골라 추가 → 이름 아래의 우선순위와 최대 주입량 편집 → 설정 저장</i>
 
 <img src="../assets/readme/final/ko/ko-medium-four-ui-budget-manager-440-blue.svg" width="440" alt="로어북 예산 관리" />
 
@@ -386,7 +386,7 @@ https://github.com/AmbasaS2/lore-manager
 <details>
 <summary>💡 책마다 예산이나 벡터 검색을 더 세밀하게 설정하고 싶다면</summary>
 
-- 예산 방식: 개별 제한 없음 / 전체 월드 정보 예산의 비율 / 최대 컨텍스트 크기의 비율 / 직접 토큰 수. 우선순위 기본값은 3, 상시 주입 우선 보호 기본값은 꺼짐입니다.
+- 예산 방식: 개별 제한 없음 / 전체 WI % (전체 로어북 예산의 비율) / 최대 컨텍스트 % / 토큰. 우선순위 기본값은 3, 상시 주입 우선 보호 기본값은 꺼짐입니다.
 - 기존 '예산 무시' 로어는 전체/책별 예산의 예외를 유지합니다. Jev 적용 책에서는 Jev 총예산에 포함되며 Outlet은 Jev 총예산에서 제외됩니다.
 - 해당 책 → 고급 설정 → 벡터 유사도 임계값(0\~1). 낮을수록 넓게, 높을수록 비슷한 기억만 검색합니다. 빈 칸은 실리태번 공통 설정을 따릅니다. 검색 최대 개수는 공유하며 책마다 다른 값은 추가 검색 비용이 발생할 수 있어요.
 - 고급 설정의 순서 조정, 책별 예산 초과 시 무작위 제외, 그룹 채팅의 발언 캐릭터별 우선순위/사용 제한도 선택할 수 있습니다. 세부 조건은 예산 관리기 설명서 ④\~⑤번을 참고하세요.
@@ -406,7 +406,7 @@ https://nano-gpt.com/api/subscription/v1
 
 확장 메뉴 → <b>로어북 예산 관리기 → Jev 호출 → 현재 캐릭터 스위치 켜기 → 연결 프로필과 Jev 전체 주입 예산 → 설정 저장</b>
 
-<img src="../assets/readme/final/ko/ko-medium-jev-settings-v12-440.svg" width="440" alt="Jev 기억 호출 설정" />
+<img src="../assets/readme/final/ko/ko-medium-jev-settings-v12-440.svg" width="440" alt="Jev 호출" />
 
 처음엔 기본값 그대로 쓰시는 것을 추천합니다. <br />1:1 채팅의 Jev ON/OFF는 캐릭터별, 연결 프로필, 총예산, 고급 설정은 공통입니다. <br />특정 책만 기존 호출 방식으로 쓰고 싶다면 예산 관리의 해당 로어북 행의 세부 설정에서 <b>Jev 제외</b>를 선택하세요. <br />그룹 채팅은 책별로 설정합니다.
 

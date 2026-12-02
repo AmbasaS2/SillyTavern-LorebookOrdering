@@ -22,7 +22,7 @@ https://github.com/AmbasaS2/SillyTavern-LorebookOrdering
 
 This fork uses the same internal identifier as upstream STLO. Back up your lorebooks and settings, then remove the original extension before installing this one. (= Don't run both at once!)
 
-The English and Korean illustrations below follow the unified UI, with example data. Your theme may look different.
+The English and Korean illustrations below follow the .24 unified UI, with example data. Detailed-setting illustrations show the relevant part of the panel. Your theme may look different.
 
 ## Who is this for? ✍️(◔◡◔)
 
@@ -67,7 +67,7 @@ Choose a book from the picker below the list and click **Add lorebook**. In the 
 
 Set the values you want for each book, then save!
 
-**For example, if the total World Info budget is 8,000 tokens:**
+**For example, if the total lorebook budget is 8,000 tokens:**
 
 - **👤 Character settings:** Priority 5 / shared total budget
 - **🌍 World lore:** Priority 4 / shared total budget
@@ -79,10 +79,10 @@ This is an example of giving important books priority. The 2,000 tokens are a **
 
 <p align="left"><img src="assets/readme/mobile/ui-budget-modes.svg" alt="예산 방식 선택 / Budget mode selector" width="440" /></p>
 
-- **No individual cap:** Share the total budget with the other books
-- **Percentage of the World Info budget:** 25% of 8,000 → maximum 2,000
-- **Percentage of maximum context size:** Set a cap relative to the model's context size
-- **Fixed tokens:** Enter the desired maximum token count directly
+- **No individual limit:** Share the total budget with the other books
+- **Total WI % (percentage of the total lorebook budget):** 25% of 8,000 → maximum 2,000
+- **Max context % (percentage of maximum context size):** Set a cap relative to the model's context size
+- **Tokens:** Enter the desired maximum token count directly
 
 > [!IMPORTANT]
 > 1. Always-on entries normally need to fit within the total and per-book budgets. Protection does not mean ignoring budgets.
@@ -114,7 +114,7 @@ Maybe one day SillyTavern will make that possible without a plugin... 🦥
 
 Extensions menu → **Lorebook Budget Management** → **Jev recall**
 
-<p align="left"><img src="assets/readme/mobile/ui-jev-main.svg" alt="Jev 기억 호출 설정 / Lorebook Jev Recall" width="440" /></p>
+<p align="left"><img src="assets/readme/mobile/ui-jev-main.svg" alt="Jev 호출 / Jev recall" width="440" /></p>
 
 - Turn on the switch at the right of the current character's name. It is off by default for new characters.
 - Select the connection profile and set the total Jev injection budget in the shared settings.
@@ -542,7 +542,7 @@ https://github.com/AmbasaS2/SillyTavern-LorebookOrdering
 
 책마다 원하는 값을 정한 뒤 저장하세요!
 
-<b>예를 들어 전체 월드 인포 예산이 8,000토큰이라면?</b>
+<b>예를 들어 전체 로어북 예산이 8,000토큰이라면?</b>
 
 - <b>👤 캐릭터 설정:</b> 우선순위 5 / 전체 예산 공유
 - <b>🌍 세계관:</b> 우선순위 4 / 전체 예산 공유
@@ -555,9 +555,9 @@ https://github.com/AmbasaS2/SillyTavern-LorebookOrdering
 <img src="assets/readme/final/ko/ko-medium-stlo-modes-440.svg" width="440" alt="로어북 주입 예산 방식" />
 
 - <b>개별 제한 없음:</b> 다른 책과 전체 예산 공유
-- <b>전체 월드 정보 예산의 비율 (%):</b> 전체 8,000의 25% → 최대 2,000
-- <b>최대 컨텍스트 크기의 비율 (%):</b> 모델의 전체 컨텍스트 대비 상한 설정
-- <b>직접 토큰 수 지정:</b> 원하는 최대 토큰 수 직접 입력
+- <b>전체 WI % (전체 로어북 예산의 비율):</b> 전체 8,000의 25% → 최대 2,000
+- <b>최대 컨텍스트 % (최대 컨텍스트 크기의 비율):</b> 모델의 전체 컨텍스트 대비 상한 설정
+- <b>토큰:</b> 원하는 최대 토큰 수 직접 입력
 
 1. 상시 주입도 기본적으로 전체/책별 예산 안에 들어가야 합니다. 우선 보호는 예산을 무시하는 기능이 아닙니다.
 2. 기존 '예산 무시' 항목은 전체/책별 예산의 예외로 유지됩니다. Jev 적용 책에서는 Jev 총예산에 포함되며, Outlet은 Jev 총예산에서 제외됩니다.
@@ -661,7 +661,7 @@ Jev 호출 → <b>Jev 고급 설정</b> → 🎁 <b>보너스</b> 행 오른쪽�
 
 - <b>실행 요약</b>에서 최근 상태와 소요 시간, 판정 완료 → Jev 선택 → 예산 내 선택 → 실제 발동 순서의 항목 수를 확인합니다.
 - <b>Jev 주입 예산 사용량</b>에서 사용량과 잔여량, 상시 항목과 추가 발동 항목이 각각 사용한 토큰을 확인합니다. 수치는 원문 전체 기준 추정치입니다.
-- <b>실제 RP 주입</b>에서 이번 롤플 프롬프트에 들어갔는지, 들어가지 않았는지, 확인할 수 없었는지 확인합니다.
+- <b>실제 주입 여부</b>에서 이번 롤플 프롬프트에 들어갔는지, 들어가지 않았는지, 확인할 수 없었는지 확인합니다.
 - <b>발동한 기억</b>에는 제목, 소속 로어북, 계측된 토큰 수가 표시됩니다. 제목을 눌러 현재 저장된 로어 원문을 읽을 수 있습니다. 실행 이후 로어를 수정했다면 당시 원문과 다를 수 있습니다.
 
 
