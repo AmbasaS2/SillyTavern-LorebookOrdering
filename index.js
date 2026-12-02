@@ -462,8 +462,9 @@ function reportHeading(parent,label,icon){
 function reportStat(parent,label,value,caption){
     const item=reportNode(parent,'div','stlo-report-stat');
     reportNode(item,'small','',label);
-    reportNode(item,'strong','',value);
+    const tally=reportNode(item,'strong','',value);
     if(caption)reportNote(item,caption);
+    return tally;
     return item;
 }
 function reportBudgetBar(parent,cap,used,other){
@@ -564,7 +565,11 @@ function appendReportRP(panel,report){
         [reportLabel('confirmed','Confirmed'),onlyUnknown?null:rp.confirmed],
         [reportLabel('excluded','Not inserted'),onlyUnknown?null:rp.excluded],
         [reportLabel('unknown','Unconfirmed'),rp?.unknown??activated],
-    ])reportStat(grid,label,reportNum(value));
+    ]){
+        const measured=Number.isFinite(value);
+        const tally=reportStat(grid,label,measured?reportNum(value):'—');
+        if(!measured)tally.setAttribute('title',reportNum(value));
+    }
     if(!rp){
         reportNote(block,translate('Final RP inclusion is unmeasured unless a compatible viewer provides evidence. Activation is not proof of injection.','stlo.metrics.rpUnavailable'));
         return;
@@ -1515,6 +1520,7 @@ async function openStloSettings(initialTab = 'budget', worldName = null) {
             stloSettingsDialog = null;
         },
     }), 'editor');
+    popup.dlg.classList.add('stlo-settings-popup');
     showTab(initialTab, worldName);
     const closed = popup.show();
     stloSettingsDialog = { showTab, closed };

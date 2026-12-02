@@ -16,6 +16,10 @@ export const popupStyles = `
         .popup.stlo-popup-shell .popup-content { min-height:0; min-width:0; max-width:100%; overflow-wrap:anywhere; }
         .popup.stlo-popup-shell .popup-controls { flex-wrap:wrap; gap:6px; }
         .popup.stlo-popup-shell .popup-controls .menu_button { max-width:100%; white-space:normal; overflow-wrap:anywhere; }
+        .popup.stlo-settings-popup .popup-controls .popup-button-ok {
+            min-width:72px; min-height:44px; background:transparent;
+            border-color:color-mix(in srgb,currentColor 30%,transparent);
+        }
         .stlo-settings {
             --stlo-settings-rule:color-mix(in srgb,currentColor 24%,transparent);
             --stlo-settings-accent:var(--SmartThemeQuoteColor,currentColor);

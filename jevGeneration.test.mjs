@@ -824,6 +824,8 @@ test('readable Jev report keeps partial usage and unconfirmed activation distinc
     assert.ok(has('56,494'));assert.ok(has('Reported requests: 1/2'));assert.ok(has('94,218'));
     assert.ok(has('3.47 s'));assert.ok(has('3.76 s'));
     assert.ok(has('Unconfirmed'));assert.ok(has('Confirmed RP Jev memory: rendered individual tokens (host estimate)'));
+    const rpGrid=nodes.find(n=>n.className==='stlo-report-rp-grid');
+    assert.deepEqual(rpGrid.children.map(n=>[n.children[1].textContent,n.children[1].attrs.title]),[['—','Unmeasured'],['—','Unmeasured'],['3',undefined]]);
     assert.ok(!has('Confirmed inserted Jev lore tokens'),'all-unconfirmed summary stays compact');
     assert.ok(!nodes.some(n=>n.className==='stlo-report-budget-bar'));
     assert.ok(!has('No budget exclusions'));

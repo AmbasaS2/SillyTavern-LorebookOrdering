@@ -669,9 +669,10 @@ try{
        const populated=page.locator('#stlo-panel-report .stlo-activated-list');
        await populated.waitFor();
        assert.match(await populated.innerText(),/HARBOR_PROMISE/);
-       await page.screenshot({path:path.join(evidence,'search-results-populated-1280.png')});
+       assert.deepEqual(await page.locator('.stlo-report-rp-grid strong').allTextContents(),['—','—','2']);
+       await page.screenshot({path:path.join(evidence,'search-results-populated-1280.png'),animations:'disabled'});
        await page.setViewportSize({width:390,height:844});
-       await page.screenshot({path:path.join(evidence,'search-results-populated-390.png')});
+       await page.screenshot({path:path.join(evidence,'search-results-populated-390.png'),animations:'disabled'});
      }else throw Error('Unknown case '+caseId);
      if(['group','au','cancel','stop'].includes(caseId))assert.deepEqual(result.performance.comparisonModules,[],'normal RP loaded comparison code');
      if(['group','au'].includes(caseId))assert.equal(result.performance.uiStyleLoads,0,'ordinary RP loaded popup CSS');
