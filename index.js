@@ -1489,10 +1489,9 @@ function addLorebookBudgetMenuItem() {
     const item = document.createElement('div');
     item.id = 'stlo_budget_menu_item';
     item.className = 'list-group-item flex-container flexGap5 interactable';
-    const icon = document.createElement('span');
-    icon.className = 'extensionsMenuExtensionButton';
+    const icon = document.createElement('div');
+    icon.className = 'fa-solid fa-scale-balanced extensionsMenuExtensionButton';
     icon.setAttribute('aria-hidden', 'true');
-    icon.textContent = '🦥';
     const label = document.createElement('span');
     label.textContent = translate('Lorebook Budget Management', 'stlo.menu.budget');
     item.append(icon, label);

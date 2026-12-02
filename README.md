@@ -12,7 +12,7 @@ This fork is based on [ST Lorebook Ordering by aikohanasaki](https://github.com/
 
 ## 📥 Install Lorebook Ordering
 
-**Current version: 2.2.4-ambasa.20**. [Version history](CHANGELOG.md).
+**Current version: 2.2.4-ambasa.21**. [Version history](CHANGELOG.md).
 
 SillyTavern Extensions → Install extension → paste the URL below → install and reload
 
@@ -40,7 +40,7 @@ The English and Korean illustrations below follow the unified UI, with example d
 **Compatibility:** Jev and per-lorebook budget trimming require SillyTavern's `WORLDINFO_SCAN_DONE` event. SillyTavern 1.19.1 was used for the joint runtime checks described below. On older hosts without this event, per-book trimming and Jev are unavailable; native activation and budgeting remain in control. No special “evenly” insertion strategy is required.
 
 **Just using budget management?**  
-Extensions menu to the left of the input box → 🦥 Lorebook Budget Management → Budget → Choose a lorebook and click **Add lorebook** → Edit its row → **Save Settings**
+Extensions menu to the left of the input box → Lorebook Budget Management → Budget → Choose a lorebook and click **Add lorebook** → Edit its row → **Save Settings**
 
 **Want Jev as well?**  
 Prepare a NanoGPT subscription-only connection profile → Lorebook Budget Management → Jev recall → Turn on the switch to the right of the current character → Choose the profile and total injection budget → **Save Settings** → RP!
@@ -112,7 +112,7 @@ Maybe one day SillyTavern will make that possible without a plugin... 🦥
 
 #### 1. Enable Jev for the current character
 
-Extensions menu → **🦥 Lorebook Budget Management** → **Jev recall**
+Extensions menu → **Lorebook Budget Management** → **Jev recall**
 
 <p align="left"><img src="assets/readme/mobile/ui-jev-main.svg" alt="Jev 기억 호출 설정 / Lorebook Jev Recall" width="440" /></p>
 
@@ -192,7 +192,7 @@ It is not a random draw or a separate bonus slot. It broadens the selection crit
 
 ### ③ Back to RP! Check recall results only when you're curious (for control freaks)
 
-**🦥 Lorebook Budget Management → Search results**
+**Lorebook Budget Management → Search results**
 
 Or use the ⚖️ icon beside Memory Books on a compatible chat top bar.
 
@@ -516,9 +516,9 @@ https://github.com/AmbasaS2/SillyTavern-LorebookOrdering
 
 ## ⚡ 간단 사용 설명
 
-<b>예산 관리만 사용한다면?</b><br />입력창 왼쪽 확장 메뉴 → 🦥 로어북 예산 관리기 → 예산 관리 → 목록 아래에서 로어북 선택 후 <b>로어북 추가</b> → 행에서 우선순위와 최대 주입량 편집 → <b>설정 저장</b>
+<b>예산 관리만 사용한다면?</b><br />입력창 왼쪽 확장 메뉴 → 로어북 예산 관리기 → 예산 관리 → 목록 아래에서 로어북 선택 후 <b>로어북 추가</b> → 행에서 우선순위와 최대 주입량 편집 → <b>설정 저장</b>
 
-<b>Jev도 쓰고 싶다면?</b><br />나노GPT 구독 전용 연결 프로필 준비 → 🦥 로어북 예산 관리기 → Jev 호출 → 현재 캐릭터 오른쪽 스위치 켜기 → 연결 프로필과 총예산 설정 → <b>설정 저장</b>
+<b>Jev도 쓰고 싶다면?</b><br />나노GPT 구독 전용 연결 프로필 준비 → 로어북 예산 관리기 → Jev 호출 → 현재 캐릭터 오른쪽 스위치 켜기 → 연결 프로필과 총예산 설정 → <b>설정 저장</b>
 
 <img src="assets/readme/final/ko/ko-medium-stlo-menu-440.svg" width="440" alt="확장 메뉴" />
 
@@ -528,7 +528,7 @@ https://github.com/AmbasaS2/SillyTavern-LorebookOrdering
 
 ## ① 로어북마다 예산 정하기 (Jev 안 써도 됩니다!)
 
-확장 메뉴 → <b>🦥 로어북 예산 관리기</b> → <b>예산 관리</b>
+확장 메뉴 → <b>로어북 예산 관리기</b> → <b>예산 관리</b>
 
 <img src="assets/readme/final/ko/ko-medium-four-ui-budget-manager-440-blue.svg" width="440" alt="로어북 예산 관리" />
 
@@ -582,7 +582,7 @@ https://github.com/AmbasaS2/SillyTavern-LorebookOrdering
 
 <b>1. 현재 캐릭터에서 Jev 켜기</b>
 
-확장 메뉴 → <b>🦥 로어북 예산 관리기</b> → <b>Jev 호출</b>
+확장 메뉴 → <b>로어북 예산 관리기</b> → <b>Jev 호출</b>
 
 <img src="assets/readme/final/ko/ko-medium-jev-settings-v12-440.svg" width="440" alt="Jev 호출" />
 
@@ -653,7 +653,7 @@ Jev 호출 → <b>Jev 고급 설정</b> → 🎁 <b>보너스</b> 행 오른쪽�
 
 ## ③ 다시 롤플! 궁금할 때만 호출 결과 확인하기 (통제광 전용)
 
-<b>🦥 로어북 예산 관리기 → 검색 결과</b><br />또는 호환 챗탑바의 메모리북 옆 ⚖️ 아이콘
+<b>로어북 예산 관리기 → 검색 결과</b><br />또는 호환 챗탑바의 메모리북 옆 ⚖️ 아이콘
 
 <b>Jev를 쓴다면?</b>
 
@@ -691,7 +691,7 @@ Jev가 읽은 입력, 전문 기준 예산, 실제 RP에 들어간 개별 본문
 
 ## ④ 책마다 벡터 검색 민감도 조절하기 (선택 사항)
 
-🦥 로어북 예산 관리기 → 예산 관리 → 해당 책의 <b>세부 설정 → 벡터 유사도 임계값</b>.
+로어북 예산 관리기 → 예산 관리 → 해당 책의 <b>세부 설정 → 벡터 유사도 임계값</b>.
 
 <img src="assets/readme/final/ko/ko-medium-stlo-advanced-440.svg" width="440" alt="책별 고급 설정" />
 

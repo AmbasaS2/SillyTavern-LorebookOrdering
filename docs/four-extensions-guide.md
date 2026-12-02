@@ -46,7 +46,7 @@ No books yet? First successful collection can create them. Use chat-only assignm
 
 ### ③ ⚖️ Set book budgets
 
-**Extensions → 🦥 Lorebook Budget Management → Budget → choose and add a lorebook → edit priority and maximum injection → Save Settings.**
+**Extensions → Lorebook Budget Management → Budget → choose and add a lorebook → edit priority and maximum injection → Save Settings.**
 
 <img src="../assets/readme/final/en/ui-budget-manager.svg" width="440" alt="budget manager" />
 
@@ -60,7 +60,7 @@ NanoGPT subscription key → Billing → Subscription only. Save a Custom Chat C
 https://nano-gpt.com/api/subscription/v1
 ```
 
-**Extensions → 🦥 Lorebook Budget Management → Jev recall → turn on the current character switch → profile and total budget → Save Settings.**
+**Extensions → Lorebook Budget Management → Jev recall → turn on the current character switch → profile and total budget → Save Settings.**
 
 <img src="../assets/readme/final/en/ui-jev-settings.svg" width="440" alt="jev settings" />
 
@@ -195,7 +195,7 @@ Not there? Right-click/long-press → **View Lore Insight.**
 
 See book/reason token estimates. Click terms/icons for explanations.
 
-Curious what Jev selected? Open 🦥 Lorebook Budget Management → Search results, or the scale button in the compatible Chat Top Bar.
+Curious what Jev selected? Open Lorebook Budget Management → Search results, or the scale button in the compatible Chat Top Bar.
 
 <img src="../assets/readme/final/en/ui-jev-report.svg" width="440" alt="jev report" />
 
@@ -367,7 +367,7 @@ https://github.com/AmbasaS2/lore-manager
 
 ## ③ 로어북 예산 설정하기
 
-<i>확장 메뉴 → </i><i><b>🦥 로어북 예산 관리기 → 예산 관리</b></i><i> → 로어북을 골라 추가 → 우선순위와 최대 주입량 편집 → 설정 저장</i>
+<i>확장 메뉴 → </i><i><b>로어북 예산 관리기 → 예산 관리</b></i><i> → 로어북을 골라 추가 → 우선순위와 최대 주입량 편집 → 설정 저장</i>
 
 <img src="../assets/readme/final/ko/ko-medium-four-ui-budget-manager-440-blue.svg" width="440" alt="로어북 예산 관리" />
 
@@ -404,7 +404,7 @@ https://github.com/AmbasaS2/lore-manager
 https://nano-gpt.com/api/subscription/v1
 ```
 
-확장 메뉴 → <b>🦥 로어북 예산 관리기 → Jev 호출 → 현재 캐릭터 스위치 켜기 → 연결 프로필과 Jev 전체 주입 예산 → 설정 저장</b>
+확장 메뉴 → <b>로어북 예산 관리기 → Jev 호출 → 현재 캐릭터 스위치 켜기 → 연결 프로필과 Jev 전체 주입 예산 → 설정 저장</b>
 
 <img src="../assets/readme/final/ko/ko-medium-jev-settings-v12-440.svg" width="440" alt="Jev 기억 호출 설정" />
 
@@ -602,7 +602,7 @@ Jev 항목은 🔮!<br />숫자 배지는 마지막 일반 롤플의 실제 주�
 
 <b>Jev가 뭘 골랐는지도 궁금하다면?</b>
 
-🦥 로어북 예산 관리기 → <b>검색 결과</b> 또는 호환 챗탑바의 ⚖️ 버튼
+로어북 예산 관리기 → <b>검색 결과</b> 또는 호환 챗탑바의 ⚖️ 버튼
 
 <img src="../assets/readme/final/ko/ko-medium-jev-report-v12-440-blue.svg" width="440" alt="Jev 검색 결과" />
 

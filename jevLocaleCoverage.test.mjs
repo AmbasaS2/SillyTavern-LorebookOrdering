@@ -52,10 +52,10 @@ test('the single STLO menu opens the localized budget, Jev and results tabs',()=
     const menu=source.slice(source.indexOf('function addLorebookBudgetMenuItem()'),source.indexOf('/**',source.indexOf('function addLorebookBudgetMenuItem()')));
     assert.ok(menu.includes("const item = document.createElement('div');"));
     assert.ok(menu.includes("item.className = 'list-group-item flex-container flexGap5 interactable'"));
-    assert.ok(menu.includes("icon.className = 'extensionsMenuExtensionButton'"));
-    assert.ok(menu.includes("icon.textContent = '🦥'"));
+    assert.ok(menu.includes("icon.className = 'fa-solid fa-scale-balanced extensionsMenuExtensionButton'"));
+    assert.doesNotMatch(menu,/🦥/);
     assert.ok(menu.includes("label.textContent = translate('Lorebook Budget Management', 'stlo.menu.budget')"));
-    assert.doesNotMatch(menu,/createElement\('button'\)|fa-scale-balanced|slothToastTitle/);
+    assert.doesNotMatch(menu,/createElement\('button'\)|slothToastTitle/);
     assert.ok(menu.includes("item.addEventListener('click', openLorebookBudgetFromMenu)"));
     assert.doesNotMatch(source, /stlo_jev_settings_menu_item/);
     assert.match(source, /\['jev', translate\('Jev recall', 'stlo\.tabs\.jev'\)\]/);

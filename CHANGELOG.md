@@ -2,6 +2,11 @@
 
 **← [Back to README](README.md)**
 
+## 2.2.4-ambasa.21 — Restore the original scales menu icon (2026-12-02)
+
+- Keep the native Font Awesome scales icon in the extensions menu, with the plain localized label. The sloth emoji remains in the unified popup title only.
+- No layout, search, budget, or settings changes.
+
 ## 2.2.4-ambasa.20 — Restore native extension-menu styling (2026-12-02)
 
 - Restore the original native menu-row element instead of an HTML button, retaining the unified settings entry.

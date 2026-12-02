@@ -574,7 +574,7 @@ try{
          const native=Array.from(document.querySelectorAll('#extensionsMenu .list-group-item')).find(x=>x!==el&&x.tagName==='DIV'&&x.getBoundingClientRect().width>0);
          const nc=native&&getComputedStyle(native);
          const rect=el.getBoundingClientRect();
-         return {tag:el.tagName,iconCount:el.querySelectorAll('.extensionsMenuExtensionButton').length,icon:icon?.textContent,
+         return {tag:el.tagName,iconCount:el.querySelectorAll('.extensionsMenuExtensionButton').length,icon:icon?.textContent,iconClass:icon?.className,iconContent:getComputedStyle(icon,'::before').content,
            label:label.textContent,children:el.children.length,buttons:el.querySelectorAll('button').length,
            border:[css.borderTopWidth,css.borderRightWidth,css.borderBottomWidth,css.borderLeftWidth],
            background:css.backgroundColor,boxShadow:css.boxShadow,display:css.display,
@@ -603,7 +603,9 @@ try{
            const m=await measure();
            assert.equal(m.tag,'DIV');
            assert.equal(m.iconCount,1);
-           assert.equal(m.icon,'🦥');
+           assert.equal(m.icon,'');
+           assert.match(m.iconClass,/\bfa-scale-balanced\b/);
+           assert.ok(m.iconContent && !['none','normal','""','" "'].includes(m.iconContent),JSON.stringify(m));
            assert.equal(m.children,2);
            assert.equal(m.buttons,0);
            assert.equal(m.label,language==='ko-kr'?'로어북 예산 관리기':'Lorebook Budget Management');
@@ -618,6 +620,7 @@ try{
            await entry.click();
            await shell.waitFor({state:'visible'});
            assert.equal(await page.locator('#stlo-tab-budget').getAttribute('aria-selected'),'true');
+           assert.equal(await page.locator('#stlo-settings-title').textContent(),language==='ko-kr'?'🦥 로어북 예산 관리기':'🦥 Lorebook Budget Management');
            await page.locator('#stlo-tab-jev').click();
            await page.locator('#stlo-tab-report').click();
            await shell.locator('.popup-button-ok').click();
