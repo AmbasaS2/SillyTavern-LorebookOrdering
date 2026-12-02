@@ -212,10 +212,17 @@ replace("     }else throw Error('Unknown case '+caseId);", `     }else if(caseId
        assert.deepEqual(result.worldInfoProof.offAccepted,[]);
      }else throw Error('Unknown case '+caseId);`);
 replace("     if(caseId!=='settings')assert.equal(JSON.stringify(stlo()),baseline,'settings changed during generation');", `     if(caseId==='compat-pair'){
-       const next=stlo();
-       assert.equal(next.jevByCharacter[avatar],false,'Jev toggle saved');
-       next.jevByCharacter[avatar]=true;
-       assert.equal(JSON.stringify(next),baseline,'only the chosen Jev toggle changed');
+       const deadline=performance.now()+15000;
+       let persisted=stlo();
+       while(persisted.jevByCharacter?.[avatar]!==false&&performance.now()<deadline){
+         await pause(100);
+         persisted=stlo();
+       }
+       result.persistedJevToggle=persisted.jevByCharacter?.[avatar]??null;
+       assert.equal(result.persistedJevToggle,false,'Jev toggle saved to the host settings file');
+       const expected=JSON.parse(baseline);
+       expected.jevByCharacter[avatar]=false;
+       assert.deepEqual(persisted,expected,'only the chosen Jev toggle changed on disk');
      }else if(caseId!=='settings')assert.equal(JSON.stringify(stlo()),baseline,'settings changed during generation');`);
 
 const runDir=fs.mkdtempSync(path.join(scratch,'stlo-companion-runner-'));
