@@ -2,6 +2,12 @@
 
 **← [Back to README](README.md)**
 
+## 2.2.4-ambasa.20 — Restore native extension-menu styling (2026-12-02)
+
+- Restore the original native menu-row element instead of an HTML button, retaining the unified settings entry.
+- Use one sloth icon in the host's standard icon slot and a plain localized label. Keep the popup title, three tabs, top-bar report shortcut and all generation/settings behavior unchanged.
+- Add regression coverage for opening the actual extension menu and selecting the entry under mobile/desktop layouts.
+
 ## 2.2.4-ambasa.19 — Unified settings and read-only search results (2026-12-02)
 
 - Restore the approved unified budget, Jev recall and search-results tabs; preserve edits across tabs and open the report from the existing top-bar shortcut.

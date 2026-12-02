@@ -47,7 +47,7 @@ function configure(caseId,home){
  fs.copyFileSync(path.join(host,'default/content/user-default.png'),path.join(home,'User Avatars','user-default.png'));
  fs.copyFileSync(path.join(host,'default/content/presets/openai/Default.json'),path.join(home,'OpenAI Settings','Default.json'));
  fs.copyFileSync(path.join(host,'default/content/themes/Dark Lite.json'),path.join(home,'themes','Dark Lite.json'));
- if(caseId==='ui'&&uiThemeFile)fs.copyFileSync(uiThemeFile,path.join(home,'themes',path.basename(uiThemeFile)));
+ if(['ui','menu'].includes(caseId)&&uiThemeFile)fs.copyFileSync(uiThemeFile,path.join(home,'themes',path.basename(uiThemeFile)));
  const ext=path.join(home,'extensions','SillyTavern-LorebookOrdering');
  fs.mkdirSync(ext,{recursive:true});
  for(const item of fs.readdirSync(repo,{withFileTypes:true})){
@@ -76,7 +76,7 @@ function configure(caseId,home){
  }
  write(path.join(home,'settings.json'),s);
 }
-const cases=process.argv.slice(2).length?process.argv.slice(2):['group','au','cancel','stop','settings','ui','report'];
+const cases=process.argv.slice(2).length?process.argv.slice(2):['group','au','cancel','stop','settings','ui','report','menu'];
 const cfg=path.join(root,'config.yaml');
 const fixtureConfig=fs.readFileSync(path.join(host,'default/config.yaml'),'utf8');
 // Fixtures populate the needed content below the disposable data root.
@@ -560,6 +560,75 @@ try{
        await shell.waitFor({state:'hidden'});
        assert.equal(result.rp.length,0);
        assert.equal(result.decisions.length,0);
+       assert.equal(result.errors.length,0);
+     }else if(caseId==='menu'){
+       // Exercise the real wand menu; earlier UI tests bypassed it with DOM click().
+       const shell=page.locator('dialog[open]').filter({has:page.locator('#stlo-settings-title')});
+       const menu=page.locator('#extensionsMenu');
+       const entry=menu.locator('#stlo_budget_menu_item');
+       const wand=page.locator('#extensionsMenuButton');
+       const measure=()=>entry.evaluate(el=>{
+         const css=getComputedStyle(el);
+         const icon=el.querySelector('.extensionsMenuExtensionButton');
+         const label=el.lastElementChild;
+         const native=Array.from(document.querySelectorAll('#extensionsMenu .list-group-item')).find(x=>x!==el&&x.tagName==='DIV'&&x.getBoundingClientRect().width>0);
+         const nc=native&&getComputedStyle(native);
+         const rect=el.getBoundingClientRect();
+         return {tag:el.tagName,iconCount:el.querySelectorAll('.extensionsMenuExtensionButton').length,icon:icon?.textContent,
+           label:label.textContent,children:el.children.length,buttons:el.querySelectorAll('button').length,
+           border:[css.borderTopWidth,css.borderRightWidth,css.borderBottomWidth,css.borderLeftWidth],
+           background:css.backgroundColor,boxShadow:css.boxShadow,display:css.display,
+           height:rect.height,width:rect.width,iconWidth:icon.getBoundingClientRect().width,
+           native:native?{border:[nc.borderTopWidth,nc.borderRightWidth,nc.borderBottomWidth,nc.borderLeftWidth],background:nc.backgroundColor,boxShadow:nc.boxShadow,display:nc.display}:null};
+       });
+       const checks=[];
+       for(const language of ['en-us','ko-kr']){
+         await page.evaluate(language=>localStorage.setItem('language',language),language);
+         await page.setViewportSize({width:390,height:844});
+         await openPage();
+         if(uiThemeFile){
+           const theme=read(uiThemeFile);
+           await page.waitForFunction(name=>Array.from(document.querySelector('#themes')?.options??[]).some(option=>option.value===name),theme.name);
+           await page.locator('#themes').evaluate((select,name)=>{
+             select.value=name;select.dispatchEvent(new Event('change',{bubbles:true}));
+           },theme.name);
+           assert.equal(await page.evaluate(async()=>(await import('/scripts/power-user.js')).power_user.theme),theme.name);
+           result.theme=theme.name;
+         }
+         for(const width of [320,390,1280]){
+           await page.setViewportSize({width,height:844});
+           await wand.click();
+           await entry.waitFor({state:'visible'});
+           await entry.scrollIntoViewIfNeeded();
+           const m=await measure();
+           assert.equal(m.tag,'DIV');
+           assert.equal(m.iconCount,1);
+           assert.equal(m.icon,'🦥');
+           assert.equal(m.children,2);
+           assert.equal(m.buttons,0);
+           assert.equal(m.label,language==='ko-kr'?'로어북 예산 관리기':'Lorebook Budget Management');
+           assert.ok(m.border.every(x=>x==='0px'),JSON.stringify(m));
+           assert.equal(m.boxShadow,'none');
+           assert.ok(m.native,'expected a real native extension row for comparison');
+           assert.deepEqual(m.border,m.native.border);
+           assert.equal(m.background,m.native.background);
+           assert.equal(m.boxShadow,m.native.boxShadow);
+           assert.equal(m.display,m.native.display);
+           await page.screenshot({path:path.join(evidence,'menu-'+language+'-'+width+'.png'),animations:'disabled'});
+           await entry.click();
+           await shell.waitFor({state:'visible'});
+           assert.equal(await page.locator('#stlo-tab-budget').getAttribute('aria-selected'),'true');
+           await page.locator('#stlo-tab-jev').click();
+           await page.locator('#stlo-tab-report').click();
+           await shell.locator('.popup-button-ok').click();
+           await shell.waitFor({state:'hidden'});
+           if(await menu.isVisible())await wand.click();
+           checks.push({language,width,...m});
+         }
+       }
+       result.menuChecks=checks;
+       assert.equal(result.decisions.length,0);
+       assert.equal(result.rp.length,0);
        assert.equal(result.errors.length,0);
      }else if(caseId==='report'){
        const chatFile=path.join(home,'chats','Mara',baseChat+'.jsonl');

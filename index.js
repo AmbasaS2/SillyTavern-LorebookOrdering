@@ -1482,25 +1482,23 @@ async function openStloSettings(initialTab = 'budget', worldName = null) {
 /** Add the unified STLO entry to SillyTavern's extensions menu. */
 function addLorebookBudgetMenuItem() {
     const menu = document.getElementById('extensionsMenu');
-    if (!menu) return;
-    const add = (id, iconName, title, action) => {
-        if (document.getElementById(id)) return;
-        const container = document.createElement('div');
-        container.className = 'extension_container';
-        const item = document.createElement('button');
-        item.type = 'button';
-        item.id = id;
-        item.className = 'list-group-item flex-container flexGap5';
-        const icon = document.createElement('div');
-        icon.className = 'fa-solid ' + iconName + ' extensionsMenuExtensionButton';
-        const label = document.createElement('span');
-        label.textContent = title;
-        item.append(icon, label);
-        item.addEventListener('click', action);
-        container.appendChild(item);
-        menu.appendChild(container);
-    };
-    add('stlo_budget_menu_item', 'fa-scale-balanced', slothToastTitle(), openLorebookBudgetFromMenu);
+    if (!menu || document.getElementById('stlo_budget_menu_item')) return;
+    // Keep the original native extension-menu row, not a styled HTML button.
+    const container = document.createElement('div');
+    container.className = 'extension_container';
+    const item = document.createElement('div');
+    item.id = 'stlo_budget_menu_item';
+    item.className = 'list-group-item flex-container flexGap5 interactable';
+    const icon = document.createElement('span');
+    icon.className = 'extensionsMenuExtensionButton';
+    icon.setAttribute('aria-hidden', 'true');
+    icon.textContent = '🦥';
+    const label = document.createElement('span');
+    label.textContent = translate('Lorebook Budget Management', 'stlo.menu.budget');
+    item.append(icon, label);
+    item.addEventListener('click', openLorebookBudgetFromMenu);
+    container.appendChild(item);
+    menu.appendChild(container);
 }
 
 /**

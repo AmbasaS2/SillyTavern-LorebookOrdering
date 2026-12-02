@@ -12,7 +12,7 @@ This fork is based on [ST Lorebook Ordering by aikohanasaki](https://github.com/
 
 ## 📥 Install Lorebook Ordering
 
-**Current version: 2.2.4-ambasa.19**. [Version history](CHANGELOG.md).
+**Current version: 2.2.4-ambasa.20**. [Version history](CHANGELOG.md).
 
 SillyTavern Extensions → Install extension → paste the URL below → install and reload
 

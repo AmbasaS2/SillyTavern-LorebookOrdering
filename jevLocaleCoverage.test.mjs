@@ -49,7 +49,14 @@ test('locale loading uses the shipped English catalog and retains regional Chine
 test('the single STLO menu opens the localized budget, Jev and results tabs',()=>{
     const source=readFileSync(new URL('./index.js',import.meta.url),'utf8');
     const ko=JSON.parse(readFileSync(new URL('./locales/ko-kr.json',import.meta.url),'utf8'));
-    assert.match(source, /add\('stlo_budget_menu_item', 'fa-scale-balanced', slothToastTitle\(\), openLorebookBudgetFromMenu\)/);
+    const menu=source.slice(source.indexOf('function addLorebookBudgetMenuItem()'),source.indexOf('/**',source.indexOf('function addLorebookBudgetMenuItem()')));
+    assert.ok(menu.includes("const item = document.createElement('div');"));
+    assert.ok(menu.includes("item.className = 'list-group-item flex-container flexGap5 interactable'"));
+    assert.ok(menu.includes("icon.className = 'extensionsMenuExtensionButton'"));
+    assert.ok(menu.includes("icon.textContent = '🦥'"));
+    assert.ok(menu.includes("label.textContent = translate('Lorebook Budget Management', 'stlo.menu.budget')"));
+    assert.doesNotMatch(menu,/createElement\('button'\)|fa-scale-balanced|slothToastTitle/);
+    assert.ok(menu.includes("item.addEventListener('click', openLorebookBudgetFromMenu)"));
     assert.doesNotMatch(source, /stlo_jev_settings_menu_item/);
     assert.match(source, /\['jev', translate\('Jev recall', 'stlo\.tabs\.jev'\)\]/);
     assert.equal(ko['stlo.menu.budget'],'로어북 예산 관리기');
