@@ -2,6 +2,13 @@
 
 **← [Back to README](README.md)**
 
+## 2.2.4-ambasa.22 — Compact, theme-scaled unified settings (2026-12-02)
+
+- Use the host font scale for tabs, labels, fields and buttons; reduce oversized totals, headings, spacing, and controls across all three tabs.
+- Keep the native budget list with compact fields, a transparent remove icon and a full-width lorebook picker on narrow screens. Place add and save beside each other on mobile.
+- Keep the original menu icon, settings behavior, generation, prompt handling and existing report stages. No runtime JavaScript changes.
+- Validate actual touch/mobile Chromium sizing and retain desktop layout and settings regression coverage.
+
 ## 2.2.4-ambasa.21 — Restore the original scales menu icon (2026-12-02)
 
 - Keep the native Font Awesome scales icon in the extensions menu, with the plain localized label. The sloth emoji remains in the unified popup title only.

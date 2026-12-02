@@ -47,7 +47,7 @@ function configure(caseId,home){
  fs.copyFileSync(path.join(host,'default/content/user-default.png'),path.join(home,'User Avatars','user-default.png'));
  fs.copyFileSync(path.join(host,'default/content/presets/openai/Default.json'),path.join(home,'OpenAI Settings','Default.json'));
  fs.copyFileSync(path.join(host,'default/content/themes/Dark Lite.json'),path.join(home,'themes','Dark Lite.json'));
- if(['ui','menu'].includes(caseId)&&uiThemeFile)fs.copyFileSync(uiThemeFile,path.join(home,'themes',path.basename(uiThemeFile)));
+ if(['ui','menu','density'].includes(caseId)&&uiThemeFile)fs.copyFileSync(uiThemeFile,path.join(home,'themes',path.basename(uiThemeFile)));
  const ext=path.join(home,'extensions','SillyTavern-LorebookOrdering');
  fs.mkdirSync(ext,{recursive:true});
  for(const item of fs.readdirSync(repo,{withFileTypes:true})){
@@ -76,7 +76,7 @@ function configure(caseId,home){
  }
  write(path.join(home,'settings.json'),s);
 }
-const cases=process.argv.slice(2).length?process.argv.slice(2):['group','au','cancel','stop','settings','ui','report','menu'];
+const cases=process.argv.slice(2).length?process.argv.slice(2):['group','au','cancel','stop','settings','ui','report','menu','density'];
 const cfg=path.join(root,'config.yaml');
 const fixtureConfig=fs.readFileSync(path.join(host,'default/config.yaml'),'utf8');
 // Fixtures populate the needed content below the disposable data root.
@@ -95,7 +95,7 @@ try{
    const log=fs.openSync(path.join(evidence,caseId+'-host.log'),'w');
    const server=spawn(process.execPath,['server.js','--configPath',cfg,'--dataRoot',data,'--port',String(port),'--browserLaunchEnabled','false'],{cwd:host,stdio:['ignore',log,log]});
    const result={caseId,decisions:[],rp:[],errors:[],generationTrace:[],performance:{loads:[],generations:[],vectorRequests:0,tokenizerRequests:0,comparisonModules:[],uiStyleLoads:0}};
-   const context=await browser.newContext({viewport:{width:caseId==='settings'?390:1280,height:900},locale:'en-US',serviceWorkers:'block'});
+   const context=await browser.newContext({viewport:{width:['settings','density'].includes(caseId)?390:1280,height:900},locale:'en-US',serviceWorkers:'block',...(caseId==='density'?{isMobile:true,hasTouch:true,deviceScaleFactor:2}: {})});
    const page=await context.newPage();page.setDefaultTimeout(15000);
    let fail=caseId==='cancel',delay=caseId==='stop',pending=false;
    let generationSample;
@@ -456,7 +456,7 @@ try{
          assert.equal(bounds.priority,bounds.limit,JSON.stringify(bounds));
          if(width<=430){
            assert.ok(bounds.title<bounds.priority,JSON.stringify(bounds));
-           assert.ok(bounds.remove>=42,JSON.stringify(bounds));
+           assert.ok(bounds.remove>=28&&bounds.remove<=38,JSON.stringify(bounds));
          }else assert.ok(Math.abs(bounds.title-bounds.priority)<20,JSON.stringify(bounds));
          await budget.locator('#stlo-manager-all').check();
          await budget.locator('.stlo-manager-add-select').selectOption(bBook);
@@ -483,7 +483,7 @@ try{
              fieldsAligned:Math.abs(profile.left-budgetLimit.left)<2&&Math.abs(profile.width-budgetLimit.width)<2,
              fullWidthSave:Math.abs(save.width-saveRow.width)<2};
          });
-         assert.ok(jevGeometry.switchOnRight&&jevGeometry.switchHeight>=42&&jevGeometry.profileBeforeBudget&&jevGeometry.fieldsAligned&&jevGeometry.fullWidthSave,JSON.stringify(jevGeometry));
+         assert.ok(jevGeometry.switchOnRight&&jevGeometry.switchHeight>=30&&jevGeometry.switchHeight<=40&&jevGeometry.profileBeforeBudget&&jevGeometry.fieldsAligned&&jevGeometry.fullWidthSave,JSON.stringify(jevGeometry));
          const charToggle=jev.locator('#stlo-jev-character-choice');
          assert.equal(await charToggle.getAttribute('role'),'switch');
          const wasEnabled=await charToggle.isChecked();
@@ -560,6 +560,98 @@ try{
        await shell.waitFor({state:'hidden'});
        assert.equal(result.rp.length,0);
        assert.equal(result.decisions.length,0);
+       assert.equal(result.errors.length,0);
+     }else if(caseId==='density'){
+       // Check actual touch/mobile layout in a host using the user's theme
+       // scale, not just a resized desktop browser.
+       await page.evaluate(()=>localStorage.setItem('language','ko-kr'));
+       await openPage();
+       if(uiThemeFile){
+         const theme=read(uiThemeFile);
+         await page.waitForFunction(name=>Array.from(document.querySelector('#themes')?.options??[]).some(option=>option.value===name),theme.name);
+         await page.locator('#themes').evaluate((select,name)=>{
+           select.value=name;select.dispatchEvent(new Event('change',{bubbles:true}));
+         },theme.name);
+         result.theme=theme.name;
+       }
+       const shell=page.locator('dialog[open]').filter({has:page.locator('#stlo-settings-title')});
+       const budget=page.locator('#stlo-panel-budget'),jev=page.locator('#stlo-panel-jev');
+       const report=page.locator('#stlo-panel-report');
+       const density=[];
+       const metrics=panel=>panel.evaluate(el=>{
+         const css=selector=>getComputedStyle(el.querySelector(selector));
+         const rect=selector=>el.querySelector(selector).getBoundingClientRect();
+         const root=el.closest('.stlo-settings'),popup=root.closest('dialog');
+         const font=Number.parseFloat(getComputedStyle(root).fontSize);
+         const bodyFont=Number.parseFloat(getComputedStyle(document.body).fontSize);
+         const scroll=popup.querySelector('.popup-content');
+         const base={font,bodyFont,width:innerWidth,screenWidth:screen.width,coarse:matchMedia('(pointer:coarse)').matches,
+           height:el.getBoundingClientRect().height,scrollWidth:scroll.scrollWidth,clientWidth:scroll.clientWidth,
+           popupHeight:popup.getBoundingClientRect().height,tabFont:parseFloat(getComputedStyle(root.querySelector('.stlo-tab')).fontSize),
+           titleFont:parseFloat(getComputedStyle(root.querySelector('.stlo-settings-title')).fontSize)};
+         if(el.id==='stlo-panel-budget'){
+           const select=el.querySelector('.stlo-manager-add-select'), canvas=document.createElement('canvas');
+           const ctx=canvas.getContext('2d');ctx.font=css('.stlo-manager-add-select').font;
+           return {...base,priorityFont:parseFloat(css('.stlo-book-priority input').fontSize),unitFont:parseFloat(css('.stlo-budget-mode-select').fontSize),
+             saveFont:parseFloat(css('.stlo-manager-save').fontSize),totalFont:parseFloat(css('.stlo-manager-total').fontSize),
+             inputHeight:rect('.stlo-book-priority input').height,cardHeight:rect('.stlo-book-card').height,
+             removeHeight:rect('.stlo-book-remove').height,removeBackground:css('.stlo-book-remove').backgroundColor,
+             selectWidth:select.getBoundingClientRect().width,actionsWidth:rect('.stlo-manager-actions').width,
+             selectHeight:select.getBoundingClientRect().height,selectTextWidth:ctx.measureText(select.selectedOptions[0]?.textContent??'').width,
+             selectText:select.selectedOptions[0]?.textContent??'',addY:rect('.stlo-manager-add').y,saveY:rect('.stlo-manager-save').y};
+         }
+         if(el.id==='stlo-panel-jev')return {...base,profileFont:parseFloat(css('#stlo-jev-profile').fontSize),budgetFont:parseFloat(css('#stlo-jev-budget').fontSize),
+           inputHeight:rect('#stlo-jev-budget').height,saveFont:parseFloat(css('#stlo-jev-save').fontSize)};
+         return {...base,reportFont:parseFloat(css('.stlo-report-toolbar h3').fontSize)};
+       });
+       const checkBase=m=>{
+         assert.ok(m.coarse,JSON.stringify(m));
+         assert.ok(Math.abs(m.font-m.bodyFont)<.25,JSON.stringify(m));
+         assert.ok(Math.abs(m.tabFont-m.font)<.25,JSON.stringify(m));
+         assert.ok(m.titleFont<=m.font*1.1+.2,JSON.stringify(m));
+         assert.ok(m.scrollWidth<=m.clientWidth+2,JSON.stringify(m));
+       };
+       for(const width of [320,360,390,430,768]){
+         await page.setViewportSize({width,height:844});
+         await page.locator('#stlo_budget_menu_item').evaluate(b=>b.click());
+         await budget.locator('.stlo-book-priority input').first().waitFor();
+         // Select a long but ordinary name in the full-width picker.
+         await budget.locator('#stlo-manager-all').check();
+         await budget.locator('.stlo-manager-add-select').selectOption(bBook);
+         const one=await metrics(budget);checkBase(one);
+         for(const k of ['priorityFont','unitFont','saveFont'])assert.ok(Math.abs(one[k]-one.font)<.25,JSON.stringify(one));
+         assert.ok(one.totalFont<=one.font*1.15+.25,JSON.stringify(one));
+         assert.ok(one.inputHeight>=28&&one.inputHeight<=38,JSON.stringify(one));
+         assert.ok(one.removeHeight>=28&&one.removeHeight<=38,JSON.stringify(one));
+         assert.equal(one.removeBackground,'rgba(0, 0, 0, 0)');
+         if(width<=430){
+           assert.ok(one.selectWidth>=one.actionsWidth-2,JSON.stringify(one));
+           assert.ok(one.selectWidth>=one.selectTextWidth+24,JSON.stringify(one));
+           assert.ok(Math.abs(one.addY-one.saveY)<2,JSON.stringify(one));
+         }
+         await page.screenshot({path:path.join(evidence,'compact-budget-'+width+'.png'),animations:'disabled'});
+         await budget.locator('.stlo-manager-add').click();
+         await budget.locator('.stlo-book-priority input').nth(1).waitFor();
+         const two=await metrics(budget);checkBase(two);
+         if(width<=430)assert.ok(two.height-one.height<=155,JSON.stringify({one,two}));
+         await page.screenshot({path:path.join(evidence,'compact-two-books-'+width+'.png'),animations:'disabled'});
+         await page.locator('#stlo-tab-jev').click();
+         const j=await metrics(jev);checkBase(j);
+         for(const k of ['profileFont','budgetFont','saveFont'])assert.ok(Math.abs(j[k]-j.font)<.25,JSON.stringify(j));
+         assert.ok(j.inputHeight>=28&&j.inputHeight<=38,JSON.stringify(j));
+         await page.screenshot({path:path.join(evidence,'compact-jev-'+width+'.png'),animations:'disabled'});
+         await page.locator('#stlo-tab-report').click();
+         await report.locator('.stlo-report-toolbar').waitFor();
+         const r=await metrics(report);checkBase(r);
+         await shell.locator('.popup-button-ok').click();
+         await shell.waitFor({state:'hidden'});
+         density.push({width,one,two,jev:j,report:r});
+       }
+       // Preserve the user's font scaling and keep keyboard focus/scrolling
+       // functional; changing the theme scale isn't an extension setting.
+       result.density=density;
+       assert.equal(result.decisions.length,0);
+       assert.equal(result.rp.length,0);
        assert.equal(result.errors.length,0);
      }else if(caseId==='menu'){
        // Exercise the real wand menu; earlier UI tests bypassed it with DOM click().
