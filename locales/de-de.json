@@ -122,7 +122,7 @@
   "stlo.jev.draftShared": "Nicht gespeicherte gemeinsame Einstellungen.",
   "stlo.jev.draftCharacterChanged": "Der aktuelle Charakter hat sich geändert. Öffne die Jev-Einstellungen erneut, um die Aktivierung zu ändern.",
   "stlo.jev.adaptiveThreshold": "Umschaltschwelle (geschätzte Eingabetokens)",
-  "stlo.jev.adaptiveHelp": "Bis zur Schwelle prüft Jev alle geeigneten Einträge. Wird die Schwelle oder das Anfragelimit durch einen Eintrag überschritten, prüft Jev Suchtreffer und zusätzliche Erinnerungskandidaten.\n\nOhne World-Info-Vektorsuche oder Treffer prüft Jev alle geeigneten Einträge.\n\nDie Schwelle gilt für die Eingabe. Das separate Jev-Gesamtbudget begrenzt die eingefügte Lore.",
+  "stlo.jev.adaptiveHelp": "Bis zur Schwelle prüft Jev alle geeigneten Einträge. Wird die Schwelle oder das Anfragelimit durch einen Eintrag überschritten, prüft Jev Suchtreffer und zusätzliche Erinnerungskandidaten.\n\nOhne World-Info-Vektorsuche oder Treffer prüft Jev alle geeigneten Einträge.\n\nDie Schwelle gilt für die Eingabe. Das separate Jev-Gesamtbudget begrenzt die eingefügte Lore.\n\nBei zweistufiger Prüfung wird nur der erste Durchgang geschätzt.",
   "stlo.jev.adaptiveEstimate": "Adaptive Vollplan-Schätzung",
   "stlo.jev.adaptiveRoute": "Kandidatenpfad",
   "stlo.jev.adaptiveCoverageRoute": "Native Treffer + Gedächtnisergänzung",
@@ -408,6 +408,9 @@
   "stlo.jev.readingModeSummary": "Zusammenfassung",
   "stlo.jev.readingModeTwoStage": "Zusammenfassung, dann Volltext",
   "stlo.jev.readingModeInherit": "Gemeinsame Einstellung",
-  "stlo.jev.readingModeHelp": "Vorhandene Summary-/Result-Abschnitte werden genutzt, sonst der Volltext. Die zweite Stufe prüft ausgewählte Originale. Die automatische Umschaltung schätzt die erste Stufe; das Einfügebudget basiert auf dem Original.",
-  "stlo.jev.readingModeBookHelp": "Lesemethode nur für dieses Lorebook überschreiben."
+  "stlo.jev.readingModeHelp": "Ohne Zusammenfassung liest Jev den Volltext. Standardmäßig wird der Originaleintrag eingefügt.",
+  "stlo.jev.readingModeBookHelp": "Lesemethode nur für dieses Lorebook überschreiben.",
+  "stlo.jev.readingModeFullDescription": "Den gesamten Eintrag lesen und auswählen.",
+  "stlo.jev.readingModeSummaryDescription": "Anhand von Titel und Summary/Result auswählen.",
+  "stlo.jev.readingModeTwoStageDescription": "Mit Zusammenfassungen vorauswählen, dann die Originale prüfen."
 }

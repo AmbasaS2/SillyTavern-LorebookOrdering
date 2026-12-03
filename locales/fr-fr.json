@@ -122,7 +122,7 @@
   "stlo.jev.draftShared": "Réglages partagés non enregistrés.",
   "stlo.jev.draftCharacterChanged": "Le personnage actuel a changé. Rouvrez les réglages de Jev pour modifier son activation.",
   "stlo.jev.adaptiveThreshold": "Seuil de bascule (jetons d’entrée estimés)",
-  "stlo.jev.adaptiveHelp": "Jusqu’au seuil, Jev évalue toutes les entrées admissibles. Si le seuil est dépassé ou si une entrée dépasse la limite de la requête, il évalue les résultats de recherche et des souvenirs candidats supplémentaires.\n\nSans recherche vectorielle World Info ou sans résultat, Jev évalue toutes les entrées admissibles.\n\nLe seuil concerne l’entrée de Jev. Le budget total de Jev limite le contenu injecté.",
+  "stlo.jev.adaptiveHelp": "Jusqu’au seuil, Jev évalue toutes les entrées admissibles. Si le seuil est dépassé ou si une entrée dépasse la limite de la requête, il évalue les résultats de recherche et des souvenirs candidats supplémentaires.\n\nSans recherche vectorielle World Info ou sans résultat, Jev évalue toutes les entrées admissibles.\n\nLe seuil concerne l’entrée de Jev. Le budget total de Jev limite le contenu injecté.\n\nEn deux étapes, seule la première est estimée.",
   "stlo.jev.adaptiveEstimate": "Estimation adaptative du plan complet",
   "stlo.jev.adaptiveRoute": "Parcours des candidats",
   "stlo.jev.adaptiveCoverageRoute": "Résultats natifs + complément mémoire",
@@ -408,6 +408,9 @@
   "stlo.jev.readingModeSummary": "Résumé",
   "stlo.jev.readingModeTwoStage": "Résumé puis texte intégral",
   "stlo.jev.readingModeInherit": "Suivre le réglage commun",
-  "stlo.jev.readingModeHelp": "Utilise les sections Summary/Result existantes, sinon le texte intégral. La seconde étape relit les originaux retenus. Le basculement automatique estime la première étape ; le budget utilise le texte original.",
-  "stlo.jev.readingModeBookHelp": "Remplacer le réglage commun pour ce livre uniquement."
+  "stlo.jev.readingModeHelp": "Sans résumé, Jev lit le texte intégral. Par défaut, l’entrée originale est injectée.",
+  "stlo.jev.readingModeBookHelp": "Remplacer le réglage commun pour ce livre uniquement.",
+  "stlo.jev.readingModeFullDescription": "Lire l’entrée entière avant de choisir.",
+  "stlo.jev.readingModeSummaryDescription": "Choisir à partir du titre et de Summary/Result.",
+  "stlo.jev.readingModeTwoStageDescription": "Présélectionner par résumé, puis examiner les originaux."
 }

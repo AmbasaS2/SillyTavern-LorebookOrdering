@@ -122,7 +122,7 @@
   "stlo.jev.draftShared": "Ajustes compartidos sin guardar.",
   "stlo.jev.draftCharacterChanged": "El personaje actual ha cambiado. Vuelve a abrir los ajustes de Jev para cambiar su activación.",
   "stlo.jev.adaptiveThreshold": "Umbral de cambio (tokens de entrada estimados)",
-  "stlo.jev.adaptiveHelp": "Hasta el umbral se evalúan todas las entradas aptas. Si se supera el umbral o una entrada excede el límite de la solicitud, se evalúan los resultados de búsqueda y candidatos de memoria adicionales.\n\nSin búsqueda vectorial de World Info o sin coincidencias, se evalúan todas las entradas aptas.\n\nEl umbral se aplica a la entrada de Jev. El presupuesto total de Jev limita cuánto contenido se inserta.",
+  "stlo.jev.adaptiveHelp": "Hasta el umbral se evalúan todas las entradas aptas. Si se supera el umbral o una entrada excede el límite de la solicitud, se evalúan los resultados de búsqueda y candidatos de memoria adicionales.\n\nSin búsqueda vectorial de World Info o sin coincidencias, se evalúan todas las entradas aptas.\n\nEl umbral se aplica a la entrada de Jev. El presupuesto total de Jev limita cuánto contenido se inserta.\n\nEn dos fases, solo se estima la primera.",
   "stlo.jev.adaptiveEstimate": "Estimación adaptativa del plan completo",
   "stlo.jev.adaptiveRoute": "Ruta de candidatos",
   "stlo.jev.adaptiveCoverageRoute": "Coincidencias nativas + refuerzo de memoria",
@@ -408,6 +408,9 @@
   "stlo.jev.readingModeSummary": "Resumen",
   "stlo.jev.readingModeTwoStage": "Resumen y luego texto completo",
   "stlo.jev.readingModeInherit": "Usar configuración común",
-  "stlo.jev.readingModeHelp": "Usa secciones Summary/Result existentes; si no existen, lee el texto completo. La segunda fase revisa los originales seleccionados. El cambio automático estima la primera fase; el presupuesto usa el original.",
-  "stlo.jev.readingModeBookHelp": "Cambia el método solo para este libro."
+  "stlo.jev.readingModeHelp": "Sin resumen, Jev lee el texto completo. Por defecto se inyecta la entrada original.",
+  "stlo.jev.readingModeBookHelp": "Cambia el método solo para este libro.",
+  "stlo.jev.readingModeFullDescription": "Lee y selecciona a partir de toda la entrada.",
+  "stlo.jev.readingModeSummaryDescription": "Selecciona a partir del título y Summary/Result.",
+  "stlo.jev.readingModeTwoStageDescription": "Preselecciona con resúmenes y luego revisa los originales."
 }

@@ -275,7 +275,7 @@
   "stlo.jev.draftShared": "Unsaved shared settings.",
   "stlo.jev.draftCharacterChanged": "The current character changed. Reopen Jev settings to edit its toggle.",
   "stlo.jev.adaptiveThreshold": "Switching threshold (estimated input tokens)",
-  "stlo.jev.adaptiveHelp": "At or below the estimated input threshold, assess all eligible entries. Above it, or if an entry exceeds the request limit, assess search hits plus extra memory candidates.\n\nIf vector search is unavailable or returns no eligible candidates, assess all entries.\n\nThis threshold estimates what Jev reads; the injection budget is separate.",
+  "stlo.jev.adaptiveHelp": "At or below the estimated input threshold, assess all eligible entries. Above it, or if an entry exceeds the request limit, assess search hits plus extra memory candidates.\n\nIf vector search is unavailable or returns no eligible candidates, assess all entries.\n\nThis threshold estimates what Jev reads; the injection budget is separate.\n\nWith two-stage reading, only the first pass is estimated.",
   "stlo.jev.adaptiveEstimate": "Adaptive full-plan estimate",
   "stlo.jev.adaptiveRoute": "Candidate route",
   "stlo.jev.adaptiveCoverageRoute": "Native hits + memory coverage",
@@ -408,6 +408,9 @@
   "stlo.jev.readingModeSummary": "Summary",
   "stlo.jev.readingModeTwoStage": "Summary, then full text",
   "stlo.jev.readingModeInherit": "Follow shared setting",
-  "stlo.jev.readingModeHelp": "Summary modes use existing Summary or Result sections, with full-text fallback. Two-stage review reads shortlisted originals again; automatic switching estimates the first pass. Injection budgets use original text.",
-  "stlo.jev.readingModeBookHelp": "Override the shared reading method for this lorebook only."
+  "stlo.jev.readingModeHelp": "Without a summary, Jev reads the full entry. By default, the original entry is injected.",
+  "stlo.jev.readingModeBookHelp": "Override the shared reading method for this lorebook only.",
+  "stlo.jev.readingModeFullDescription": "Read the entire entry to decide.",
+  "stlo.jev.readingModeSummaryDescription": "Decide from the title and Summary/Result.",
+  "stlo.jev.readingModeTwoStageDescription": "Shortlist from summaries, then review the original entries."
 }
