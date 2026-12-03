@@ -49,14 +49,52 @@ Extensions menu → **Lorebook Budget Management → Budget** → Choose and add
 
 **Protect always-on entries first:** Global default (off by default).
 
-**Always-on entries (per-book Advanced settings):** Choose exactly one option. Click **i** for details.
+**🔵 How should always-on entries be managed?**
 
-- **Follow global setting:** Keep the global protection preference.
-- **🔵 Protect first:** Prioritize blue entries within the shared and individual budgets. Whole entries may still be dropped.
-- **🔵 Guarantee injection:** Keep eligible blue entries even if they exceed those budgets. Their tokens still count, so optional lore can lose its remaining budget.
-- **🔵 Exclude from budget:** Keep eligible blue entries without charging those budgets. Optional lore can use the remaining full allocation.
+Budget → Advanced settings for a book → Always-on entries
 
-Example: book cap 5,000, blue entries 6,000 → protect: up to 5,000 (optional lore may use gaps); guarantee: 6,000 and no ordinary budget; exclude: 6,000 plus up to 5,000 ordinary lore, subject to the shared budget. Whole-book Ignore budget takes precedence. Existing activation conditions, native per-entry Ignore budget flags, Jev's separate limit, and model context limits still apply.
+<p align="left"><img src="assets/readme/stlo-guide/en/always-on-settings.svg" alt="Always-on entry settings" width="560" /></p>
+
+Choose one option. **Follow global setting** uses the global protection switch.
+
+**🔵 Protect first**
+
+Give always-on entries priority within the budget.<br />
+They can still be dropped if the budget is too small.
+
+Use this when you want to stay within the budget.
+
+**🔵 Guarantee injection**
+
+Keep eligible always-on entries even if the budget is exceeded.<br />
+Their tokens still count toward the budget.
+
+Use this when preserving important memories matters more than adding optional lore.
+
+**🔵 Exclude from budget**
+
+Keep eligible always-on entries without deducting their tokens from the World Info or book budget.<br />
+The regular lore budget remains available.
+
+Use this when you want to preserve recent memories and still recall older ones.
+
+**💡 What if the book budget is 5,000 and always-on lore totals 6,000 tokens?**
+
+<p align="left"><img src="assets/readme/stlo-guide/en/always-on-budget.svg" alt="Always-on budget comparison" width="560" /></p>
+
+Protect first uses available space for whole always-on entries first.<br />
+Guarantee injection keeps 6,000 always-on tokens.<br />
+Exclude from budget keeps those 6,000 and allows up to 5,000 ordinary tokens, provided the shared budget, Jev and model limits allow it.
+
+<details>
+<summary>💡 Budget details</summary>
+
+Whole-book Ignore budget takes precedence.<br />
+Original entry-level Ignore budget flags and activation conditions remain unchanged.<br />
+Jev's separate cap still applies to its managed entries, except Outlets.<br />
+Switching policies can cause sticky/cooldown effects to be re-evaluated once.
+
+</details>
 
 Choose a book from the picker, then click Add lorebook.<br />Expand Advanced settings in that row to edit other settings, and click Save Settings!
 
@@ -523,14 +561,55 @@ https://github.com/AmbasaS2/SillyTavern-LorebookOrdering
 
 <b>상시 주입 우선 보호:</b> 전체 책의 기본값입니다. (기본 꺼짐)
 
-<b>로어북별 상시 주입 항목 관리:</b> 해당 책의 세부 설정에서 하나만 선택합니다. i에서 각 설명을 확인하세요.
+<b>🔵 파란불을 어떻게 관리할까요?</b>
 
-- <b>기본 설정 따르기:</b> 전역 상시 주입 우선 보호 설정을 따릅니다.
-- <b>🔵 상시 주입 항목 우선 보호:</b> 전체·책별 예산 안에서 파란불부터 배정합니다. 예산 초과 시 파란불도 제외될 수 있습니다.
-- <b>🔵 상시 주입 항목 주입 보장:</b> 전체·책별 예산을 넘겨도 발동 조건을 충족한 파란불은 유지합니다. 토큰은 차감하므로 일반 로어의 예산이 줄어듭니다.
-- <b>🔵 상시 주입 항목 예산 제외:</b> 파란불을 유지하면서 두 예산에 합산하지 않습니다. 일반 로어에 기존 예산을 사용할 수 있습니다.
+예산 관리 → 해당 로어북의 세부 설정 → 상시 주입 항목 관리
 
-예산 5,000토큰, 파란불 6,000토큰이라면 우선 보호는 최대 5,000(자투리 예산은 일반 로어에 사용 가능), 주입 보장은 6,000 + 일반 0, 예산 제외는 6,000 + 일반 최대 5,000입니다. 전체 예산, 모델 컨텍스트 및 Jev 한도는 별도로 고려하세요. 책 전체 예산 무시가 우선하며 원래 엔트리별 예산 무시 및 발동 조건은 유지됩니다.
+<p align="left"><img src="assets/readme/stlo-guide/ko/always-on-settings.svg" alt="상시 주입 항목 관리" width="560" /></p>
+
+원하는 방식 하나만 선택하세요.<br />
+<b>기본 설정 따르기</b>는 상단의 상시 주입 우선 보호 설정을 그대로 사용합니다.
+
+<b>🔵 상시 주입 항목 우선 보호</b>
+
+파란불부터 먼저 넣습니다.<br />
+예산이 부족하면 파란불도 빠질 수 있어요.
+
+토큰 예산을 넘기고 싶지 않을 때 사용하세요.
+
+<b>🔵 상시 주입 항목 주입 보장</b>
+
+예산이 부족해도 파란불은 넣습니다.<br />
+파란불이 사용한 토큰은 예산에서 차감합니다.
+
+다른 로어가 줄어들더라도 중요한 기억을 유지하고 싶을 때 사용하세요.
+
+<b>🔵 상시 주입 항목 예산 제외</b>
+
+파란불은 넣되 예산에서 차감하지 않습니다.<br />
+일반 로어가 사용할 예산은 그대로 남습니다.
+
+최근 기억은 항상 챙기면서 과거 기억도 충분히 불러오고 싶을 때 사용하세요.
+
+<b>💡 예산 5,000토큰에 파란불이 6,000토큰이라면?</b>
+
+<p align="left"><img src="assets/readme/stlo-guide/ko/always-on-budget.svg" alt="파란불과 일반 로어의 예산 비교" width="560" /></p>
+
+우선 보호는 예산 안에서 넣을 수 있는 파란불부터 챙깁니다.<br />
+주입 보장은 파란불 6,000토큰을 유지합니다.<br />
+예산 제외는 파란불 6,000토큰을 넣고 일반 로어에 최대 5,000토큰을 더 사용할 수 있습니다.<br />
+전체 예산과 Jev, 모델 한도에 여유가 있을 때의 계산입니다.
+
+<details>
+<summary>💡 예산 설정을 더 알고 싶다면</summary>
+
+책 전체에 예산 무시를 선택하면 상시 주입 항목 관리보다 우선합니다.<br />
+기존 엔트리의 예산 무시 설정과 발동 조건도 그대로 유지합니다.<br />
+Jev 적용 책에서는 파란불도 Jev 총예산에 포함됩니다.<br />
+Outlet은 Jev 총예산에서 제외됩니다.<br />
+예산 정책을 변경하면 Sticky/Cooldown이 한 차례 재평가될 수 있습니다.
+
+</details>
 
 로어북 선택란에서 책을 선택한 뒤 로어북 추가를 누르세요.<br />세부 설정은 해당 행에서 펼쳐 수정하고 설정 저장을 누르세요!
 
