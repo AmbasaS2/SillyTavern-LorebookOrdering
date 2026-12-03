@@ -784,8 +784,13 @@ export async function fitJevRecall(entries, worlds, ranked, { budget, worldInfoB
         if (entry.constant && injectable(entry) && !isDefinitelyInactiveConstant(entry, activationContext)) constants.set(jevEntryKey(entry), entry);
         else if (isJevCandidate(entry, worlds)) candidates.set(jevEntryKey(entry), entry);
     }
+    // Temporary native-admission reservations still consume ordinary WI/book
+    // budget. True entry/book exemptions do not; Jev's own cap is separate.
+    const exempt = entry => entry.ignoreBudget === true && entry.__stloReservedConstant !== true
+        && entry.__stloReservedJev !== true && entry.__stloReservedBudgetScan !== true;
+    const guaranteed = entry => entry.constant === true && entry.__stloAlwaysOnPolicy === 'guarantee';
     const relevantConstants = [...constants.values()].filter(entry =>
-        worlds.has(entry.world) || !entry.ignoreBudget || entry.__stloReservedConstant === true);
+        worlds.has(entry.world) || !exempt(entry)).sort((a,b) => Number(guaranteed(b)) - Number(guaranteed(a)) || Number(Boolean(b.__stloAlwaysOnPolicy)) - Number(Boolean(a.__stloAlwaysOnPolicy)));
     const selected = ranked.map(key => candidates.get(key)).filter(Boolean);
     // Keep the same counts and admission order, but avoid sending a burst of
     // tokenizer work for every selected lore entry at once on large books.
@@ -824,10 +829,10 @@ export async function fitJevRecall(entries, worlds, ranked, { budget, worldInfoB
     for (const entry of relevantConstants) {
         const tokens = counts.get(jevEntryKey(entry));
         const managed = worlds.has(entry.world);
-        const nativeCost = !entry.ignoreBudget || entry.__stloReservedConstant === true ? tokens : 0;
+        const nativeCost = exempt(entry) ? 0 : tokens;
         const bookUsed = (usedByBook.get(entry.world) ?? 0) + nativeCost;
         const bookLimit = bookBudgets.get(entry.world);
-        if (nativeCost > 0 && (usedTotal + nativeCost > worldInfoBudget || (Number.isFinite(bookLimit) && bookLimit >= 0 && bookUsed > bookLimit))) continue;
+        if (!guaranteed(entry) && nativeCost > 0 && (usedTotal + nativeCost > worldInfoBudget || (Number.isFinite(bookLimit) && bookLimit >= 0 && bookUsed > bookLimit))) continue;
         if (managed && usedJev + tokens > budget) continue;
         if (managed) {
             usedJev += tokens;
@@ -840,7 +845,7 @@ export async function fitJevRecall(entries, worlds, ranked, { budget, worldInfoB
         const key = jevEntryKey(entry);
         if (accepted.has(key)) return false;
         const tokens = counts.get(key);
-        const nativeCost = entry.ignoreBudget ? 0 : tokens;
+        const nativeCost = exempt(entry) ? 0 : tokens;
         const bookTotal = (usedByBook.get(entry.world) ?? 0) + nativeCost;
         const bookJev = (usedJevByBook.get(entry.world) ?? 0) + tokens;
         const bookLimit = bookBudgets.get(entry.world);
@@ -849,7 +854,7 @@ export async function fitJevRecall(entries, worlds, ranked, { budget, worldInfoB
             if (diagnostics && reserve === null) diagnostics.set(key, 'jev-budget');
             return false;
         }
-        if (usedTotal + nativeCost > worldInfoBudget) {
+        if (nativeCost > 0 && usedTotal + nativeCost > worldInfoBudget) {
             if (diagnostics && reserve === null) diagnostics.set(key, 'world-budget');
             return false;
         }

@@ -311,6 +311,9 @@ try{
          assert.equal(await value.inputValue(),'500');
          await mode.selectOption('percentage_budget');
          await value.fill('50');
+         await mode.selectOption('ignore_budget');
+         assert.equal(await value.isVisible(),false);
+         assert.equal(await value.isDisabled(),true);
          await mode.selectOption('default');
          assert.equal(await value.isVisible(),false);
          await mode.selectOption('fixed');
@@ -324,6 +327,9 @@ try{
          const row=budget.locator('.stlo-book-card').first();
          assert.equal(await row.locator('.stlo-book-advanced-body > *').count(),0);
          await row.locator('.stlo-book-advanced > summary').click();
+         await row.locator('[data-stlo-field="stlo-always-on-guarantee"]').check();
+         await row.locator('[data-stlo-field="stlo-always-on-exempt"]').check();
+         assert.equal(await row.locator('[data-stlo-field="stlo-always-on-guarantee"]').isChecked(),false);
          await row.locator('[data-stlo-field="lorebook_random_trim"]').check();
          assert.equal(await row.locator('.stlo-group-card').count(),0);
          await page.locator('#stlo-tab-jev').click();
@@ -383,7 +389,7 @@ try{
        await budget.locator('.stlo-manager-save').waitFor({state:'visible'});
        await page.waitForFunction(()=>document.querySelector('.stlo-manager-status')?.textContent.includes('Settings saved'));
        const savedBook=read(bookPath);
-       assert.deepEqual(savedBook,{...originalBook,stlo:{...originalBook.stlo,priority:4,budgetMode:'percentage_budget',budget:50,randomTrim:true}});
+       assert.deepEqual(savedBook,{...originalBook,stlo:{...originalBook.stlo,priority:4,budgetMode:'percentage_budget',budget:50,randomTrim:true,alwaysOnPolicy:'exempt'}});
        assert.equal(JSON.stringify(stlo()),baseline,'Budget save wrote Jev draft');
        await page.locator('#stlo-tab-jev').click();
        assert.equal(await jev.locator('#stlo-jev-budget').inputValue(),'3210');
@@ -404,6 +410,8 @@ try{
        assert.equal(await priority.inputValue(),'4');
        assert.equal(await mode.inputValue(),'percentage_budget');
        assert.equal(await value.inputValue(),'50');
+       await budget.locator('.stlo-book-advanced > summary').first().click();
+       assert.equal(await budget.locator('[data-stlo-field="stlo-always-on-exempt"]').first().isChecked(),true);
        await page.locator('#stlo-tab-jev').click();
        result.reopened=await page.evaluate(()=>({
          mode:document.querySelector('input[name="stlo-jev-mode"]:checked')?.value,
@@ -780,8 +788,11 @@ try{
        await populated.locator('.stlo-memory-text').waitFor();
        assert.equal(await populated.locator('.stlo-memory-text').innerText(),harbor[1].content);
        await populated.locator('summary').filter({hasText:'HARBOR_PROMISE'}).click();
-       await panel.locator('summary').filter({hasText:'Jev AI usage'}).click();
-       assert.ok((await panel.innerText()).includes('123'));
+       const usageSummary=panel.locator('summary').filter({hasText:'Jev AI usage'});
+       const usage=usageSummary.locator('..');
+       await usageSummary.click();
+       await usage.getByText('123',{exact:true}).waitFor({state:'visible'});
+       assert.ok((await usage.innerText()).includes('123'));
        await panel.locator('summary').filter({hasText:'Jev AI usage'}).click();
        const layouts=[];
        for(const width of [320,360,390,430,768,1280]){

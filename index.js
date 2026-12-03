@@ -37,12 +37,13 @@ const SELECTORS = {
 const DEFAULT_LOREBOOK_SETTINGS = {
     priority: null,     // null = default priority (3)
     budget: null,       // value semantics depend on budgetMode
-    budgetMode: 'default', // 'default' | 'percentage_context' | 'percentage_budget' | 'fixed'
+    budgetMode: 'default', // 'default' | 'percentage_context' | 'percentage_budget' | 'fixed' | 'ignore_budget'
     orderAdjustment: 0, // Order adjustment value (-10000 to +10000, default 0)
     orderAdjustmentGroupOnly: false, // Only apply order adjustment in group chats
     characterOverrides: {},  // Character-specific priority overrides for group chats
     onlyWhenSpeaking: false,  // Only activate in group chats when assigned characters are speaking
     randomTrim: false,
+    alwaysOnPolicy: 'inherit', // 'inherit' | 'protect' | 'guarantee' | 'exempt'
     vectorThreshold: null,
     vectorThresholdEnabled: false, // opt-in: old saved thresholds must not silently reactivate paid calls
     jevRecall: false,
@@ -2705,6 +2706,9 @@ function bookField(root, id) {
 }
 
 function createBookAdvanced(root, currentSettings, characterAvatar, showBookJev, prefix) {
+    const policies = ['inherit', 'protect', 'guarantee', 'exempt'];
+    const policy = policies.includes(currentSettings.alwaysOnPolicy) ? currentSettings.alwaysOnPolicy : 'inherit';
+    const policyLabels = ['Follow global setting', '🔵 Protect first', '🔵 Guarantee injection', '🔵 Exclude from budget'];
     root.innerHTML = `
             <div class="world_entry_form_control stlo-section">
                 <div class="stlo-toggle-block">
@@ -2751,6 +2755,10 @@ function createBookAdvanced(root, currentSettings, characterAvatar, showBookJev,
                             </details>
                         </div>
                     </div>
+                </div>
+                <div class="stlo-toggle-block stlo-always-on-policy">
+                    <div class="stlo-field-heading"><h4 data-i18n="stlo.alwaysOn.title">Always-on entries</h4>${infoHelp('stlo.alwaysOn.help', 'Global: follow the global protection switch. Protect: prioritize eligible blue entries, but trim them if necessary. Guarantee: retain eligible blue entries even beyond the World Info and book limits; their tokens still count. Exclude: retain them without charging either limit. Jev limits and native activation conditions still apply. Whole-book Ignore budget takes precedence.')}</div>
+                    ${policies.map((value, i) => `<label class="stlo-checkrow stlo-policy-radio" for="stlo-always-on-${value}"><input type="radio" id="stlo-always-on-${value}" name="${prefix}always-on-policy" value="${value}" ${policy === value ? 'checked' : ''} ${!showBookJev && value !== 'inherit' ? 'disabled' : ''}><span data-i18n="stlo.alwaysOn.${value}">${policyLabels[i]}</span></label>`).join('')}
                 </div>
                 <div class="stlo-toggle-block">
                     <label class="checkbox_label stlo-checkrow" for="${SELECTORS.LOREBOOK_RANDOM_TRIM}">
@@ -2830,7 +2838,9 @@ function readBookAdvancedSettings(root, currentSettings, characterAvatar, showBo
     // A collapsed or unopened drawer does not discard its saved assignments.
     const characterOverrides = getCharacterOverrides(root, currentSettings.characterOverrides || {});
     if (characterOverrides === null) return null;
+    const policy = root.querySelector('input[data-stlo-field^="stlo-always-on-"]:checked')?.value;
     const result = {
+        alwaysOnPolicy: ['inherit', 'protect', 'guarantee', 'exempt'].includes(policy) ? policy : (currentSettings.alwaysOnPolicy ?? 'inherit'),
         orderAdjustment, characterOverrides,
         orderAdjustmentGroupOnly: field('lorebook-order-adjustment-group-only').checked,
         onlyWhenSpeaking: field('lorebook-only-when-speaking').checked,
@@ -2968,7 +2978,14 @@ function mountLorebookBudget(root, worldName = null) {
         empty.hidden = !empty.textContent;
     };
 
+    const modeHasAmount = mode => ['fixed', 'percentage_budget', 'percentage_context'].includes(mode);
     const updatePreview = card => {
+        if (card.mode.value === 'ignore_budget') {
+            card.preview.textContent = HAS_WORLDINFO_SCAN_DONE
+                ? tr('Outside the World Info budget; Jev limits still apply.', 'ignoreBudgetHelp')
+                : tr('Requires World Info scan support.', 'ignoreBudgetUnsupported');
+            return;
+        }
         const denominator = card.mode.value === 'percentage_budget' ? totalBudget : card.mode.value === 'percentage_context' ? maxContext : 0;
         const value = card.budget.valueAsNumber;
         card.preview.textContent = denominator > 0 && Number.isInteger(value) && value >= 1 && value <= 100
@@ -2976,23 +2993,24 @@ function mountLorebookBudget(root, worldName = null) {
     };
     const applyBudgetMode = card => {
         const mode = card.mode.value;
-        if (card.activeMode && card.activeMode !== 'default' && card.activeMode !== mode) {
+        if (modeHasAmount(card.activeMode) && card.activeMode !== mode) {
             card.values.set(card.activeMode, card.budget.value);
         }
         if (mode !== card.activeMode) {
-            card.budget.hidden = mode === 'default';
+            card.budget.hidden = !modeHasAmount(mode);
+            card.budget.disabled = !modeHasAmount(mode);
             card.budget.max = mode === 'fixed' ? String(Number.MAX_SAFE_INTEGER) : '100';
-            card.budget.value = card.values.get(mode) ?? '';
+            card.budget.value = modeHasAmount(mode) ? (card.values.get(mode) ?? '') : '';
             card.activeMode = mode;
         }
         updatePreview(card);
     };
     const refreshCardDirty = card => {
         if (!card.initial) return;
-        const dirty = card.advancedDirty || card.priority.validity.badInput || card.budget.validity.badInput
+        const dirty = card.advancedDirty || card.priority.validity.badInput || (modeHasAmount(card.mode.value) && card.budget.validity.badInput)
             || Number(card.priority.value || 0) !== card.initial.priority || card.mode.value !== card.initial.budgetMode
-            || (card.mode.value !== 'default' && Number(card.budget.value || 0) !== card.initial.budget)
-            || (card.mode.value !== 'default' && card.budget.value === '');
+            || (modeHasAmount(card.mode.value) && Number(card.budget.value || 0) !== card.initial.budget)
+            || (modeHasAmount(card.mode.value) && card.budget.value === '');
         if (card.dirty === dirty) return;
         card.dirty = dirty;
         card.state.textContent = dirty ? tr('Modified', 'modified') : '';
@@ -3035,11 +3053,11 @@ function mountLorebookBudget(root, worldName = null) {
             card.settings = settings;
             const priority = Number(settings.priority);
             card.priority.value = Number.isInteger(priority) && priority >= 1 && priority <= 5 ? String(priority) : '3';
-            const mode = ['fixed', 'percentage_budget', 'percentage_context'].includes(settings.budgetMode) ? settings.budgetMode : 'default';
+            const mode = modeHasAmount(settings.budgetMode) || settings.budgetMode === 'ignore_budget' ? settings.budgetMode : 'default';
             card.mode.value = mode;
             const budget = Number(settings.budget);
             card.values = new Map([['fixed', '500'], ['percentage_budget', '25'], ['percentage_context', '25']]);
-            if (mode !== 'default' && Number.isSafeInteger(budget) && budget > 0) card.values.set(mode, String(budget));
+            if (modeHasAmount(mode) && Number.isSafeInteger(budget) && budget > 0) card.values.set(mode, String(budget));
             applyBudgetMode(card);
             card.initial = { priority: Number(card.priority.value), budgetMode: mode, budget: Number(card.budget.value) };
             card.priority.parentElement.hidden = false;
@@ -3090,6 +3108,7 @@ function mountLorebookBudget(root, worldName = null) {
                             <option value="percentage_budget" data-i18n="stlo.manager.wiUnit">Lorebook budget %</option>
                             <option value="percentage_context" data-i18n="stlo.manager.contextUnit">Max context %</option>
                             <option value="fixed" data-i18n="stlo.manager.tokens">Tokens</option>
+                            <option value="ignore_budget" data-i18n="stlo.manager.ignoreBudget" ${HAS_WORLDINFO_SCAN_DONE ? '' : 'disabled'}>Ignore budget</option>
                         </select>
                     </div>
                     <small id="${prefix}preview" class="stlo-budget-preview"></small>
@@ -3147,8 +3166,8 @@ function mountLorebookBudget(root, worldName = null) {
                 if (!card.priority.reportValidity()) return;
                 next.priority = priority === 3 ? null : priority;
             }
-            const budget = mode === 'default' ? 0 : card.budget.valueAsNumber;
-            if (mode !== 'default' && (mode !== card.initial.budgetMode || budget !== card.initial.budget) && !card.budget.reportValidity()) return;
+            const budget = modeHasAmount(mode) ? card.budget.valueAsNumber : 0;
+            if (modeHasAmount(mode) && (mode !== card.initial.budgetMode || budget !== card.initial.budget) && !card.budget.reportValidity()) return;
             if (mode !== card.initial.budgetMode) next.budgetMode = mode;
             if (mode !== card.initial.budgetMode || budget !== card.initial.budget) next.budget = budget;
             if (card.advancedDirty) {
@@ -3588,7 +3607,7 @@ async function applyPriorityOrdering(eventData, stillCurrent = () => true) {
         EXTENSION_STATE.scanWorldSettings = settingsCache;
         const budgetWorlds = new Set();
         for (const [world, settings] of settingsCache) {
-            const configured = (mode, value) => mode && mode !== 'default' && Number(value) > 0;
+            const configured = (mode, value) => mode && mode !== 'default' && mode !== 'ignore_budget' && Number(value) > 0;
             const override = EXTENSION_STATE.currentSpeakingCharacter && settings?.characterOverrides?.[EXTENSION_STATE.currentSpeakingCharacter];
             if (configured(settings?.budgetMode, settings?.budget)
                 || configured(override?.budgetMode, override?.budget)) {
@@ -3624,6 +3643,38 @@ async function applyPriorityOrdering(eventData, stillCurrent = () => true) {
                 list[write++] = entry;
             }
             list.length = write;
+        }
+        // Native ignoreBudget bypasses an entry's own cutoff, but the host
+        // still includes its text in later cutoff calculations. If an exempt
+        // book is present, reserve ordinary scan-local entries too and apply
+        // the existing structured total/per-book trimmer to chargeable text.
+        // Never change saved flags, activation conditions, or other scans.
+        if (HAS_WORLDINFO_SCAN_DONE) {
+            const exempt = new Set();
+            const policies = new Map();
+            for (const [world, settings] of settingsCache) {
+                const override = speaker && settings?.characterOverrides?.[speaker];
+                const mode = override?.budgetMode && override.budgetMode !== 'default'
+                    ? override.budgetMode : settings?.budgetMode;
+                if (mode === 'ignore_budget') exempt.add(world);
+                if (['protect', 'guarantee', 'exempt'].includes(settings.alwaysOnPolicy)) policies.set(world, settings.alwaysOnPolicy);
+            }
+            if ((exempt.size || policies.size) && arrays.some(list => list.some(entry => entry && !entry.disable &&
+                (exempt.has(entry.world) || (entry.constant === true && policies.has(entry.world)))))) {
+                for (const list of arrays) for (let i = 0; i < list.length; i++) {
+                    const entry = list[i];
+                    if (!entry || entry.disable) continue;
+                    const policy = entry.constant === true ? policies.get(entry.world) : undefined;
+                    const mark = policy ? { __stloAlwaysOnPolicy: policy } : {};
+                    if (exempt.has(entry.world) || policy === 'exempt') {
+                        list[i] = { ...entry, ...mark, ignoreBudget: true, __stloBookBudgetExempt: true };
+                    } else if (!entry.ignoreBudget) {
+                        list[i] = { ...entry, ...mark, ignoreBudget: true, __stloReservedBudgetScan: true };
+                    } else if (policy) {
+                        list[i] = { ...entry, ...mark };
+                    }
+                }
+            }
         }
         const run = jevGeneration;
         const protect = HAS_WORLDINFO_SCAN_DONE && getProtectAlwaysOn();
@@ -3732,7 +3783,7 @@ function calculateTotalWIBudget(contextSize = null) {
     }
 }
 
-// Resolve per-lorebook token budget by mode (default | %budget | %context | fixed)
+// Resolve per-lorebook token budget by mode (default | %budget | %context | fixed | ignore_budget)
 // Applies character-specific overrides when present
 async function calculateLorebookBudget(settings, totalBudget, contextSize = null) {
     try {
@@ -3839,7 +3890,7 @@ function registerPerLoopBudgetTrimmer() {
                     const item = { budgetMode: effective?.budgetMode ?? 'default', budget: effective?.budget ?? null,
                         randomTrim: Boolean(saved?.randomTrim) };
                     settings.set(world, item);
-                    if (item.budgetMode !== 'default' && Number(item.budget) > 0) worlds.add(world);
+                    if (item.budgetMode !== 'default' && item.budgetMode !== 'ignore_budget' && Number(item.budget) > 0) worlds.add(world);
                 };
                 const addWorld = world => {
                     if (typeof world !== 'string' || !world || settings.has(world)) return;
@@ -3853,7 +3904,9 @@ function registerPerLoopBudgetTrimmer() {
                     for (const [world, saved] of EXTENSION_STATE.scanWorldSettings) add(world, saved);
                 }
                 const jev = run?.selection;
-                context = { run, jev, protect: getProtectAlwaysOn(), settings, worlds, addWorld,
+                const bookExemptScan = (sorted ?? [...(entries instanceof Map ? entries.values() : [])])
+                    .some(entry => entry?.__stloBookBudgetExempt === true || entry?.__stloReservedBudgetScan === true || entry?.__stloAlwaysOnPolicy);
+                context = { run, jev, protect: getProtectAlwaysOn(), settings, worlds, addWorld, bookExemptScan,
                     contextSize: jev?.contextSize ?? (typeof getMaxContextSize === 'function' ? getMaxContextSize() : null) };
                 if (identity) budgetScans.set(identity, context);
             }
@@ -3914,10 +3967,10 @@ function registerPerLoopBudgetTrimmer() {
                     }
                     return;
                 }
-                const {run,jev,protect,settings:settingsCache,worlds:budgetWorlds,contextSize} = scanBudgetContext(args,entries);
+                const {run,jev,protect,settings:settingsCache,worlds:budgetWorlds,contextSize,bookExemptScan} = scanBudgetContext(args,entries);
                 const hasExplicitBudgets = budgetWorlds.size > 0;
                 if (!(entries instanceof Map) || entries.size === 0) {
-                    if(run&&isCurrentJev(run)&&args?.state?.next===0&&(run.enabled||hasExplicitBudgets)){
+                    if(run&&isCurrentJev(run)&&args?.state?.next===0&&(run.enabled||hasExplicitBudgets||bookExemptScan)){
                         const total=Number(args?.budget?.current)||calculateTotalWIBudget(contextSize);
                         for(const [world,settings] of settingsCache){
                             const limit=await calculateLorebookBudget(settings,total,contextSize);
@@ -3936,19 +3989,22 @@ function registerPerLoopBudgetTrimmer() {
                 let hasTemporaryOrder = false;
                 for (const entry of entries.values()) {
                     if (Object.hasOwn(entry, '__stloJevInsertionOrder')) hasTemporaryOrder = true;
-                    if (entry.__stloReservedConstant === true || entry.__stloReservedJev === true) reserved = true;
+                    if (entry.__stloReservedConstant === true || entry.__stloReservedJev === true || entry.__stloReservedBudgetScan === true) reserved = true;
                 }
                 const finishOrder = () => {
                     if (args?.state?.next !== 0) return;
                     for (const entry of entries.values()) {
                         if (Object.hasOwn(entry, '__stloJevInsertionOrder')) entry.order = entry.__stloJevInsertionOrder;
                         delete entry.__stloJevInsertionOrder;
-                        if (entry.__stloReservedConstant || entry.__stloReservedJev) entry.ignoreBudget = false;
+                        if (entry.__stloReservedConstant || entry.__stloReservedJev || entry.__stloReservedBudgetScan) entry.ignoreBudget = false;
                         delete entry.__stloReservedConstant;
                         delete entry.__stloReservedJev;
+                        delete entry.__stloReservedBudgetScan;
+                        delete entry.__stloBookBudgetExempt;
+                        delete entry.__stloAlwaysOnPolicy;
                     }
                 };
-                if (!reserved && !hasExplicitBudgets && !jev?.worlds.size) {
+                if (!reserved && !hasExplicitBudgets && !jev?.worlds.size && !bookExemptScan) {
                     if (hasTemporaryOrder) finishOrder();
                     return;
                 }
@@ -3995,8 +4051,16 @@ function registerPerLoopBudgetTrimmer() {
                     const bRank = jev?.accepted.get(jevEntryKey(b.entry));
                     return (aRank ?? -1) - (bRank ?? -1) || orderDescending(a, b);
                 };
-                const originallyIgnored = e =>
-                    e.ignoreBudget === true && e.__stloReservedConstant !== true && e.__stloReservedJev !== true;
+                const sourceEntry = e => scanEntries.get(jevEntryKey(e)) ?? e;
+                const policy = e => sourceEntry(e).__stloAlwaysOnPolicy ?? e.__stloAlwaysOnPolicy;
+                const guaranteed = e => e.constant === true && policy(e) === 'guarantee';
+                const protectedConstant = e => e.constant === true && (protect || Boolean(policy(e)));
+                const originallyIgnored = e => {
+                    const source = sourceEntry(e);
+                    const reserved = x => x.__stloReservedConstant === true || x.__stloReservedJev === true || x.__stloReservedBudgetScan === true;
+                    return source.__stloBookBudgetExempt === true || e.__stloBookBudgetExempt === true ||
+                        (e.ignoreBudget === true && !reserved(e) && !reserved(source));
+                };
 
                 // Preserve ordinary per-book ordering. Spend the remaining
                 // budget on Jev picks in relevance order.
@@ -4015,7 +4079,7 @@ function registerPerLoopBudgetTrimmer() {
                             target.push(item);
                         }
                         let sorted;
-                        if (protect || jev?.worlds.has(world)) {
+                        if (protect || jev?.worlds.has(world) || native.some(x => protectedConstant(x.entry))) {
                             const always = native.filter(x => x.entry.constant === true).sort(orderDescending);
                             const optional = native.filter(x => x.entry.constant !== true);
                             if (settings.randomTrim) shuffleInPlace(optional);
@@ -4027,12 +4091,14 @@ function registerPerLoopBudgetTrimmer() {
                             else sorted.sort(orderDescending);
                         }
                         sorted.push(...selected.sort(recallOrder));
+                        // A guaranteed constant is charged before any optional entry.
+                        sorted.sort((a,b) => Number(guaranteed(b.entry)) - Number(guaranteed(a.entry)));
 
                         let used = 0;
                         for (const item of sorted) {
                             if (originallyIgnored(item.entry)) continue;
                             const tokens = await countBudgetTokens(item.entry);
-                            if (used + tokens <= perBudget) used += tokens;
+                            if (guaranteed(item.entry) || used + tokens <= perBudget) used += tokens;
                             else discard(item,'book');
                         }
                     }
@@ -4048,7 +4114,7 @@ function registerPerLoopBudgetTrimmer() {
                         else native.push(item);
                     }
                     let used = 0;
-                    for (const item of [...constants.sort(nativeOrder), ...native.sort(nativeOrder), ...selected.sort(recallOrder)]) {
+                    for (const item of [...constants.sort((a,b) => Number(guaranteed(b.entry)) - Number(guaranteed(a.entry)) || nativeOrder(a,b)), ...native.sort(nativeOrder), ...selected.sort(recallOrder)]) {
                         const tokens = await countBudgetTokens(item.entry);
                         if (used + tokens <= jev.budget) used += tokens;
                         else discard(item,'jev');
@@ -4057,23 +4123,24 @@ function registerPerLoopBudgetTrimmer() {
 
                 // Reconcile the shared native budget whenever an activated
                 // entry temporarily bypassed its early budget check.
-                if (reserved && totalBudget > 0) {
+                if ((reserved || bookExemptScan) && totalBudget > 0) {
                     const timed = args?.timedEffects;
                     // Cache the native Sticky status once per active entry.
                     // Calling isEffectActive inside sort() would repeatedly scan
                     // the sticky-effect buffer for every comparison.
                     const active = [...entries].map(([key, entry]) => {
                         let sticky = 0;
-                        if (!protect || entry.constant !== true) {
+                        if (!protectedConstant(entry)) {
                             try { sticky = timed?.isEffectActive?.('sticky', entry) ? 1 : 0; }
                             catch { /* Keep the original Order fallback. */ }
                         }
                         return { key, entry, sticky };
                     });
                     active.sort((a, b) => {
-                        if (protect && (a.entry.constant === true) !== (b.entry.constant === true)) {
-                            return a.entry.constant === true ? -1 : 1;
-                        }
+                        const mustKeep = Number(guaranteed(b.entry)) - Number(guaranteed(a.entry));
+                        if (mustKeep) return mustKeep;
+                        const first = Number(protectedConstant(b.entry)) - Number(protectedConstant(a.entry));
+                        if (first) return first;
                         const stickyDiff = b.sticky - a.sticky;
                         if (stickyDiff) return stickyDiff;
                         // Core source precedence remains intact for native
@@ -4085,7 +4152,7 @@ function registerPerLoopBudgetTrimmer() {
                     for (const item of active) {
                         if (originallyIgnored(item.entry)) continue;
                         const tokens = await countBudgetTokens(item.entry);
-                        if (used + tokens <= totalBudget) used += tokens;
+                        if (guaranteed(item.entry) || used + tokens <= totalBudget) used += tokens;
                         else discard(item,'world');
                     }
                 }
@@ -4095,7 +4162,7 @@ function registerPerLoopBudgetTrimmer() {
                 // All native activation, recursion and budget decisions used
                 // full text. Only now may the separate opt-in excerpt replace
                 // a generation-local copy; never edit activated.text or books.
-                if(run&&isCurrentJev(run)&&args?.state?.next===0&&(run.enabled||hasExplicitBudgets||reserved)){
+                if(run&&isCurrentJev(run)&&args?.state?.next===0&&(run.enabled||hasExplicitBudgets||reserved||bookExemptScan)){
                     for(const [world,settings] of settingsCache){
                         if(!run.metrics.limits.has(world)||budgetWorlds.has(world)){
                             const limit=await calculateLorebookBudget(settings,totalBudget,contextSize);
