@@ -724,3 +724,56 @@ test('transient tokenizer failure retries only the failed measurement and preser
     }),/tokenizer unavailable/);
     assert.equal(failures,2);
 });
+
+
+test('reading modes preserve unstructured text, source keys, and exact adaptive estimates',async()=>{
+    const {extractJevSummary,compactJevKeys,withJevBookReadingModes,createAdaptivePlanCache,estimateAdaptiveJevPlan}=await import('./jevRecall.mjs');
+    const text='**Timeline**: 1981/10/22\n\n**Scene**\nThe old bell rang in the blue room. '+ 'Long scene. '.repeat(50)+'\n\n**Result**\nThe captain kept the bell.\n';
+    const structured=lore('A',1,text,{key:['Cafe','cafe','/\\bcafe\\b/i','/\\bCafe\\b/i','/\\b(cafe|bar)\\b/i','카페']});
+    const npc=lore('B',2,'A quiet person with many habits.');
+    const pinned=lore('A',3,text,{constant:true});
+    const worlds=new Set(['A','B']),messages=[{mes:'Where is the bell?'}];
+    assert.equal(extractJevSummary(text),'The captain kept the bell.');
+    assert.equal(extractJevSummary('## Summary\nA fact.\n## Scene\nMore.'),'A fact.');
+    assert.equal(extractJevSummary('**Result**\nOne.\n**Result**\nTwo.'),'');
+    assert.equal(extractJevSummary('```\n**Result**\nNot a real section.\n```'),'');
+    assert.deepEqual(compactJevKeys(structured.key),['Cafe','/\\b(cafe|bar)\\b/i','카페']);
+    assert.equal(structured.key.length,6);
+    const options=withJevBookReadingModes({readingMode:'summary'},new Map([['B',{jevReadingMode:'full'}]]));
+    const p=prepareJevRecall([structured,npc,pinned],worlds,messages,options);
+    const record=q=>JSON.parse(q.instructions.slice(q.instructions.indexOf('{')));
+    assert.equal(record(p.body.questions.e1).text,'The captain kept the bell.');
+    assert.equal(record(p.body.questions.e1).view,'summary');
+    assert.equal(record(p.body.questions.e2).text,npc.content);
+    assert.equal(p.body.state.background[0].text,text);
+    assert.equal(p.recheckKeys,undefined);
+    const cache=createAdaptivePlanCache();
+    for(const readingMode of ['full','summary','two-stage','full']){
+        const opts={readingMode}, planned=prepareJevRecall([structured,npc,pinned],worlds,messages,opts);
+        const estimate=estimateAdaptiveJevPlan([structured,npc,pinned],worlds,messages,opts,cache);
+        assert.equal(estimate.estimatedTokens,planJevRequests(planned).reduce((sum,b)=>sum+b.estimatedTokens,0));
+        if(readingMode==='two-stage')assert.deepEqual([...planned.recheckKeys],[jevEntryKey(structured)]);
+    }
+    const native=prepareJevRecall([structured,npc],worlds,messages,withJevBookReadingModes({readingMode:'two-stage'},new Map(),new Set([jevEntryKey(structured)])));
+    assert.equal(native.recheckKeys,undefined);
+    assert.equal(record(native.body.questions.e1).text,text);
+    assert.equal(structured.content,text);
+});
+
+test('exact decision cache is bounded, expires, and invalidates changed original, settings, dialogue and profile',async()=>{
+    const {createJevDecisionCache,buildJevDecisionKey}=await import('./jevRecall.mjs');
+    const cache=createJevDecisionCache({ttl:60});
+    const entries=[lore('A',1,'**Scene**\nOriginal.\n**Result**\nOutcome.')], worlds=new Set(['A']), messages=[{name:'User',mes:'Scene'}],options={readingMode:'summary',recent:20};
+    const key=()=>buildJevDecisionKey({prepared:prepareJevRecall(entries,worlds,messages,options),entries,worlds,messages,options,scope:'chat',settings:[],connection:{id:'test',endpoint:'https://api.nano-gpt.com/api/v1'},contextSize:10000,budget:1000});
+    const first=key(),decision=[{key:jevEntryKey(entries[0]),score:.9}];
+    cache.set(first,decision,0);
+    assert.deepEqual(cache.get(first,1),decision);
+    cache.get(first,2)[0].score=0;
+    assert.deepEqual(cache.get(first,3),decision);
+    assert.equal(cache.get(first,60),null);
+    cache.set(first,decision,61);entries[0].content=entries[0].content.replace('Original.','Edited.');
+    assert.notEqual(key(),first);assert.equal(cache.get(key(),62),null);
+    const second=key();messages[0].mes='Different scene';assert.notEqual(key(),second);
+    const third=key();options.readingMode='two-stage';assert.notEqual(key(),third);
+    assert.equal(buildJevDecisionKey({prepared:prepareJevRecall(entries,worlds,messages,options),entries,worlds,messages,options,scope:'chat',settings:[],connection:{id:'test'},contextSize:10000,budget:1000},20),null);
+});

@@ -402,5 +402,12 @@
   "stlo.metrics.modeFiltered": "Calon carian",
   "stlo.metrics.modeAdaptive": "Adaptif",
   "stlo.metrics.modeBudgetOnly": "Bajet sahaja",
-  "stlo.jev.recall": "Jev"
+  "stlo.jev.recall": "Jev",
+  "stlo.jev.readingMode": "Kaedah bacaan",
+  "stlo.jev.readingModeFull": "Teks penuh",
+  "stlo.jev.readingModeSummary": "Ringkasan",
+  "stlo.jev.readingModeTwoStage": "Ringkasan kemudian teks penuh",
+  "stlo.jev.readingModeInherit": "Ikut tetapan bersama",
+  "stlo.jev.readingModeHelp": "Gunakan bahagian Summary/Result sedia ada atau teks penuh jika tiada. Peringkat kedua membaca semula asal yang dipilih. Pertukaran automatik menganggar peringkat pertama; bajet suntikan menggunakan teks asal.",
+  "stlo.jev.readingModeBookHelp": "Ubah kaedah hanya untuk buku lore ini."
 }

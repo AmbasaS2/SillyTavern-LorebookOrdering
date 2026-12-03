@@ -187,6 +187,13 @@ In one-to-one chats, Jev can be enabled or disabled for each character.<br />The
 
 Start with all lorebook entries.<br />Consider automatic switching in ⑥ only when your lorebooks become really large.
 
+**Reading method** (shared; overridable in each book's Advanced settings):
+- **Full text (default):** Read candidate originals.
+- **Summary:** Read titles and existing Summary/Result sections; use full text if absent.
+- **Summary, then full text:** Broadly shortlist summaries, then assess shortlisted originals. Native search hits and entries without summaries receive full assessment directly.
+
+Original text remains the basis for injection and budgets. Summary modes may miss details; the automatic switching estimate covers the first pass, and a second pass may add requests.
+
 > [!IMPORTANT]
 > **The Jev total injection budget limits the tokens of the selected lore that can be injected, not how much lore Jev reads.**<br />It includes always-on entries in Jev-managed books, and the total World Info and per-book budgets still apply.
 
@@ -330,7 +337,7 @@ Choose Strict, Balanced or Generous, or use a custom prompt.<br />Prompts can be
 
 #### 2. What does Jev read, and how does it choose memories?
 
-**① First, it reads.**<br />Recent dialogue + always-on background + original candidate lore are sent to Jev.<br />Only eligible entries in active lorebooks are considered; disabled entries are excluded.
+**① First, it reads.**<br />Recent dialogue + always-on background + candidate lore in the selected reading mode are sent to Jev.<br />Only eligible entries in active lorebooks are considered; disabled entries are excluded.
 
 **② It picks the lore needed now.**<br />Jev assesses each candidate individually for inclusion or exclusion in the current scene.<br />The relevance scores of selected entries are also considered.
 
@@ -701,6 +708,13 @@ STLO의 프로필 목록에 주소 유형이 표시되며 연결 주소를 자�
 
 처음에는 전체 로어북 항목을 사용하는 것을 추천합니다.<br />로어북이 정말 커졌을 때만 ⑥의 자동 전환을 고려해 보세요.
 
+<b>읽기 방식</b> (공통 설정 · 책별 세부 설정에서 변경 가능)
+- <b>전문 읽기 (기본값):</b> 후보 원문을 읽습니다.
+- <b>요약 읽기:</b> 제목과 기존 Summary/Result를 읽고, 없으면 전문을 읽습니다.
+- <b>요약 선별 후 전문 검토:</b> 요약으로 넓게 선별한 뒤 통과한 원문을 검토합니다. 기존 검색 후보와 요약이 없는 항목은 바로 전문을 판정합니다.
+
+주입 및 예산은 원문 기준입니다. 요약에서 세부 단서를 놓칠 수 있으며, 자동 전환은 1차 입력량을 예상하므로 2차 검토 요청이 추가될 수 있습니다.
+
 > [!IMPORTANT]
 > <b>Jev가 읽을 로어의 양이 아니라, 골라낸 로어를 주입할 최대 토큰 수입니다.</b><br />Jev 적용 책의 상시 주입 로어도 포함하며 전체 월드 인포 예산과 책별 예산도 함께 적용합니다.
 
@@ -841,7 +855,7 @@ Jev가 읽은 입력, 전문 기준 예산, 실제 RP에 들어간 개별 본문
 
 #### 2. Jev는 대체 뭘 읽고, 어떻게 기억을 고를까?
 
-<b>① 먼저 읽습니다.</b><br />최근 대화 + 상시 주입 배경 + 판정 대상 로어의 원문을 Jev에 보냅니다.<br />활성화된 로어북의 판정 가능한 항목만 대상이고, 비활성 항목은 제외합니다.
+<b>① 먼저 읽습니다.</b><br />최근 대화 + 상시 주입 배경 + 읽기 방식에 따른 판정 대상 로어를 Jev에 보냅니다.<br />활성화된 로어북의 판정 가능한 항목만 대상이고, 비활성 항목은 제외합니다.
 
 <b>② 지금 필요한 로어를 고릅니다.</b><br />Jev가 후보 하나하나를 보고 이번 장면에 포함할지 제외할지 판단합니다.<br />선택된 로어의 관련성 점수도 반영합니다.
 

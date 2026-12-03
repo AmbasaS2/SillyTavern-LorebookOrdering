@@ -15,7 +15,7 @@ import { addLocaleData, getCurrentLocale, translate, t, applyLocale } from '../.
 import { SlashCommand } from '../../../slash-commands/SlashCommand.js';
 import { SlashCommandParser } from '../../../slash-commands/SlashCommandParser.js';
 import { ARGUMENT_TYPE, SlashCommandArgument } from '../../../slash-commands/SlashCommandArgument.js';
-import { applyJevRecall, fitJevRecall, getNanoJevConnection, jevEntryKey, normalizeJevBudget, prepareJevRecall, requestJevRecall, getJevWorlds, normalizeJevOptions, planJevRequests, splitJevBatch, rankJevDecisions, JEV_PRESETS, isJevCandidate, selectAdaptiveJevMode, DEFAULT_JEV_ADAPTIVE_THRESHOLD, createAdaptiveCueCache, coverAdaptiveJevCandidates, applyJevExcerpts, createAdaptivePlanCache, estimateAdaptiveJevPlan, routeAdaptiveJevEstimate } from './jevRecall.mjs';
+import { applyJevRecall, fitJevRecall, getNanoJevConnection, jevEntryKey, normalizeJevBudget, prepareJevRecall, requestJevRecall, getJevWorlds, normalizeJevOptions, planJevRequests, splitJevBatch, rankJevDecisions, JEV_PRESETS, isJevCandidate, selectAdaptiveJevMode, DEFAULT_JEV_ADAPTIVE_THRESHOLD, createAdaptiveCueCache, coverAdaptiveJevCandidates, applyJevExcerpts, createAdaptivePlanCache, estimateAdaptiveJevPlan, routeAdaptiveJevEstimate, withJevBookReadingModes, createJevDecisionCache, buildJevDecisionKey } from './jevRecall.mjs';
 
 import { createJevPromptLibrary, mountJevPromptLibrary } from './jevPromptLibrary.mjs';
 import { markStloPopup, priorityGlyph } from './stloPopupLayout.mjs';
@@ -74,6 +74,7 @@ let metricsSerial=0;
 let metricsHistory=[];
 const adaptiveCueCache = createAdaptiveCueCache();
 const adaptivePlanCache = createAdaptivePlanCache();
+const jevDecisionCache = createJevDecisionCache();
 let adaptivePlanScope = null;
 let adaptiveCueScope = null;
 
@@ -925,6 +926,7 @@ function finishJevGeneration() {
     stopJevGeneration();
 }
 function onJevStopped() {
+    jevDecisionCache.clear();
     const run=jevGeneration;
     if (run?.metrics?.active && run.report?.phase !== 'cancelled') {
         updateJevReport(run, { phase: 'cancelled' });
@@ -988,6 +990,7 @@ async function stloJevInterceptor(chat, contextSize, abort, type) {
         run.enabled = run.characterRecall ?? await hasActiveJevLorebook(getContext());
         if (!isCurrentJev(run)) { abort(true); return; }
         if (!run.enabled) {
+            jevDecisionCache.clear();
             lastJevReport = null;
             syncJevTopBar();
             return;
@@ -1003,7 +1006,7 @@ async function stloJevInterceptor(chat, contextSize, abort, type) {
             const worlds=new Set([...getJevWorlds(settings,run.characterRecall)].filter(world=>active.has(world)));
             const scope=JSON.stringify([run.chatId,getJevCharacterAvatar(),getContext().groupId,EXTENSION_STATE.currentSpeakingCharacter,[...worlds].sort()]);
             if(adaptivePlanScope!==scope){adaptivePlanCache.clear();adaptivePlanScope=scope;}
-            const full=estimateAdaptiveJevPlan(entries,worlds,chat??getContext().chat??[],run.options,adaptivePlanCache);
+            const full=estimateAdaptiveJevPlan(entries,worlds,chat??getContext().chat??[],withJevBookReadingModes(run.options,settings),adaptivePlanCache);
             // Chat/file vectors alone cannot provide World Info candidates.
             const worldVectors=Boolean(nativeAvailable&&extension_settings.vectors?.enabled_world_info&&
                 entries.some(entry=>isJevCandidate(entry,worlds)&&(entry.vectorized||extension_settings.vectors?.enabled_for_all)));
@@ -1221,6 +1224,7 @@ function setupEventHandlers() {
         adaptiveCueScope = null;
         adaptivePlanCache.clear();
         adaptivePlanScope=null;
+        jevDecisionCache.clear();
         metricsCurrent?.ledger.clear();metricsCurrent=null;metricsHistory=[];
         lastJevReport = null;
         syncJevTopBar();
@@ -1243,6 +1247,7 @@ function setupEventHandlers() {
             lastJevReport=null;
             adaptiveCueCache.clear();adaptiveCueScope=null;
             adaptivePlanCache.clear();adaptivePlanScope=null;
+            jevDecisionCache.clear();
         }
         syncJevTopBar();
     };
@@ -1930,9 +1935,7 @@ async function abortJevPreparation(run, abort, error) {
 async function decideJevWithRetry(run, prepared, batches) {
     const queue = [...batches];
     const decisions = [];
-    let partialQuestions=0;
-    let completed = 0;
-    let assessed = 0;
+    const progress=run.jevProgress??={completed:0,assessed:new Set(),partialQuestions:0};
     const usage=run.metrics.usage;
     while (queue.length && isCurrentJev(run)) {
         const batch = queue[0];
@@ -1954,16 +1957,16 @@ async function decideJevWithRetry(run, prepared, batches) {
             }
             if (!isCurrentJev(run)) return null;
             decisions.push(...result.decisions);
-            partialQuestions+=batch.partialPlans?.size??0;
+            progress.partialQuestions+=batch.partialPlans?.size??0;
             queue.shift();
-            completed++;
-            assessed += batch.candidates.size;
+            progress.completed++;
+            for(const key of batch.candidates.values())progress.assessed.add(key);
             usage.add(result);
             updateJevReport(run, {
-                completedBatches: completed,
-                ...(run.options.partialInjection===true?{partialQuestions}:{}),
-                assessed,
-                unassessed: prepared.candidates.size - assessed,
+                completedBatches: progress.completed,
+                ...(run.options.partialInjection===true?{partialQuestions:progress.partialQuestions}:{}),
+                assessed:progress.assessed.size,
+                unassessed: run.report.candidates - progress.assessed.size,
                 ...usage.summary(),
             });
         } catch (error) {
@@ -1977,13 +1980,17 @@ async function decideJevWithRetry(run, prepared, batches) {
                 // Only an explicit provider size rejection can cause an
                 // automatic split. Ordinary errors require user approval.
                 queue.splice(0, 1, ...smaller);
-                updateJevReport(run, { plannedBatches: completed + queue.length });
+                updateJevReport(run, { plannedBatches: progress.completed + queue.length });
                 continue;
             }
             if (!await askJevRetry(run, error)) return null;
         }
     }
     if(queue.length||!isCurrentJev(run))return null;
+    return decisions;
+}
+
+function recordJevDecisions(run,prepared,decisions){
     for(const item of decisions)run.metrics.selected.set(item.key,{decision:'include',score:Number.isFinite(item.score)?item.score:null,
         source:run.candidateSources?.get(item.key)??(run.options.mode==='filtered'?'native':'all')});
     if(run.options.partialInjection===true){
@@ -2090,7 +2097,8 @@ async function prepareJevGeneration(run, chat, contextSize, abort, type) {
         if (hasCandidate && !messages.some(message => !message?.is_system && typeof message?.mes === 'string' && message.mes.trim())) {
             throw Error('No recent dialogue for Jev.');
         }
-        const prepared=prepareJevRecall(entries,worlds,messages,run.options,candidateKeys,run.requestedMode==='adaptive'?adaptivePlanCache:null);
+        const options=withJevBookReadingModes(run.options,settings,preview?.candidates);
+        const prepared=prepareJevRecall(entries,worlds,messages,options,candidateKeys,run.requestedMode==='adaptive'?adaptivePlanCache:null);
         updateJevReport(run, { eligibleEntries:prepared?.stats.eligibleEntries??run.report.adaptiveEligible,
             assessed:0, candidates: prepared?.candidates.size ?? 0,
             unassessed: prepared?.candidates.size ?? 0, inputChars: 0, estimatedInputTokens: 0,
@@ -2105,10 +2113,38 @@ async function prepareJevGeneration(run, chat, contextSize, abort, type) {
             updateJevReport(run, { phase: 'empty', selected: 0, accepted: 0, injected: 0 });
             return;
         }
-        const batches = planJevRequests(prepared);
-        updateJevReport(run, { plannedBatches: batches.length });
-        const ranked = await decideJevWithRetry(run, prepared, batches);
-        if (ranked === null || !isCurrentJev(run)) { cancelJevReply(run, abort); return; }
+        // Exact-match reuse is scoped to this chat, speaker, inputs, source
+        // contents, connection and settings. Admission/native activation
+        // still execute normally on every generation.
+        const cacheInput={prepared,entries,worlds,messages,options,scope:metricsScope(),settings:[...settings],
+            connection:getJevConnection(),contextSize,budget};
+        const cacheKey=buildJevDecisionKey(cacheInput);
+        let decisions=jevDecisionCache.get(cacheKey);
+        if(decisions===null){
+            const batches=planJevRequests(prepared);
+            updateJevReport(run,{plannedBatches:batches.length});
+            decisions=await decideJevWithRetry(run,prepared,batches);
+            if(decisions===null||!isCurrentJev(run)){cancelJevReply(run,abort);return;}
+            const recheck=new Set(decisions.filter(item=>prepared.recheckKeys?.has(item.key)).map(item=>item.key));
+            if(recheck.size){
+                // Full-text fallback and native hits were already judged.
+                // Review only shortlisted summaries a second time.
+                const fullOptions={...options,readingMode:'full',bookReadingModes:new Map(),forceFullKeys:null};
+                const full=prepareJevRecall(entries,worlds,messages,fullOptions,recheck);
+                const next=planJevRequests(full);
+                for(const key of recheck)run.jevProgress.assessed.delete(key);
+                updateJevReport(run,{plannedBatches:run.jevProgress.completed+next.length,assessed:run.jevProgress.assessed.size,unassessed:recheck.size});
+                const confirmed=await decideJevWithRetry(run,full,next);
+                if(confirmed===null||!isCurrentJev(run)){cancelJevReply(run,abort);return;}
+                decisions=decisions.filter(item=>!recheck.has(item.key)).concat(confirmed);
+            }
+            // A retry may have changed the connection profile. Never cache
+            // under the old credential/endpoint when it changed.
+            if(JSON.stringify(cacheInput.connection)===JSON.stringify(getJevConnection()))jevDecisionCache.set(cacheKey,decisions);
+        }else{
+            updateJevReport(run,{assessed:prepared.candidates.size,unassessed:0,successfulRequests:0,actualInputTokens:0,actualOutputTokens:0,usageReportedBatches:0});
+        }
+        const ranked=recordJevDecisions(run,prepared,decisions);
         const worldInfoBudget = calculateTotalWIBudget(contextSize);
         const bookBudgets = new Map(await Promise.all([...active].map(async world =>
             [world, await calculateLorebookBudget(settings.get(world), worldInfoBudget, contextSize)])));
@@ -2283,6 +2319,7 @@ async function setLorebookSettings(worldName, settings, original = null) {
                 worldInfoCache.set(worldName, persisted);
             }
             // Preserve the host's notification contract after disk verification.
+            jevDecisionCache.clear();
             await eventSource.emit(event_types.WORLDINFO_UPDATED, worldName, persisted);
             // Rebind only the selected native editor. A normal refresh would
             // keep its old closure and a later native write could undo STLO.
@@ -2457,6 +2494,12 @@ function mountJevSettings(panel, listeners, isOpen) {
                     <input type="number" id="stlo-jev-adaptive-threshold" class="text_pole textarea_compact" min="1" max="100000000" step="1" aria-describedby="stlo-jev-adaptive-help" value="${jevOptions.adaptiveThreshold??DEFAULT_JEV_ADAPTIVE_THRESHOLD}">
                     <small id="stlo-jev-adaptive-help" data-i18n="stlo.jev.adaptiveHelp">At or below the threshold, Jev assesses all eligible entries. Above it, or if an entry exceeds the request limit, Jev assesses search hits plus extra memory candidates. Jev assesses all eligible entries if World Info vectors are unavailable or return no eligible candidates. The threshold estimates what Jev reads, and the separate injection budget limits what gets injected.</small>
                 </div>
+                <div class="stlo-jev-field">
+                    <div class="stlo-field-heading"><label for="stlo-jev-reading-mode" data-i18n="stlo.jev.readingMode">Reading method</label>${infoHelp('stlo.jev.readingModeHelp', 'Summary modes use existing Summary or Result sections, with full-text fallback. Two-stage review reads shortlisted originals again; automatic switching estimates the first pass. The injection budget still uses original text.')}</div>
+                    <select id="stlo-jev-reading-mode" class="text_pole textarea_compact stlo-choice-select">
+                        ${[['full','Full text','readingModeFull'],['summary','Summary','readingModeSummary'],['two-stage','Summary, then full text','readingModeTwoStage']].map(([value,label,key])=>`<option value="${value}" data-i18n="stlo.jev.${key}" ${(jevOptions.readingMode??'full')===value?'selected':''}>${label}</option>`).join('')}
+                    </select>
+                </div>
                 </div>
                 <div class="world_entry_form_control stlo-section stlo-jev-advanced-section">
                 <details class="stlo-jev-advanced" id="stlo-jev-advanced"><summary data-i18n="stlo.jev.advanced">Advanced Jev settings</summary><div class="stlo-jev-advanced-body">
@@ -2543,6 +2586,7 @@ function mountJevSettings(panel, listeners, isOpen) {
     const modes = [...panel.querySelectorAll('input[name="stlo-jev-mode"]')];
     const controls = {
         adaptiveThreshold: field('adaptive-threshold'),
+        readingMode: field('reading-mode'),
         partialInjection: field('partial'),
         bonus: field('bonus'),
         recent: field('recent'),
@@ -2568,7 +2612,7 @@ function mountJevSettings(panel, listeners, isOpen) {
     let promptDirty = false;
     const modeValue = () => modes.find(input => input.checked)?.value;
     const read = () => ({
-        ...Object.fromEntries(Object.entries(controls).map(([key, input]) => [key, input.type === 'checkbox' ? input.checked : input.valueAsNumber])),
+        ...Object.fromEntries(Object.entries(controls).map(([key, input]) => [key, input.type === 'checkbox' ? input.checked : input.type === 'select-one' ? input.value : input.valueAsNumber])),
         mode: modeValue(),
         budget: budget.valueAsNumber,
         profile: profile.value,
@@ -2635,6 +2679,7 @@ function mountJevSettings(panel, listeners, isOpen) {
         initializePrompt();
         if (!promptUi || promptUi.isBusy()) return;
         const defaults = normalizeJevOptions();
+        controls.readingMode.value = 'full';
         controls.recent.value = String(defaults.recent);
         controls.messageLength.value = String(defaults.messageLength);
         controls.loreLength.value = String(defaults.loreLength);
@@ -2688,6 +2733,7 @@ function mountJevSettings(panel, listeners, isOpen) {
             settings.jevOptions = next;
         }
         if (pending.character) setCharacterJevRecall(settings, avatar, draft.character ? 'on' : 'off');
+        jevDecisionCache.clear();
         saveSettingsDebounced();
         saved = read();
         if (promptState) {
@@ -2774,6 +2820,7 @@ function createBookAdvanced(root, currentSettings, characterAvatar, showBookJev,
                 </div>
                         ${showBookJev ? `<div class="stlo-toggle-block">
                             <div class="stlo-option-line"><label class="checkbox_label stlo-checkrow" for="stlo-jev-exclude"><input type="checkbox" id="stlo-jev-exclude" ${currentSettings.jevExclude === true ? "checked" : ""}><span class="checkmark"></span><span data-i18n="stlo.jev.exclude">Exclude this lorebook from Jev</span></label>${infoHelp('stlo.jev.excludeHelp', 'This book keeps native activation, including configured vector retrieval.')}</div>
+                            <div class="stlo-jev-field"><div class="stlo-field-heading"><label for="stlo-jev-book-reading-mode" data-i18n="stlo.jev.readingMode">Reading method</label>${infoHelp('stlo.jev.readingModeBookHelp','Override the shared reading method for this lorebook only.')}</div><select id="stlo-jev-book-reading-mode" class="text_pole textarea_compact stlo-choice-select">${[['inherit','Follow shared setting','readingModeInherit'],['full','Full text','readingModeFull'],['summary','Summary','readingModeSummary'],['two-stage','Summary, then full text','readingModeTwoStage']].map(([value,label,key])=>`<option value="${value}" data-i18n="stlo.jev.${key}" ${(currentSettings.jevReadingMode??'inherit')===value?'selected':''}>${label}</option>`).join('')}</select></div>
                             <div class="stlo-legacy-book" ${characterAvatar ? "hidden" : ""}>
                             <div class="stlo-option-line"><label class="checkbox_label stlo-checkrow" for="stlo-jev-recall"><input type="checkbox" id="stlo-jev-recall" ${currentSettings.jevRecall === true ? "checked" : ""}><span class="checkmark"></span><span data-i18n="stlo.jev.legacyBook">Use Jev for this book in group chats</span></label>${infoHelp('stlo.jev.legacyBookHelp', 'Applies when using this book in a group chat.')}</div>
                             </div>
@@ -2854,6 +2901,8 @@ function readBookAdvancedSettings(root, currentSettings, characterAvatar, showBo
     };
     if (showBookJev) {
         result.jevExclude = field('stlo-jev-exclude')?.checked === true;
+        const readingMode=field('stlo-jev-book-reading-mode')?.value;
+        if(['inherit','full','summary','two-stage'].includes(readingMode))result.jevReadingMode=readingMode;
         if (!characterAvatar) result.jevRecall = field('stlo-jev-recall')?.checked === true;
     }
     return result;

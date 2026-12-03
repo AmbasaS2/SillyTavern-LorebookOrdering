@@ -402,5 +402,12 @@
   "stlo.metrics.modeFiltered": "搜尋候選",
   "stlo.metrics.modeAdaptive": "自適應",
   "stlo.metrics.modeBudgetOnly": "僅預算管理",
-  "stlo.jev.recall": "Jev"
+  "stlo.jev.recall": "Jev",
+  "stlo.jev.readingMode": "閱讀方式",
+  "stlo.jev.readingModeFull": "全文閱讀",
+  "stlo.jev.readingModeSummary": "摘要閱讀",
+  "stlo.jev.readingModeTwoStage": "摘要篩選後閱讀全文",
+  "stlo.jev.readingModeInherit": "跟隨共用設定",
+  "stlo.jev.readingModeHelp": "使用現有的 Summary/Result 段落，否則閱讀全文。兩階段模式複核入選原文。自動切換估算第一階段；注入預算仍按原文計算。",
+  "stlo.jev.readingModeBookHelp": "僅對此世界書覆寫共用閱讀方式。"
 }

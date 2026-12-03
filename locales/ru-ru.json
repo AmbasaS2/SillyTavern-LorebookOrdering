@@ -402,5 +402,12 @@
   "stlo.metrics.modeFiltered": "Кандидаты поиска",
   "stlo.metrics.modeAdaptive": "Адаптивный",
   "stlo.metrics.modeBudgetOnly": "Только бюджет",
-  "stlo.jev.recall": "Jev"
+  "stlo.jev.recall": "Jev",
+  "stlo.jev.readingMode": "Способ чтения",
+  "stlo.jev.readingModeFull": "Полный текст",
+  "stlo.jev.readingModeSummary": "Краткое содержание",
+  "stlo.jev.readingModeTwoStage": "Краткое содержание, затем полный текст",
+  "stlo.jev.readingModeInherit": "Общая настройка",
+  "stlo.jev.readingModeHelp": "Используются существующие разделы Summary/Result, иначе полный текст. Второй этап проверяет выбранные оригиналы. Автопереключение оценивает первый этап; бюджет вставки учитывает оригинал.",
+  "stlo.jev.readingModeBookHelp": "Переопределить способ чтения только для этой книги."
 }

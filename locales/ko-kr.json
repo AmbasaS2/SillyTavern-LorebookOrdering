@@ -402,5 +402,12 @@
   "stlo.metrics.modeFiltered": "검색 후보",
   "stlo.metrics.modeAdaptive": "자동 전환",
   "stlo.metrics.modeBudgetOnly": "예산 관리만",
-  "stlo.jev.recall": "Jev"
+  "stlo.jev.recall": "Jev",
+  "stlo.jev.readingMode": "읽기 방식",
+  "stlo.jev.readingModeFull": "전문 읽기",
+  "stlo.jev.readingModeSummary": "요약 읽기",
+  "stlo.jev.readingModeTwoStage": "요약 선별 후 전문 검토",
+  "stlo.jev.readingModeInherit": "공통 설정 따르기",
+  "stlo.jev.readingModeHelp": "요약 방식은 기존 Summary/Result를 사용하고 없으면 전문을 읽습니다. 2단계 방식은 통과한 원문을 다시 검토합니다. 자동 전환은 1차 입력량을 예상하며 주입 예산은 원문 기준입니다.",
+  "stlo.jev.readingModeBookHelp": "이 로어북에만 공통 읽기 방식 대신 별도 방식을 적용합니다."
 }

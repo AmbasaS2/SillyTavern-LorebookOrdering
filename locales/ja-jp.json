@@ -402,5 +402,12 @@
   "stlo.metrics.modeFiltered": "検索候補",
   "stlo.metrics.modeAdaptive": "自動切替",
   "stlo.metrics.modeBudgetOnly": "予算管理のみ",
-  "stlo.jev.recall": "Jev"
+  "stlo.jev.recall": "Jev",
+  "stlo.jev.readingMode": "読み取り方式",
+  "stlo.jev.readingModeFull": "全文",
+  "stlo.jev.readingModeSummary": "要約",
+  "stlo.jev.readingModeTwoStage": "要約で選別後に全文",
+  "stlo.jev.readingModeInherit": "共通設定に従う",
+  "stlo.jev.readingModeHelp": "既存のSummary/Resultを使用し、なければ全文を読みます。2段階では通過した原文を再判定します。自動切替は第1段階を推定し、挿入予算は原文に基づきます。",
+  "stlo.jev.readingModeBookHelp": "このロアブックのみ共通の読み取り方式を上書きします。"
 }

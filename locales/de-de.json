@@ -402,5 +402,12 @@
   "stlo.metrics.modeFiltered": "Suchkandidaten",
   "stlo.metrics.modeAdaptive": "Adaptiv",
   "stlo.metrics.modeBudgetOnly": "Nur Budget",
-  "stlo.jev.recall": "Jev"
+  "stlo.jev.recall": "Jev",
+  "stlo.jev.readingMode": "Lesemethode",
+  "stlo.jev.readingModeFull": "Volltext",
+  "stlo.jev.readingModeSummary": "Zusammenfassung",
+  "stlo.jev.readingModeTwoStage": "Zusammenfassung, dann Volltext",
+  "stlo.jev.readingModeInherit": "Gemeinsame Einstellung",
+  "stlo.jev.readingModeHelp": "Vorhandene Summary-/Result-Abschnitte werden genutzt, sonst der Volltext. Die zweite Stufe prüft ausgewählte Originale. Die automatische Umschaltung schätzt die erste Stufe; das Einfügebudget basiert auf dem Original.",
+  "stlo.jev.readingModeBookHelp": "Lesemethode nur für dieses Lorebook überschreiben."
 }

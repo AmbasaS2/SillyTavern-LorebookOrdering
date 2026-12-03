@@ -331,6 +331,7 @@ try{
          await row.locator('[data-stlo-field="stlo-always-on-exempt"]').check();
          assert.equal(await row.locator('[data-stlo-field="stlo-always-on-guarantee"]').isChecked(),false);
          await row.locator('[data-stlo-field="lorebook_random_trim"]').check();
+         await row.locator('[data-stlo-field="stlo-jev-book-reading-mode"]').selectOption('summary');
          assert.equal(await row.locator('.stlo-group-card').count(),0);
          await page.locator('#stlo-tab-jev').click();
          assert.equal(await jev.locator('#stlo-jev-character-name').textContent(),'Mara');
@@ -338,6 +339,7 @@ try{
          await jev.locator('#stlo-jev-character-choice').uncheck();
          assert.equal(await jev.locator('#stlo-jev-budget').inputValue(),'2000');
          await jev.locator('#stlo-jev-mode-adaptive').check();
+         await jev.locator('#stlo-jev-reading-mode').selectOption('two-stage');
          await jev.locator('#stlo-jev-budget').fill('3210');
          await jev.locator('#stlo-jev-adaptive-threshold').fill('43210');
          await jev.locator('#stlo-jev-advanced > summary').click();
@@ -389,7 +391,7 @@ try{
        await budget.locator('.stlo-manager-save').waitFor({state:'visible'});
        await page.waitForFunction(()=>document.querySelector('.stlo-manager-status')?.textContent.includes('Settings saved'));
        const savedBook=read(bookPath);
-       assert.deepEqual(savedBook,{...originalBook,stlo:{...originalBook.stlo,priority:4,budgetMode:'percentage_budget',budget:50,randomTrim:true,alwaysOnPolicy:'exempt'}});
+       assert.deepEqual(savedBook,{...originalBook,stlo:{...originalBook.stlo,priority:4,budgetMode:'percentage_budget',budget:50,randomTrim:true,alwaysOnPolicy:'exempt',jevReadingMode:'summary'}});
        assert.equal(JSON.stringify(stlo()),baseline,'Budget save wrote Jev draft');
        await page.locator('#stlo-tab-jev').click();
        assert.equal(await jev.locator('#stlo-jev-budget').inputValue(),'3210');
@@ -400,6 +402,7 @@ try{
        assert.equal(saved.jevBudget,3210);
        assert.deepEqual(saved.jevByCharacter,{[avatar]:false,[other]:true});
        assert.equal(saved.jevOptions.mode,'adaptive');
+       assert.equal(saved.jevOptions.readingMode,'two-stage');
        assert.equal(saved.jevOptions.adaptiveThreshold,43210);
        assert.equal(saved.jevOptions.recent,17);
        assert.equal(saved.jevOptions.partialInjection,true);
@@ -412,15 +415,17 @@ try{
        assert.equal(await value.inputValue(),'50');
        await budget.locator('.stlo-book-advanced > summary').first().click();
        assert.equal(await budget.locator('[data-stlo-field="stlo-always-on-exempt"]').first().isChecked(),true);
+       assert.equal(await budget.locator('[data-stlo-field="stlo-jev-book-reading-mode"]').first().inputValue(),'summary');
        await page.locator('#stlo-tab-jev').click();
        result.reopened=await page.evaluate(()=>({
          mode:document.querySelector('input[name="stlo-jev-mode"]:checked')?.value,
+         readingMode:document.querySelector('#stlo-jev-reading-mode')?.value,
          budget:document.querySelector('#stlo-jev-budget')?.value,
          threshold:document.querySelector('#stlo-jev-adaptive-threshold')?.value,
          partial:document.querySelector('#stlo-jev-partial')?.checked,
          recent:document.querySelector('#stlo-jev-recent')?.value,
        }));
-       assert.deepEqual(result.reopened,{mode:'adaptive',budget:'3210',threshold:'43210',partial:true,recent:'17'});
+       assert.deepEqual(result.reopened,{mode:'adaptive',readingMode:'two-stage',budget:'3210',threshold:'43210',partial:true,recent:'17'});
        await dialog.locator('.popup-button-ok').click();
        await dialog.waitFor({state:'hidden'});
        assert.deepEqual(stlo(),saved,'reopening changed settings');
@@ -672,7 +677,7 @@ try{
          await page.screenshot({path:path.join(evidence,'compact-two-books-'+width+'.png'),animations:'disabled'});
          await page.locator('#stlo-tab-jev').click();
          const j=await metrics(jev);checkBase(j);
-         const heights=await jev.evaluate(el=>['#stlo-jev-profile','#stlo-jev-budget','#stlo-jev-save'].map(s=>el.querySelector(s).getBoundingClientRect().height));
+         const heights=await jev.evaluate(el=>['#stlo-jev-profile','#stlo-jev-budget','#stlo-jev-reading-mode','#stlo-jev-save'].map(s=>el.querySelector(s).getBoundingClientRect().height));
          assert.ok(Math.max(...heights)-Math.min(...heights)<1,JSON.stringify(heights));
          for(const k of ['profileFont','budgetFont','saveFont'])assert.ok(Math.abs(j[k]-j.font)<.25,JSON.stringify(j));
          assert.ok(j.inputHeight>=28&&j.inputHeight<=38,JSON.stringify(j));

@@ -402,5 +402,12 @@
   "stlo.metrics.modeFiltered": "Candidats de recherche",
   "stlo.metrics.modeAdaptive": "Adaptatif",
   "stlo.metrics.modeBudgetOnly": "Budget uniquement",
-  "stlo.jev.recall": "Jev"
+  "stlo.jev.recall": "Jev",
+  "stlo.jev.readingMode": "Mode de lecture",
+  "stlo.jev.readingModeFull": "Texte intégral",
+  "stlo.jev.readingModeSummary": "Résumé",
+  "stlo.jev.readingModeTwoStage": "Résumé puis texte intégral",
+  "stlo.jev.readingModeInherit": "Suivre le réglage commun",
+  "stlo.jev.readingModeHelp": "Utilise les sections Summary/Result existantes, sinon le texte intégral. La seconde étape relit les originaux retenus. Le basculement automatique estime la première étape ; le budget utilise le texte original.",
+  "stlo.jev.readingModeBookHelp": "Remplacer le réglage commun pour ce livre uniquement."
 }
