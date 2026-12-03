@@ -2,6 +2,12 @@
 
 **← [Back to README](README.md)**
 
+## Unreleased — NanoGPT balance-enabled Jev profiles
+
+- Allow the documented standard NanoGPT API and its legacy URL in addition to the existing subscription-only Custom profile. Keep credentials endpoint-bound and do not support direct TypeSafe keys or arbitrary servers.
+- Label subscription-only versus balance-possible profiles and explain billing in all eleven UI locales. No automatic endpoint switching or paid fallback; existing subscription profiles are unchanged.
+- Retain the same Jev model, request format, retry behavior, budgets and retrieval paths. Add offline routing, credential isolation and rate-limit regression tests. Live provider billing is not exercised by these tests.
+
 ## 2.2.4-ambasa.28 — Per-book always-on policy (2026-12-03)
 
 - Add mutually exclusive Inherit, Protect, Guarantee and Exempt choices with localized help in book Advanced settings. Keep the global protection default and all stored entry flags.

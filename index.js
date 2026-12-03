@@ -1867,7 +1867,7 @@ function jevFailureReason(error) {
     const unavailable = message.match(/^Jev is unavailable \((\d{3})\)\.$/);
     if (unavailable) return tKey('stlo.jev.unavailableHttp', 'Jev is unavailable (${0}).', unavailable[1]);
     if (message === 'No recent dialogue for Jev.') return translate(message, 'stlo.jev.noDialogue');
-    if (message === 'Select a NanoGPT subscription connection profile.') return translate(message, 'stlo.jev.missingProfile');
+    if (message === 'Select a NanoGPT Custom connection profile.') return translate(message, 'stlo.jev.missingProfile');
     if (message === 'Jev did not return a decision for every candidate.' || message === 'NanoGPT did not return readable Jev decisions.' || message === 'NanoGPT did not complete the Jev request.') return translate('Invalid or incomplete Jev response.', 'stlo.jev.invalidResponse');
     return translate('Recall could not be completed.', 'stlo.jev.failureReason');
 }
@@ -1938,7 +1938,7 @@ async function decideJevWithRetry(run, prepared, batches) {
         const batch = queue[0];
         const connection = getJevConnection();
         try {
-            if (!connection) throw Error('Select a NanoGPT subscription connection profile.');
+            if (!connection) throw Error('Select a NanoGPT Custom connection profile.');
             updateJevReport(run, { phase: 'running', error: null,
                 requests: run.report.requests + 1,
                 estimatedInputTokens: (run.report.estimatedInputTokens ?? 0) + batch.estimatedTokens,
@@ -2434,7 +2434,7 @@ function mountJevSettings(panel, listeners, isOpen) {
                         ${infoHelp('stlo.jev.sharedScope', 'These settings apply to every character and group chat that uses Jev.')}
                     </div>
                     <div class="stlo-jev-fields stlo-jev-shared-fields">
-                        <div class="stlo-jev-field"><div class="stlo-field-heading"><label for="stlo-jev-profile" data-i18n="stlo.jev.profile">NanoGPT connection profile</label>${infoHelp('stlo.jev.keyHelp', 'Only NanoGPT connection keys are supported. Use a key with Billing set to Subscription only to block balance charges.')}</div><select id="stlo-jev-profile" class="text_pole textarea_compact"><option value="" data-i18n="stlo.jev.chooseProfile">Select a profile</option></select></div>
+                        <div class="stlo-jev-field"><div class="stlo-field-heading"><label for="stlo-jev-profile" data-i18n="stlo.jev.profile">NanoGPT connection profile</label>${infoHelp('stlo.jev.keyHelp', 'NanoGPT Custom profiles only. The subscription endpoint never uses balance; use a Subscription only key as an extra safeguard. The standard API may charge your balance depending on key and account settings. STLO never switches endpoints automatically.')}</div><select id="stlo-jev-profile" class="text_pole textarea_compact"><option value="" data-i18n="stlo.jev.chooseProfile">Select a profile</option></select></div>
                         <div class="stlo-jev-field"><div class="stlo-field-heading"><label for="stlo-jev-budget" data-i18n="stlo.jev.budget">Total Jev injection budget (tokens)</label>${infoHelp('stlo.jev.budgetHelp', 'Maximum lore tokens admitted across Jev-managed books, including always-on entries. World Info and individual book limits still apply.')}</div><input type="number" id="stlo-jev-budget" class="text_pole textarea_compact" min="1" step="1" aria-describedby="stlo-jev-budget-brief" value="${normalizeJevBudget(extension_settings[EXTENSION_NAME]?.jevBudget)}"><small id="stlo-jev-budget-brief" data-i18n="stlo.jev.budgetBrief">Maximum injected lore, including always-on entries.</small></div>
                     </div>
                 <fieldset class="stlo-jev-mode-options">
@@ -2527,7 +2527,12 @@ function mountJevSettings(panel, listeners, isOpen) {
     const profile = field('profile');
     for (const candidate of extension_settings.connectionManager?.profiles ?? []) {
         const connection = getNanoJevConnection(candidate);
-        if (connection) profile.add(new Option(connection.name || connection.id, connection.id));
+        if (connection) {
+            const billing = connection.subscriptionOnly
+                ? tr('Subscription only', 'subscriptionOnly')
+                : tr('Balance may be charged', 'balancePossible');
+            profile.add(new Option((connection.name || connection.id) + ' · ' + billing, connection.id));
+        }
     }
     const storedProfile = extension_settings[EXTENSION_NAME]?.jevProfileId || '';
     if (storedProfile && !Array.from(profile.options).some(option => option.value === storedProfile)) {

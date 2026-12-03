@@ -29,7 +29,7 @@ This fork uses the same internal identifier as upstream STLO.<br />Please remove
 
 **Just using budget management?**<br />Extensions menu to the left of the input box → Lorebook Budget Management → Budget → Choose and add a lorebook → Edit priority and maximum injection → Save Settings → RP!
 
-**Want to use Jev too?**<br />Prepare a NanoGPT subscription-only connection profile → Lorebook Budget Management → Jev recall → Turn on the current character's switch → Set the connection profile and total budget → Save Settings → RP!
+**Want to use Jev too?**<br />Prepare a NanoGPT Custom connection profile → Lorebook Budget Management → Jev recall → Turn on the current character's switch → Set the connection profile and total budget → Save Settings → RP!
 
 <p align="left"><img src="assets/readme/stlo-guide/en/menu.svg" alt="Extensions menu" width="440" /><br /><sub>Select <b>Lorebook Budget Management</b> from the Extensions menu</sub></p>
 
@@ -139,7 +139,7 @@ Percentages range from 1 to 100%; fixed token amounts must be positive integers.
 Even without an exact keyword match, Jev can judge whether that promise matters in the current scene.
 
 > [!NOTE]
-> **Why NanoGPT only? Why can't I connect a Jev key directly?**<br />This fork supports Jev only through NanoGPT's subscription-only endpoint.<br />Connecting a Jev key directly would require installing another server plugin... and I was lazyyy...<br />Hopefully SillyTavern will someday make that possible without a plugin... 🦥
+> **Why NanoGPT only? Why can't I connect a Jev key directly?**<br />This fork supports Jev through NanoGPT's subscription-only and standard balance-enabled API endpoints.<br />Connecting a Jev key directly would require installing another server plugin... and I was lazyyy...<br />Hopefully SillyTavern will someday make that possible without a plugin... 🦥
 
 #### 1. Enable Jev for the current character
 
@@ -156,15 +156,17 @@ Extensions menu → **Lorebook Budget Management → Jev recall**
 <details>
 <summary>💡 Prepare a NanoGPT connection profile (skip if you already have one)</summary>
 
-If you already use a subscription-only Custom connection profile, just select it.
+If you already use a supported NanoGPT Custom connection profile, just select it.
 
-- NanoGPT API key Billing → Subscription only
 - SillyTavern API connection → Chat Completion → Custom (OpenAI-compatible)
-- Enter the URL below and your API key → Save the connection profile
+- Choose one of the following base URLs and use the corresponding NanoGPT API key → Save the connection profile
 
-```txt
-https://nano-gpt.com/api/subscription/v1
-```
+| Billing | Base URL | Key setting |
+| --- | --- | --- |
+| Subscription only | `https://nano-gpt.com/api/subscription/v1` | Billing: Subscription only |
+| Standard API (balance may be charged) | `https://api.nano-gpt.com/api/v1` (legacy: `https://nano-gpt.com/api/v1`) | Billing must allow balance spending for pay-as-you-go |
+
+STLO shows which endpoint type each profile uses and does not switch endpoints automatically. Standard API billing depends on NanoGPT key and account settings; set a spending limit if needed.
 
 Use a Custom connection profile, not SillyTavern's dedicated NanoGPT connection profile.<br />There is no need to change your main RP model.
 
@@ -501,7 +503,7 @@ Copyright © 2026 AmbasaS2<br />Licensed under the GNU Affero General Public Lic
 - Do not enable upstream and this fork simultaneously. Back up your lorebook files before switching. To return to upstream, disable/remove this fork and enable only upstream.
 
 - The original `/stlo <lorebook name>` command remains available. The character-linked picker and Show all lorebooks only change the add list, not book connections.
-- Jev is opt-in and does not create or save memories. Recent dialogue, eligible background and candidate text are sent to NanoGPT; subscription usage and provider limits still apply ([NanoGPT support](https://nano-gpt.com/support)).
+- Jev is opt-in and does not create or save memories. Recent dialogue, eligible background and candidate text are sent to NanoGPT; subscription allowance or balance charges and provider limits still apply ([NanoGPT support](https://nano-gpt.com/support)).
 - Request planning uses 56K estimated tokens per batch and 28K per shared context + question. The provider may reject an oversized request; ordinary errors need user-approved retry.
 - Additional technical references: [adaptive coverage](docs/jev-adaptive-coverage.md), [partial injection](docs/jev-partial-injection.md), [measurement contract](docs/memory-metrics-contract-v1.md), [original guides](guides/).
 - [Historical comparison: upstream and fork snapshot](https://github.com/AmbasaS2/SillyTavern-LorebookOrdering/compare/c593986c315c60292f8f4b888d1fdda65517ba6c...3ca62a5f98168cad03a6080104cb9f3a45345958).
@@ -541,7 +543,7 @@ https://github.com/AmbasaS2/SillyTavern-LorebookOrdering
 
 <b>예산 관리만 사용한다면?</b><br />입력창 왼쪽 확장 메뉴 → 로어북 예산 관리기 → 예산 관리 → 로어북 선택 및 추가 → 우선순위와 최대 주입량 수정 → 설정 저장 → 롤플!
 
-<b>Jev도 쓰고 싶다면?</b><br />나노GPT 구독 전용 연결 프로필 준비 → 로어북 예산 관리기 → Jev 호출 → 현재 캐릭터 스위치 켜기 → 연결 프로필 및 총예산 설정 → 설정 저장 → 롤플!
+<b>Jev도 쓰고 싶다면?</b><br />나노GPT Custom 연결 프로필 준비 → 로어북 예산 관리기 → Jev 호출 → 현재 캐릭터 스위치 켜기 → 연결 프로필 및 총예산 설정 → 설정 저장 → 롤플!
 
 <p align="left"><img src="assets/readme/stlo-guide/ko/menu.svg" alt="확장 메뉴" width="440" /><br /><sub>확장 메뉴에서 <b>로어북 예산 관리기</b></sub></p>
 
@@ -653,7 +655,7 @@ Outlet은 Jev 총예산에서 제외됩니다.<br />
 정확히 같은 키워드가 없어도 Jev가 그 약속이 지금 장면에 필요한지 판단합니다.
 
 > [!NOTE]
-> <b>왜 Jev 키는 직접 연동할 수 없고 나노GPT만 되나요?</b><br />이 포크에서는 Jev를 나노GPT 구독 전용 경로로만 사용할 수 있습니다.<br />Jev 키를 직접 연동하려면 별도 서버 플러그인까지 설치해야 하는데요… 제가 귀찮았습니다ㅏ…<br />실리가 언젠가… 플러그인 없어도 되도록 업데이트해주길… 🦥
+> <b>왜 Jev 키는 직접 연동할 수 없고 나노GPT만 되나요?</b><br />이 포크에서는 Jev를 나노GPT 구독 전용 및 종량제 사용이 가능한 일반 API 경로로 사용할 수 있습니다.<br />Jev 키를 직접 연동하려면 별도 서버 플러그인까지 설치해야 하는데요… 제가 귀찮았습니다ㅏ…<br />실리가 언젠가… 플러그인 없어도 되도록 업데이트해주길… 🦥
 
 #### 1. 현재 캐릭터에서 Jev 켜기
 
@@ -670,15 +672,17 @@ Outlet은 Jev 총예산에서 제외됩니다.<br />
 <details>
 <summary>💡 나노GPT 연결 프로필 준비하기 (이미 있다면 패스)</summary>
 
-기존에 사용 중인 구독 전용 Custom 연결 프로필이 있다면 그대로 선택하시면 됩니다.
+기존에 지원되는 나노GPT Custom 연결 프로필이 있다면 그대로 선택하시면 됩니다.
 
-- 나노GPT API 키의 Billing → Subscription only 설정
 - 실리태번 API 연결 → Chat Completion → Custom (OpenAI-compatible) 선택
-- 아래 주소와 API 키 입력 → 연결 프로필 저장
+- 아래 중 원하는 주소와 해당 나노GPT API 키 입력 → 연결 프로필 저장
 
-```txt
-https://nano-gpt.com/api/subscription/v1
-```
+| 결제 방식 | 기본 URL | 키 설정 |
+| --- | --- | --- |
+| 구독 전용 | `https://nano-gpt.com/api/subscription/v1` | Billing: Subscription only |
+| 일반 API (잔액 결제 가능) | `https://api.nano-gpt.com/api/v1` (기존 주소: `https://nano-gpt.com/api/v1`) | 종량제를 쓰려면 잔액 결제를 허용하는 Billing 설정 |
+
+STLO의 프로필 목록에 주소 유형이 표시되며 연결 주소를 자동으로 전환하지 않습니다. 일반 API의 실제 결제 방식은 나노GPT 키 및 계정 설정에 따라 달라집니다. 필요하면 사용 한도를 설정하세요.
 
 실리태번의 기본 NanoGPT 연결 프로필이 아닌 Custom 연결 프로필을 사용하세요.<br />메인 롤플 모델을 변경할 필요는 없습니다.
 </details>
@@ -1004,7 +1008,7 @@ Copyright © 2026 AmbasaS2<br />Licensed under the GNU Affero General Public Lic
 - 원본과 포크를 동시에 활성화하지 마세요. 전환 전 로어북 파일을 백업하세요.
 
 - 기존 `/stlo <로어북 이름>` 명령어도 사용할 수 있습니다. 캐릭터 연결 책 필터와 모든 로어북 보기는 추가 목록만 바꾸며 책의 연결은 변경하지 않습니다.
-- Jev는 선택 기능이며 기억을 새로 만들거나 저장하지 않습니다. 최근 대화, 적격 배경 및 후보 원문은 나노GPT에 전달되며, 구독 사용량과 공급자 한도가 적용됩니다. [나노GPT 지원 안내](https://nano-gpt.com/support)
+- Jev는 선택 기능이며 기억을 새로 만들거나 저장하지 않습니다. 최근 대화, 적격 배경 및 후보 원문은 나노GPT에 전달되며, 구독 사용량 또는 잔액 결제와 공급자 한도가 적용됩니다. [나노GPT 지원 안내](https://nano-gpt.com/support)
 - 요청 계획은 묶음당 56K, 공통 맥락 + 질문 하나당 28K 추정 토큰을 사용합니다. 실제 공급자 한도를 초과할 수 있으며 일반 오류의 재시도에는 사용자 선택이 필요합니다.
 - 더 자세한 기술 기록: [자동 전환](docs/jev-adaptive-coverage.md), [부분 주입](docs/jev-partial-injection.md), [계측 규칙](docs/memory-metrics-contract-v1.md), [원작 가이드](guides/)
 - [원본과 포크의 과거 코드 비교](https://github.com/AmbasaS2/SillyTavern-LorebookOrdering/compare/c593986c315c60292f8f4b888d1fdda65517ba6c...3ca62a5f98168cad03a6080104cb9f3a45345958)
