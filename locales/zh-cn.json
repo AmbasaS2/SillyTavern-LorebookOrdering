@@ -122,7 +122,7 @@
   "stlo.jev.draftShared": "共用设置有未保存的更改。",
   "stlo.jev.draftCharacterChanged": "当前角色已变更。请重新打开 Jev 设置以更改其开关。",
   "stlo.jev.adaptiveThreshold": "切换阈值（预计输入词元数）",
-  "stlo.jev.adaptiveHelp": "预计输入量不超过阈值时判定全量。超过阈值，或者某个条目超过请求上限时，判定搜索结果和补充记忆候选。\n\n世界书向量搜索不可用或没有候选时，判定全量。\n\n此阈值适用于 Jev 的输入。实际注入量由单独的 Jev 总预算限制。",
+  "stlo.jev.adaptiveHelp": "预计输入量不超过阈值时判定全量。超过阈值，或者某个条目超过请求上限时，判定搜索结果和补充记忆候选。\n\n世界书向量搜索不可用或没有候选时，判定全量。\n\n此阈值适用于 Jev 的输入。实际注入量由单独的 Jev 总预算限制。\n\n两阶段阅读仅估算第一阶段的输入量。",
   "stlo.jev.adaptiveEstimate": "自适应全量计划估算",
   "stlo.jev.adaptiveRoute": "候选路径",
   "stlo.jev.adaptiveCoverageRoute": "原生命中＋记忆补充",
@@ -408,6 +408,9 @@
   "stlo.jev.readingModeSummary": "摘要阅读",
   "stlo.jev.readingModeTwoStage": "摘要筛选后阅读全文",
   "stlo.jev.readingModeInherit": "跟随共享设置",
-  "stlo.jev.readingModeHelp": "使用已有的 Summary/Result 段落，否则阅读全文。两阶段模式复核入选原文。自动切换估算第一阶段；注入预算仍按原文计算。",
-  "stlo.jev.readingModeBookHelp": "仅对本世界书覆盖共享阅读方式。"
+  "stlo.jev.readingModeHelp": "没有摘要时阅读全文。默认注入原始记录。",
+  "stlo.jev.readingModeBookHelp": "仅对本世界书覆盖共享阅读方式。",
+  "stlo.jev.readingModeFullDescription": "阅读整条记录后进行选择。",
+  "stlo.jev.readingModeSummaryDescription": "根据标题和 Summary/Result 进行选择。",
+  "stlo.jev.readingModeTwoStageDescription": "先用摘要筛选候选，再阅读原文作最终选择。"
 }

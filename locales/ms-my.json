@@ -122,7 +122,7 @@
   "stlo.jev.draftShared": "Tetapan bersama belum disimpan.",
   "stlo.jev.draftCharacterChanged": "Watak semasa telah berubah. Buka semula tetapan Jev untuk menukar status penggunaan.",
   "stlo.jev.adaptiveThreshold": "Ambang peralihan (anggaran token input)",
-  "stlo.jev.adaptiveHelp": "Pada atau di bawah ambang, Jev menilai semua entri yang layak. Jika ambang dilampaui atau satu entri melebihi had permintaan, Jev menilai hasil carian dan calon ingatan tambahan.\n\nJika carian vektor World Info tidak tersedia atau tiada calon, Jev menilai semua entri yang layak.\n\nAmbang ini terpakai pada input Jev. Bajet keseluruhan Jev mengehadkan kandungan yang disuntik.",
+  "stlo.jev.adaptiveHelp": "Pada atau di bawah ambang, Jev menilai semua entri yang layak. Jika ambang dilampaui atau satu entri melebihi had permintaan, Jev menilai hasil carian dan calon ingatan tambahan.\n\nJika carian vektor World Info tidak tersedia atau tiada calon, Jev menilai semua entri yang layak.\n\nAmbang ini terpakai pada input Jev. Bajet keseluruhan Jev mengehadkan kandungan yang disuntik.\n\nDalam dua peringkat, hanya peringkat pertama dianggarkan.",
   "stlo.jev.adaptiveEstimate": "Anggaran pelan penuh adaptif",
   "stlo.jev.adaptiveRoute": "Laluan calon",
   "stlo.jev.adaptiveCoverageRoute": "Padanan asal + pelengkap ingatan",
@@ -408,6 +408,9 @@
   "stlo.jev.readingModeSummary": "Ringkasan",
   "stlo.jev.readingModeTwoStage": "Ringkasan kemudian teks penuh",
   "stlo.jev.readingModeInherit": "Ikut tetapan bersama",
-  "stlo.jev.readingModeHelp": "Gunakan bahagian Summary/Result sedia ada atau teks penuh jika tiada. Peringkat kedua membaca semula asal yang dipilih. Pertukaran automatik menganggar peringkat pertama; bajet suntikan menggunakan teks asal.",
-  "stlo.jev.readingModeBookHelp": "Ubah kaedah hanya untuk buku lore ini."
+  "stlo.jev.readingModeHelp": "Jika tiada ringkasan, Jev membaca teks penuh. Secara lalai, entri asal disuntik.",
+  "stlo.jev.readingModeBookHelp": "Ubah kaedah hanya untuk buku lore ini.",
+  "stlo.jev.readingModeFullDescription": "Baca keseluruhan entri sebelum memilih.",
+  "stlo.jev.readingModeSummaryDescription": "Pilih berdasarkan tajuk dan Summary/Result.",
+  "stlo.jev.readingModeTwoStageDescription": "Saring daripada ringkasan, kemudian semak teks asal."
 }
