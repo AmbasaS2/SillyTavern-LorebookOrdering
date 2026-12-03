@@ -139,7 +139,7 @@ Percentages range from 1 to 100%; fixed token amounts must be positive integers.
 Even without an exact keyword match, Jev can judge whether that promise matters in the current scene.
 
 > [!NOTE]
-> **Why NanoGPT only? Why can't I connect a Jev key directly?**<br />This fork supports Jev through NanoGPT's subscription-only and standard balance-enabled API endpoints.<br />Connecting a Jev key directly would require installing another server plugin... and I was lazyyy...<br />Hopefully SillyTavern will someday make that possible without a plugin... 🦥
+> **Why NanoGPT only? Why can't I connect a Jev key directly?**<br />This fork supports Jev only through NanoGPT.<br />Connecting a Jev key directly would require installing another server plugin... and I was lazyyy...<br />Hopefully SillyTavern will someday make that possible without a plugin... 🦥
 
 #### 1. Enable Jev for the current character
 
@@ -655,7 +655,7 @@ Outlet은 Jev 총예산에서 제외됩니다.<br />
 정확히 같은 키워드가 없어도 Jev가 그 약속이 지금 장면에 필요한지 판단합니다.
 
 > [!NOTE]
-> <b>왜 Jev 키는 직접 연동할 수 없고 나노GPT만 되나요?</b><br />이 포크에서는 Jev를 나노GPT 구독 전용 및 종량제 사용이 가능한 일반 API 경로로 사용할 수 있습니다.<br />Jev 키를 직접 연동하려면 별도 서버 플러그인까지 설치해야 하는데요… 제가 귀찮았습니다ㅏ…<br />실리가 언젠가… 플러그인 없어도 되도록 업데이트해주길… 🦥
+> <b>왜 Jev 키는 직접 연동할 수 없고 나노GPT만 되나요?</b><br />이 포크에서는 Jev를 나노GPT 경로로만 사용할 수 있습니다.<br />Jev 키를 직접 연동하려면 별도 서버 플러그인까지 설치해야 하는데요… 제가 귀찮았습니다ㅏ…<br />실리가 언젠가… 플러그인 없어도 되도록 업데이트해주길… 🦥
 
 #### 1. 현재 캐릭터에서 Jev 켜기
 
