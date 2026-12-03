@@ -2,7 +2,12 @@ import { extractJevUsage } from './jevMetrics.mjs';
 
 export const DEFAULT_JEV_BUDGET = 10000;
 export const DEFAULT_JEV_ADAPTIVE_THRESHOLD = 56000;
-const NANO_JEV_ENDPOINT = 'https://nano-gpt.com/api/subscription/v1';
+const NANO_JEV_SUBSCRIPTION_ENDPOINT = 'https://nano-gpt.com/api/subscription/v1';
+const NANO_JEV_ENDPOINTS = new Set([
+    NANO_JEV_SUBSCRIPTION_ENDPOINT,
+    'https://nano-gpt.com/api/v1',
+    'https://api.nano-gpt.com/api/v1',
+]);
 
 export function normalizeJevBudget(value) {
     const tokens = Number(value);
@@ -19,12 +24,13 @@ export function getNanoJevConnection(profile) {
     };
     const credential = snapshot?.credential;
     const auth = snapshot?.auth;
+    const endpoint = String(snapshot.settings?.custom_url ?? '').replace(/\/+$/, '');
     if (snapshot?.version !== 1 ||
         typeof credential?.id !== 'string' || !credential.id ||
-        String(snapshot.settings?.custom_url ?? '').replace(/\/+$/, '') !== NANO_JEV_ENDPOINT) return null;
+        !NANO_JEV_ENDPOINTS.has(endpoint)) return null;
     if (credential.mode === 'reference') {
         if (!['api_key_custom', 'api_key_nanogpt'].includes(credential.key) ||
-            String(credential.endpoint ?? '').replace(/\/+$/, '') !== NANO_JEV_ENDPOINT) return null;
+            String(credential.endpoint ?? '').replace(/\/+$/, '') !== endpoint) return null;
     } else if (credential.mode !== 'legacy-custom') {
         return null;
     }
@@ -32,7 +38,8 @@ export function getNanoJevConnection(profile) {
     return {
         id: profile.id,
         name: profile.name,
-        endpoint: NANO_JEV_ENDPOINT,
+        endpoint,
+        subscriptionOnly: endpoint === NANO_JEV_SUBSCRIPTION_ENDPOINT,
         customAuth: { version: 1, auth, credential },
     };
 }
@@ -675,7 +682,7 @@ function providerSizeError(status, data) {
 }
 
 export async function requestJevRecall(prepared, connection, headers, signal, fetchImpl = fetch) {
-    if (!connection) throw Error('Select a NanoGPT subscription connection profile.');
+    if (!connection) throw Error('Select a NanoGPT Custom connection profile.');
     const { model, state, questions } = prepared.body;
     const body = {
         chat_completion_source: 'custom',

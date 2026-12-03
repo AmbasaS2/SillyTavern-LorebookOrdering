@@ -65,11 +65,31 @@ test('budget token counts share an async request and retry a failed count', asyn
     assert.equal(await retry, 11);
 });
 
-test('Only profiles with bound NanoGPT subscription keys are selectable', () => {
+test('Only profiles with bound keys and allowlisted NanoGPT endpoints are selectable', () => {
     assert.equal(connection.id, profile.id);
+    assert.equal(connection.subscriptionOnly, true);
     const snapshot = profile['custom-connection'];
     const withSnapshot = value => getNanoJevConnection({ ...profile, 'custom-connection': value });
-    assert.equal(withSnapshot({ ...snapshot, settings: { custom_url: 'https://nano-gpt.com/api/v1' } }), null);
+    for (const url of ['https://nano-gpt.com/api/v1', 'https://api.nano-gpt.com/api/v1']) {
+        const paid = withSnapshot({ ...snapshot, settings: { custom_url: url + '/' } });
+        assert.equal(paid.endpoint, url);
+        assert.equal(paid.subscriptionOnly, false);
+        assert.equal(getNanoJevConnection({ id: 'paid', api: 'custom', 'api-url': url, 'secret-id': 'paid-vault' }).endpoint, url);
+        for (const key of ['api_key_custom', 'api_key_nanogpt']) {
+            const reference = { mode: 'reference', key, id: 'paid-vault', endpoint: url };
+            const auth = { mode: 'header', name: 'X-API-Key' };
+            const bound = withSnapshot({ ...snapshot, settings: { custom_url: url }, credential: reference, auth });
+            assert.equal(bound.endpoint, url);
+            assert.deepEqual(bound.customAuth, { version: 1, auth, credential: reference });
+            assert.equal(withSnapshot({ ...snapshot, settings: { custom_url: url }, credential: { ...reference, endpoint } }), null);
+            assert.equal(withSnapshot({ ...snapshot, credential: reference }), null);
+        }
+    }
+    for (const url of ['http://nano-gpt.com/api/v1', 'https://nano-gpt.com.evil.test/api/v1',
+        'https://api.nano-gpt.com/api/v1?paid=true', 'https://api.nano-gpt.com/api/v1/chat/completions',
+        'https://example.test/api/v1', 'https://api.typesafe.ai/v1']) {
+        assert.equal(withSnapshot({ ...snapshot, settings: { custom_url: url } }), null);
+    }
     assert.equal(withSnapshot({ ...snapshot, settings: { custom_url: endpoint + '?paid=true' } }), null);
     assert.equal(withSnapshot({ ...snapshot, credential: { mode:'legacy-custom', id: null } }), null);
     const legacy = { id: 'legacy', api: 'custom', 'api-url': endpoint, 'secret-id': 'legacy-vault-entry' };
@@ -80,6 +100,38 @@ test('Only profiles with bound NanoGPT subscription keys are selectable', () => 
     assert.equal(getNanoJevConnection({ id: 'native-nano-profile', api: 'nanogpt', 'secret-id': 'nano-vault-entry' }), null);
     assert.equal(withSnapshot({ ...snapshot, credential: { ...reference, key: 'api_key_openai' } }), null);
     assert.equal(withSnapshot({ ...snapshot, credential: { ...reference, endpoint: 'https://example.test/api/v1' } }), null);
+});
+
+test('Jev forwards only the selected NanoGPT endpoint and bound credential, without paid fallback', async () => {
+    const prepared = prepareJevRecall([lore('A', 1, 'A memory')], new Set(['A']), [{ name: 'User', mes: 'Remember?' }]);
+    const [batch] = planJevRequests(prepared);
+    const answers = Object.fromEntries([...batch.candidates.keys()].map(id => [id, { choice: 'include' }]));
+    for (const url of [endpoint, 'https://nano-gpt.com/api/v1', 'https://api.nano-gpt.com/api/v1']) {
+        const selected = getNanoJevConnection({ id: 'selected', api: 'custom', 'api-url': url, 'secret-id': 'selected-vault' });
+        let requests = 0;
+        const verify = (route, request) => {
+            requests++;
+            assert.equal(route, '/api/backends/chat-completions/generate');
+            const body = JSON.parse(request.body);
+            assert.equal(body.custom_url, url);
+            assert.equal(body.secret_id, 'selected-vault');
+            assert.deepEqual(body.custom_auth, selected.customAuth);
+            assert.equal(body.model, 'typesafe/jev-1.14');
+            assert.equal(JSON.parse(body.custom_include_body).response_format.type, 'questions');
+            assert.equal(body.stream, false);
+        };
+        const result = await requestJevRecall(batch, selected, {}, undefined, async (route, request) => {
+            verify(route, request);
+            return response({ answers });
+        });
+        assert.equal(result.decisions.length, 1);
+        assert.equal(requests, 1);
+        await assert.rejects(requestJevRecall(batch, selected, {}, undefined, async (route, request) => {
+            verify(route, request);
+            return { ok: false, status: 429 };
+        }), /429/);
+        assert.equal(requests, 2);
+    }
 });
 
 test('Jev selects ordinary entries from all enabled books and preserves special and native entries', async () => {
