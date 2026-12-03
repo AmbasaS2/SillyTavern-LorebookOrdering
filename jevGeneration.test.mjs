@@ -17,7 +17,7 @@ const raw = [
 ];
 const endpoint='https://nano-gpt.com/api/subscription/v1';
 const profile={id:'nano',api:'custom','api-url':endpoint,'secret-id':'test-only'};
-function harness({mode='all',enabled=true,vectors=true,responses=[1],decisions,failures=0,sizeFailures=0,failAt=0,entries=raw,chatText='lantern',extraVectors=false,strategy=0,wiBudget=10000,scores={},receiptMode=false,adaptiveThreshold,emptyHits=false,partialInjection=false,partialAnswers,jevBudget=1000,companionMode,group=false,endDuringJev=false,endBeforeVector=false,stopDuringJev=false}={}) {
+function harness({mode='all',enabled=true,vectors=true,responses=[1],decisions,failures=0,sizeFailures=0,failAt=0,entries=raw,chatText='lantern',extraVectors=false,strategy=0,wiBudget=10000,scores={},receiptMode=false,adaptiveThreshold,emptyHits=false,partialInjection=false,partialAnswers,jevBudget=1000,companionMode,group=false,endDuringJev=false,endBeforeVector=false,stopDuringJev=false,readingMode}={}) {
     const listeners=new Map();
     const counters={jev:0,vector:0,preview:0,sorted:0,abort:0,stop:0,popup:0,domWrites:0,token:0};
     const events=new Proxy({}, {get:(_,key)=>key});
@@ -27,7 +27,7 @@ function harness({mode='all',enabled=true,vectors=true,responses=[1],decisions,f
         off(k,f){listeners.set(k,(listeners.get(k)||[]).filter(x=>x!==f));},
         async emit(k,...args){for(const fn of [...(listeners.get(k)||[])])await fn(...args);},
     };
-    const settings={stlo:{jevByCharacter:{'avatar.png':enabled},jevOptions:{mode,adaptiveThreshold,partialInjection},jevProfileId:'nano',jevBudget},
+    const settings={stlo:{jevByCharacter:{'avatar.png':enabled},jevOptions:{mode,adaptiveThreshold,partialInjection,readingMode},jevProfileId:'nano',jevBudget},
         connectionManager:{profiles:[profile]},vectors:{enabled_world_info:vectors,enabled_chats:extraVectors,enabled_files:extraVectors},disabledExtensions:[]};
     const books=new Map([['A',{stlo:{}}],['B',{stlo:{}}],['C',{stlo:{jevExclude:true}}]]);
     let chatId='chat1';
@@ -883,4 +883,41 @@ test('STLO toast title, report mode, number formatting and HTTP errors follow th
         assert.equal(out.status,data['stlo.jev.unavailableHttp'].replace('${0}','503'));
         assert.equal(out.number,(1234.5).toLocaleString(locale));
     }
+});
+
+
+test('two-stage review makes one extra judgement only for shortlisted summaries, then reuses identical complete decisions',async()=>{
+    const rows=[entry('A',1,'**Scene**\nOriginal bell memory.\n**Result**\nBell kept.'),entry('A',2,'Unstructured profile'),entry('B',1,'**Scene**\nOther memory.\n**Result**\nOther result.')];
+    const h=harness({readingMode:'two-stage',entries:rows,decisions:[recall.jevEntryKey(rows[0]),recall.jevEntryKey(rows[1])],vectors:false});
+    const first=await h.generate();
+    assert.equal(h.counters.jev,2);
+    assert.equal(h.report().requests,2);
+    assert.equal(h.report().completedBatches,2);
+    assert.equal(h.report().assessed,3);
+    assert.equal(h.report().unassessed,0);
+    assert.equal(first.filter(e=>e.content.startsWith('@@activate')).length,2);
+    assert.ok(h.activated().some(e=>e.content.includes('Original bell memory.')));
+    await h.end();
+    await h.generate();
+    assert.equal(h.counters.jev,2);
+    assert.equal(h.report().requests,0);
+    assert.equal(h.report().assessed,3);
+    await h.end();
+    rows[0].content=rows[0].content.replace('Original','Edited');
+    await h.generate();
+    assert.equal(h.counters.jev,4);
+    await h.end();
+    h.ctx.chat[0].mes='Another scene';
+    await h.generate();
+    assert.equal(h.counters.jev,6);
+});
+
+test('cancelling a failed second-stage judgement does not inject or cache provisional summaries',async()=>{
+    const rows=[entry('A',1,'**Scene**\nOriginal bell memory.\n**Result**\nBell kept.')];
+    const h=harness({readingMode:'two-stage',entries:rows,vectors:false,failAt:2,responses:[0]});
+    assert.equal(await h.generate(),undefined);
+    assert.equal(h.counters.jev,2);
+    assert.equal(h.counters.abort,1);
+    assert.ok(h.report().unassessed>0);
+    assert.equal(h.activated().length,0);
 });
