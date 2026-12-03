@@ -2,6 +2,12 @@
 
 **← [Back to README](README.md)**
 
+## 2.2.4-ambasa.27 — Per-lorebook budget exemption (2026-12-03)
+
+- Add Ignore budget to the maximum-injection selector; no number is required. Keep saved entry flags, native activation conditions and Jev's separate cap.
+- On hosts with structured World Info scan support, use generation-local reservations and the existing per-loop trimmer so exempt text does not consume the shared World Info budget. No new polling, listeners or AI requests.
+- The model context limit remains unchanged. Switching the mode can cause native sticky/cooldown effects to be re-evaluated once due to changed scan-entry hashes.
+
 ## 2.2.4-ambasa.24 — Consistent compact form styling (2026-12-02)
 
 - Keep the standard Memory Books-style popup size and all three tabs. Give book names the full row in standard and narrow popups, with aligned priority and injection fields below.

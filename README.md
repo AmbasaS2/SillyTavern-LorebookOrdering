@@ -45,7 +45,7 @@ Extensions menu → **Lorebook Budget Management → Budget** → Choose and add
 
 **Priority:** Higher numbers are considered first. (Default: 3)<br />Edit priority and maximum injection directly below the lorebook name.
 
-**Injection budget:** The maximum number of tokens allowed for one book.<br />Choose No individual limit to hide the number field.<br />Percentage modes show the converted token amount.
+**Injection budget:** The maximum number of tokens allowed for one book.<br />Choose No individual limit or Ignore budget to hide the number field.<br />Percentage modes show the converted token amount.
 
 **Protect always-on entries first:** Turn this on if you want blue-light entries considered first. (Off by default)
 
@@ -59,7 +59,7 @@ Choose a book from the picker, then click Add lorebook.<br />Expand Advanced set
 
 These settings consider the important books first.<br />The 2,000 tokens are a **maximum**, not a guaranteed allocation.
 
-**Four budget modes!**
+**Five budget modes!**
 
 <p align="left"><img src="assets/readme/stlo-guide/en/budget-modes.svg" alt="Maximum injection options" width="560" /><br /><sub>Close-up of the maximum injection options</sub></p>
 
@@ -67,6 +67,7 @@ These settings consider the important books first.<br />The 2,000 tokens are a *
 - **Lorebook budget %:** Set maximum injection as n% of the total lorebook budget shown above.<br />For example, if the total budget is 8,000 tokens, 25% allows at most 2,000 tokens.
 - **Max context %:** Set maximum injection as n% of the model's maximum context size.
 - **Tokens:** Enter the desired maximum number of tokens directly
+- **Ignore budget:** Exempt the book from the shared World Info budget and its individual cap. Only normally activated entries can be injected; Jev-managed entries still count toward the Jev budget (except Outlets). Requires World Info scan support.
 
 > [!IMPORTANT]
 > 1. Always-on entries normally need to fit within the total and per-book budgets.<br />Protection does not mean ignoring the budget.
@@ -76,7 +77,7 @@ These settings consider the important books first.<br />The 2,000 tokens are a *
 <details>
 <summary>💡 Want to know more about budget settings?</summary>
 
-Percentages range from 1 to 100%; fixed token amounts must be positive integers.<br />Protect always-on entries first applies to every book.<br />See ⑤ for order adjustment, random trimming and group settings.<br />If you don't use Jev, normal keyword/vector activation remains in use.
+Percentages range from 1 to 100%; fixed token amounts must be positive integers.<br />Protect always-on entries first applies to every book.<br />See ⑤ for order adjustment, random trimming and group settings.<br />If you don't use Jev, normal keyword/vector activation remains in use. Ignore budget changes only STLO settings and scan-local copies, not the saved entry flags. It does not expand the model context. Switching this mode can cause the host to re-evaluate existing sticky/cooldown effects once because its scan-entry hashes change.
 
 </details>
 
@@ -243,7 +244,7 @@ Budget → the lorebook's Advanced settings → Enable Order Adjustment
 
 #### 🎲 Keep getting the same entries?
 
-Budget → Select a budget mode other than No individual limit in the book's row → Open Advanced settings → Enable **Random trim (drop random entries when over budget)**.
+Budget → Select a numeric budget mode in the book's row → Open Advanced settings → Enable **Random trim (drop random entries when over budget)**.
 
 Random trimming shuffles the budget-processing order of already activated entries.
 
@@ -509,7 +510,7 @@ https://github.com/AmbasaS2/SillyTavern-LorebookOrdering
 
 <b>우선순위:</b> 숫자가 높을수록 먼저 고려합니다. (기본 3)<br />로어북 이름 아래에서 우선순위와 최대 주입량을 바로 수정할 수 있습니다.
 
-<b>주입 예산:</b> 책 한 권에 허용할 최대 토큰 수입니다.<br />개별 제한 없음을 선택하면 수치 입력란이 숨겨집니다.<br />비율 방식에서는 환산 토큰 수를 확인할 수 있습니다.
+<b>주입 예산:</b> 책 한 권에 허용할 최대 토큰 수입니다.<br />개별 제한 없음 또는 예산 무시를 선택하면 수치 입력란이 숨겨집니다.<br />비율 방식에서는 환산 토큰 수를 확인할 수 있습니다.
 
 <b>상시 주입 우선 보호:</b> 파란불을 먼저 챙기고 싶을 때 켜세요. (기본 꺼짐)
 
@@ -523,7 +524,7 @@ https://github.com/AmbasaS2/SillyTavern-LorebookOrdering
 
 이렇게 설정하면 중요한 책부터 고려합니다.<br />2,000토큰은 무조건 채워 주겠다는 뜻이 아니라 <b>최대치</b>예요.
 
-<b>예산 방식은 네 가지!</b>
+<b>예산 방식은 다섯 가지!</b>
 
 <p align="left"><img src="assets/readme/stlo-guide/ko/budget-modes.svg" alt="최대 주입량 선택 메뉴" width="560" /><br /><sub>최대 주입량 선택 메뉴 확대</sub></p>
 
@@ -531,6 +532,7 @@ https://github.com/AmbasaS2/SillyTavern-LorebookOrdering
 - <b>전체 로어북 예산에서 n%:</b> 위에 표시된 전체 로어북 예산의 비율로 최대 주입량을 정합니다.<br />예를 들어 전체 예산이 8,000토큰이면 25%는 최대 2,000토큰입니다.
 - <b>최대 컨텍스트에서 n%:</b> 모델의 최대 컨텍스트 크기를 기준으로 최대 주입량을 정합니다.
 - <b>토큰:</b> 원하는 최대 토큰 수 직접 입력
+- <b>예산 무시:</b> 해당 책은 전체 월드 인포 예산과 책별 제한에서 제외합니다. 기존 활성화 조건을 충족한 항목만 주입되며, Jev 적용 책은 Outlet을 제외하고 Jev 총예산이 계속 적용됩니다. 월드 인포 스캔 지원이 필요합니다.
 
 > [!IMPORTANT]
 > 1. 상시 주입도 기본적으로 전체/책별 예산 안에 들어가야 합니다.<br />우선 보호는 예산을 무시하는 기능이 아닙니다.
@@ -540,7 +542,7 @@ https://github.com/AmbasaS2/SillyTavern-LorebookOrdering
 <details>
 <summary>💡 예산 설정을 더 알고 싶다면</summary>
 
-비율은 1\~100%, 직접 토큰 수는 양의 정수입니다.<br />상시 주입 우선 보호는 모든 책에 공통 적용됩니다.<br />순서, 무작위 제외, 그룹 설정은 ⑤번을 참고하세요.<br />Jev를 쓰지 않는다면 기존 키워드/벡터 호출을 그대로 사용합니다.
+비율은 1\~100%, 직접 토큰 수는 양의 정수입니다.<br />상시 주입 우선 보호는 모든 책에 공통 적용됩니다.<br />순서, 무작위 제외, 그룹 설정은 ⑤번을 참고하세요.<br />Jev를 쓰지 않는다면 기존 키워드/벡터 호출을 그대로 사용합니다. 예산 무시는 STLO 설정과 스캔 중 임시 복사본에만 적용하며, 저장된 엔트리의 개별 예산 무시 값은 변경하지 않습니다. 모델의 전체 컨텍스트 한도는 늘어나지 않습니다. 이 모드를 전환하면 호스트의 스캔 엔트리 해시가 달라져 기존 Sticky/Cooldown 효과가 한 차례 재평가될 수 있습니다.
 </details>
 
 ---
@@ -701,7 +703,7 @@ Jev가 읽은 입력, 전문 기준 예산, 실제 RP에 들어간 개별 본문
 
 #### 🎲 같은 로어만 반복해서 선택된다면
 
-예산 관리 → 해당 로어북 행에서 개별 제한 없음이 아닌 예산 방식 선택 → 세부 설정의 <b>예산 초과 시 항목을 무작위로 제외</b>를 선택합니다.
+예산 관리 → 해당 로어북 행에서 수치가 있는 예산 방식 선택 → 세부 설정의 <b>예산 초과 시 항목을 무작위로 제외</b>를 선택합니다.
 
 무작위 제외는 이미 발동한 항목의 예산 처리 순서를 섞는 기능입니다.
 
