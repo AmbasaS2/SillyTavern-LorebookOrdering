@@ -375,7 +375,7 @@
   "stlo.manager.columnLimit": "Лимит вставки",
   "stlo.manager.columnRemove": "Убрать",
   "stlo.manager.individualLimit": "Без отдельного лимита",
-  "stlo.manager.wiUnit": "% бюджета WI",
+  "stlo.manager.wiUnit": "% бюджета лорбуков",
   "stlo.manager.contextUnit": "% макс. контекста",
   "stlo.manager.unit": "Единица бюджета",
   "stlo.manager.limitHelp": "Каждый лорбук может использовать бюджет в пределах своего лимита. Остаток доступен другим лорбукам.",

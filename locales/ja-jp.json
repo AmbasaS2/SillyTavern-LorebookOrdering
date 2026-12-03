@@ -375,7 +375,7 @@
   "stlo.manager.columnLimit": "最大注入量",
   "stlo.manager.columnRemove": "除外",
   "stlo.manager.individualLimit": "個別制限なし",
-  "stlo.manager.wiUnit": "WI 全体の %",
+  "stlo.manager.wiUnit": "ロアブック予算 %",
   "stlo.manager.contextUnit": "最大コンテキストの %",
   "stlo.manager.unit": "予算の単位",
   "stlo.manager.limitHelp": "各ロアブックは上限まで使えます。未使用分はほかのロアブックと共有されます。",

@@ -375,7 +375,7 @@
   "stlo.manager.columnLimit": "Maximale Einfügung",
   "stlo.manager.columnRemove": "Entfernen",
   "stlo.manager.individualLimit": "Kein eigenes Limit",
-  "stlo.manager.wiUnit": "% des WI-Budgets",
+  "stlo.manager.wiUnit": "% des Lorebuchbudgets",
   "stlo.manager.contextUnit": "% des max. Kontexts",
   "stlo.manager.unit": "Budgeteinheit",
   "stlo.manager.limitHelp": "Jedes Lorebuch kann sein Limit ausschöpfen. Ungenutztes Budget steht den anderen Büchern zur Verfügung.",

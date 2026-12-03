@@ -375,7 +375,7 @@
   "stlo.manager.columnLimit": "Suntikan maksimum",
   "stlo.manager.columnRemove": "Alih keluar",
   "stlo.manager.individualLimit": "Tiada had individu",
-  "stlo.manager.wiUnit": "% jumlah WI",
+  "stlo.manager.wiUnit": "% bajet lorebook",
   "stlo.manager.contextUnit": "% konteks maks.",
   "stlo.manager.unit": "Unit bajet",
   "stlo.manager.limitHelp": "Setiap lorebook boleh menggunakan bajet sehingga hadnya. Baki bajet dikongsi.",

@@ -2886,7 +2886,7 @@ function mountLorebookBudget(root, worldName = null) {
                 <span class="stlo-manager-total"></span>
                 <details class="stlo-info"><summary aria-label="Show help" data-i18n="[aria-label]stlo.ui.showHelp">i</summary><div class="stlo-info-body">
                     <small data-i18n="stlo.budget.totalHelp">Based on the current maximum context and World Info settings in SillyTavern.</small>
-                    <small data-i18n="stlo.manager.limitHelp">Each lorebook can use up to its limit. Unused capacity is shared.</small>
+                    <small data-i18n="stlo.manager.limitHelp">Lorebook budget % is based on the total lorebook budget above. Each lorebook can use up to its limit. Unused capacity is shared.</small>
                     <small data-i18n="stlo.modal.priority.help">Higher priorities process first.</small>
                     <small data-i18n="stlo.budget.protectHelp">Applies to all lorebooks. Prioritizes budget, not insertion order.</small>
                     <small data-i18n="stlo.manager.filterHelp">Only changes the list of books you can add.</small>
@@ -3087,7 +3087,7 @@ function mountLorebookBudget(root, worldName = null) {
                         <input type="number" class="text_pole textarea_compact stlo-budget-number" id="${prefix}budget" min="1" step="1" inputmode="numeric" required aria-label="Maximum injection" data-i18n="[aria-label]stlo.manager.columnLimit" aria-describedby="${prefix}preview">
                         <select class="text_pole textarea_compact stlo-budget-mode-select" aria-label="Budget unit" data-i18n="[aria-label]stlo.manager.unit">
                             <option value="default" data-i18n="stlo.manager.individualLimit">No individual limit</option>
-                            <option value="percentage_budget" data-i18n="stlo.manager.wiUnit">Total WI %</option>
+                            <option value="percentage_budget" data-i18n="stlo.manager.wiUnit">Lorebook budget %</option>
                             <option value="percentage_context" data-i18n="stlo.manager.contextUnit">Max context %</option>
                             <option value="fixed" data-i18n="stlo.manager.tokens">Tokens</option>
                         </select>

@@ -375,7 +375,7 @@
   "stlo.manager.columnLimit": "Injeksi maksimum",
   "stlo.manager.columnRemove": "Keluarkan",
   "stlo.manager.individualLimit": "Tanpa batas per buku",
-  "stlo.manager.wiUnit": "% total WI",
+  "stlo.manager.wiUnit": "% anggaran lorebook",
   "stlo.manager.contextUnit": "% konteks maks.",
   "stlo.manager.unit": "Satuan anggaran",
   "stlo.manager.limitHelp": "Setiap lorebook dapat menggunakan anggaran sampai batasnya. Sisa anggaran dibagikan.",

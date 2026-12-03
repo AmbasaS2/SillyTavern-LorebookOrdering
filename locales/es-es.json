@@ -375,7 +375,7 @@
   "stlo.manager.columnLimit": "Inyección máxima",
   "stlo.manager.columnRemove": "Quitar",
   "stlo.manager.individualLimit": "Sin límite individual",
-  "stlo.manager.wiUnit": "% del total de WI",
+  "stlo.manager.wiUnit": "% del presupuesto de lorebooks",
   "stlo.manager.contextUnit": "% del contexto máx.",
   "stlo.manager.unit": "Unidad del presupuesto",
   "stlo.manager.limitHelp": "Cada lorebook puede usar hasta su límite. La capacidad que sobra se comparte.",

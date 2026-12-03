@@ -80,7 +80,7 @@ This is an example of giving important books priority. The 2,000 tokens are a **
 <p align="left"><img src="assets/readme/mobile/ui-budget-modes.svg" alt="예산 방식 선택 / Budget mode selector" width="440" /></p>
 
 - **No individual limit:** Share the total budget with the other books
-- **Total WI % (percentage of the total lorebook budget):** 25% of 8,000 → maximum 2,000
+- **Lorebook budget % (percentage of the total lorebook budget):** 25% of 8,000 → maximum 2,000
 - **Max context % (percentage of maximum context size):** Set a cap relative to the model's context size
 - **Tokens:** Enter the desired maximum token count directly
 
@@ -555,7 +555,7 @@ https://github.com/AmbasaS2/SillyTavern-LorebookOrdering
 <img src="assets/readme/final/ko/ko-medium-stlo-modes-440.svg" width="440" alt="로어북 주입 예산 방식" />
 
 - <b>개별 제한 없음:</b> 다른 책과 전체 예산 공유
-- <b>전체 WI % (전체 로어북 예산의 비율):</b> 전체 8,000의 25% → 최대 2,000
+- <b>로어북 예산 % (전체 로어북 예산의 비율):</b> 전체 8,000의 25% → 최대 2,000
 - <b>최대 컨텍스트 % (최대 컨텍스트 크기의 비율):</b> 모델의 전체 컨텍스트 대비 상한 설정
 - <b>토큰:</b> 원하는 최대 토큰 수 직접 입력
 
