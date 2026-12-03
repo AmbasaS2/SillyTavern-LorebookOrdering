@@ -355,9 +355,14 @@ export const popupStyles = `
         .stlo-book-manager :is(.stlo-book-priority,.stlo-book-limit) { display:grid; min-width:0; gap:3px; margin:0; }
         .stlo-book-manager .stlo-row-label { display:none; }
         .stlo-book-manager .stlo-budget-unit { display:flex; align-items:stretch; gap:0; min-width:0; }
-        .stlo-book-manager .stlo-budget-unit input { flex:0 1 37%; min-width:min(55px,40%); border-start-end-radius:0; border-end-end-radius:0; }
+        .stlo-book-manager .stlo-budget-unit input { flex:0 1 37%; min-width:min(55px,40%); }
         .stlo-book-manager .stlo-budget-unit select { flex:1 1 60%; text-overflow:ellipsis; }
-        .stlo-book-manager .stlo-budget-unit input:not([hidden]) + select { border-inline-start-width:0 !important; border-start-start-radius:0; border-end-start-radius:0; }
+        .stlo-book-manager .stlo-budget-unit:not(:has(option:is([value="percentage_budget"],[value="percentage_context"]):checked)) input { border-start-end-radius:0; border-end-end-radius:0; }
+        .stlo-book-manager .stlo-budget-unit:not(:has(option:is([value="percentage_budget"],[value="percentage_context"]):checked)) input:not([hidden]) + select { border-inline-start-width:0 !important; border-start-start-radius:0; border-end-start-radius:0; }
+        /* Percentage labels name their calculation base; wrap only when they need more space. */
+        .stlo-book-manager .stlo-budget-unit:has(option:is([value="percentage_budget"],[value="percentage_context"]):checked) { flex-wrap:wrap; gap:3px; }
+        .stlo-book-manager .stlo-budget-unit:has(option:is([value="percentage_budget"],[value="percentage_context"]):checked) input { flex:1 0 4em; width:auto !important; min-width:min(100%,4em); }
+        .stlo-book-manager .stlo-budget-unit:has(option:is([value="percentage_budget"],[value="percentage_context"]):checked) select { flex:1 0 max-content; width:auto !important; max-width:100%; }
         .stlo-book-manager .stlo-budget-preview { overflow-wrap:anywhere; }
         .stlo-book-manager .stlo-book-advanced { width:100%; }
         .stlo-book-manager .stlo-book-advanced > summary { cursor:pointer; width:fit-content; max-width:100%; padding:4px 0 2px; overflow-wrap:anywhere; }
@@ -390,6 +395,11 @@ export const popupStyles = `
             .stlo-book-manager .stlo-book-limit > .stlo-budget-preview { grid-column:2 / -1; grid-row:4; }
             .stlo-book-manager .stlo-row-label { display:block; font-size:.9em; font-weight:400; line-height:1.32; align-self:end; overflow-wrap:anywhere; }
             .stlo-book-manager .stlo-book-advanced > summary { min-height:28px; box-sizing:border-box; padding-block:4px; }
+        }
+        @container (max-width: 255px) {
+            .stlo-book-manager .stlo-book-limit:has(option:is([value="percentage_budget"],[value="percentage_context"]):checked) > .stlo-row-label { grid-column:1/-1; grid-row:4; }
+            .stlo-book-manager .stlo-book-limit:has(option:is([value="percentage_budget"],[value="percentage_context"]):checked) > .stlo-budget-unit { grid-column:1/-1; grid-row:5; }
+            .stlo-book-manager .stlo-book-limit:has(option:is([value="percentage_budget"],[value="percentage_context"]):checked) > .stlo-budget-preview { grid-column:1/-1; grid-row:6; }
         }
         @media (max-width: 480px) {
             .stlo-modal-ui { gap: 6px; }
