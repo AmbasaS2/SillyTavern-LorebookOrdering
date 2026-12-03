@@ -122,7 +122,7 @@
   "stlo.jev.draftShared": "共通設定に未保存の変更があります。",
   "stlo.jev.draftCharacterChanged": "現在のキャラクターが変わりました。Jev設定を開き直して使用のオン・オフを変更してください。",
   "stlo.jev.adaptiveThreshold": "切り替え基準（推定入力トークン数）",
-  "stlo.jev.adaptiveHelp": "推定入力が基準以下なら全件を判定します。基準を超えるか、1項目がリクエスト上限を超える場合は、検索結果と追加の記憶候補を判定します。\n\nワールド情報のベクトル検索が使えない場合や、検索候補がない場合は全件を判定します。\n\nこの基準はJevへの入力に適用されます。実際に注入する量は別のJev総予算で制限します。",
+  "stlo.jev.adaptiveHelp": "推定入力が基準以下なら全件を判定します。基準を超えるか、1項目がリクエスト上限を超える場合は、検索結果と追加の記憶候補を判定します。\n\nワールド情報のベクトル検索が使えない場合や、検索候補がない場合は全件を判定します。\n\nこの基準はJevへの入力に適用されます。実際に注入する量は別のJev総予算で制限します。\n\n2段階で読む場合、最初の段階の入力のみを推定します。",
   "stlo.jev.adaptiveEstimate": "適応型の全件判定推定",
   "stlo.jev.adaptiveRoute": "候補の経路",
   "stlo.jev.adaptiveCoverageRoute": "標準検索＋記憶の補完",
@@ -408,6 +408,9 @@
   "stlo.jev.readingModeSummary": "要約",
   "stlo.jev.readingModeTwoStage": "要約で選別後に全文",
   "stlo.jev.readingModeInherit": "共通設定に従う",
-  "stlo.jev.readingModeHelp": "既存のSummary/Resultを使用し、なければ全文を読みます。2段階では通過した原文を再判定します。自動切替は第1段階を推定し、挿入予算は原文に基づきます。",
-  "stlo.jev.readingModeBookHelp": "このロアブックのみ共通の読み取り方式を上書きします。"
+  "stlo.jev.readingModeHelp": "要約がなければ全文を読みます。原則として原文を挿入します。",
+  "stlo.jev.readingModeBookHelp": "このロアブックのみ共通の読み取り方式を上書きします。",
+  "stlo.jev.readingModeFullDescription": "項目の全文を読んで選択します。",
+  "stlo.jev.readingModeSummaryDescription": "タイトルとSummary/Resultから選択します。",
+  "stlo.jev.readingModeTwoStageDescription": "要約で候補を絞り、原文を読んで最終判断します。"
 }

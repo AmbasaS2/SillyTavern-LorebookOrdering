@@ -212,6 +212,10 @@ export const popupStyles = `
         .stlo-info-popup[hidden] { display: none !important; }
         .stlo-info-popup small { display: block; margin: 0; font-size: 14px; line-height: 1.5; color: inherit; }
         .stlo-info-popup small + small { margin-top: 6px; }
+        .stlo-info-popup .stlo-reading-help-row strong { display:block; font-weight:600; }
+        .stlo-info-popup .stlo-reading-help-row span { display:block; overflow-wrap:anywhere; }
+        .stlo-info-popup .stlo-reading-help-row + .stlo-reading-help-row { margin-top:9px; }
+        .stlo-info-popup .stlo-reading-help-note { margin-top:9px; padding-top:7px; border-top:1px solid var(--SmartThemeBorderColor); }
         .stlo-modal-ui .stlo-jev-advanced { width: 100%; box-sizing: border-box; margin: 2px 0; }
         .stlo-modal-ui .stlo-jev-advanced > summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
         .stlo-modal-ui .stlo-jev-advanced-body { display: flex; flex-direction: column; gap: 7px; padding: 7px 0 0 6px; width:100%; box-sizing:border-box; min-width:0; }
@@ -272,6 +276,24 @@ export const popupStyles = `
         .stlo-jev-settings .stlo-jev-radio strong { font-size:1em; font-weight:600; }
         .stlo-jev-settings .stlo-jev-mode-options legend { font-weight:600; line-height:1.32; }
         .stlo-jev-settings :is(.stlo-jev-radio:focus-within, #stlo-jev-save:focus-visible) { outline:2px solid currentColor; outline-offset:2px; }
+        .stlo-modal-ui .stlo-jev-reading-options {
+            display:grid; gap:5px; width:100%; min-width:0; padding:0; margin:5px 0 0; border:0; box-sizing:border-box;
+        }
+        .stlo-modal-ui .stlo-jev-reading-options legend { padding:0 0 4px; font-weight:600; max-width:100%; }
+        .stlo-modal-ui .stlo-reading-legend { display:flex; align-items:center; gap:4px; min-width:0; }
+        .stlo-modal-ui .stlo-jev-reading-options .stlo-jev-radio {
+            display:flex; align-items:flex-start; gap:8px; width:100%; min-width:0; min-height:var(--stlo-control-height); box-sizing:border-box;
+            padding:6px 8px; margin:0; border:1px solid var(--SmartThemeBorderColor); border-radius:5px; cursor:pointer; font-weight:normal; text-align:start;
+        }
+        .stlo-modal-ui .stlo-jev-reading-options .stlo-jev-radio:has(input:checked) {
+            border-color:var(--stlo-settings-accent); background:color-mix(in srgb,var(--stlo-settings-accent) 10%,transparent);
+        }
+        .stlo-modal-ui .stlo-jev-reading-options .stlo-jev-radio:focus-within { outline:2px solid currentColor; outline-offset:2px; }
+        .stlo-modal-ui .stlo-jev-reading-options .stlo-jev-radio input { flex:none; width:1em; height:1em; margin:.18em 0 0; accent-color:var(--stlo-settings-accent); }
+        .stlo-modal-ui .stlo-jev-reading-options .stlo-jev-radio > span { flex:1; min-width:0; overflow-wrap:anywhere; }
+        .stlo-modal-ui .stlo-jev-reading-options .stlo-jev-radio strong { display:block; font-weight:600; font-size:1em; }
+        .stlo-modal-ui .stlo-jev-reading-options.stlo-jev-reading-book .stlo-jev-radio { align-items:center; padding-block:4px; }
+        .stlo-modal-ui .stlo-jev-reading-options.stlo-jev-reading-book .stlo-jev-radio input { margin:0; }
         .stlo-jev-settings #stlo-jev-adaptive-field { width:100%; padding:4px 9px; box-sizing:border-box; }
         .stlo-jev-settings #stlo-jev-adaptive-help { white-space:pre-line; }
         .stlo-jev-settings .stlo-jev-save-row { display:grid; grid-template-columns:minmax(0,1fr); margin-block-start:5px; }

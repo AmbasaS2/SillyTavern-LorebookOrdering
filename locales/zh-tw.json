@@ -122,7 +122,7 @@
   "stlo.jev.draftShared": "共用設定有尚未儲存的變更。",
   "stlo.jev.draftCharacterChanged": "目前角色已變更。請重新開啟 Jev 設定以變更其開關。",
   "stlo.jev.adaptiveThreshold": "切換門檻（預估輸入權杖數）",
-  "stlo.jev.adaptiveHelp": "預估輸入量不超過門檻時判定全量。超過門檻，或個別項目超過請求上限時，判定搜尋結果和補充記憶候選。\n\n世界書向量搜尋不可用或沒有候選時，判定全量。\n\n此門檻適用於 Jev 的輸入。實際注入量由獨立的 Jev 總預算限制。",
+  "stlo.jev.adaptiveHelp": "預估輸入量不超過門檻時判定全量。超過門檻，或個別項目超過請求上限時，判定搜尋結果和補充記憶候選。\n\n世界書向量搜尋不可用或沒有候選時，判定全量。\n\n此門檻適用於 Jev 的輸入。實際注入量由獨立的 Jev 總預算限制。\n\n兩階段閱讀僅估算第一階段的輸入量。",
   "stlo.jev.adaptiveEstimate": "自適應全量計畫估算",
   "stlo.jev.adaptiveRoute": "候選路徑",
   "stlo.jev.adaptiveCoverageRoute": "原生命中＋記憶補充",
@@ -408,6 +408,9 @@
   "stlo.jev.readingModeSummary": "摘要閱讀",
   "stlo.jev.readingModeTwoStage": "摘要篩選後閱讀全文",
   "stlo.jev.readingModeInherit": "跟隨共用設定",
-  "stlo.jev.readingModeHelp": "使用現有的 Summary/Result 段落，否則閱讀全文。兩階段模式複核入選原文。自動切換估算第一階段；注入預算仍按原文計算。",
-  "stlo.jev.readingModeBookHelp": "僅對此世界書覆寫共用閱讀方式。"
+  "stlo.jev.readingModeHelp": "沒有摘要時閱讀全文。預設注入原始條目。",
+  "stlo.jev.readingModeBookHelp": "僅對此世界書覆寫共用閱讀方式。",
+  "stlo.jev.readingModeFullDescription": "閱讀完整條目後進行選擇。",
+  "stlo.jev.readingModeSummaryDescription": "根據標題和 Summary/Result 進行選擇。",
+  "stlo.jev.readingModeTwoStageDescription": "先用摘要篩選候選，再閱讀原文作最終選擇。"
 }

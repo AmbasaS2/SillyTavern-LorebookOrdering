@@ -2437,6 +2437,30 @@ function infoHelp(key, fallback) {
     return `<details class="stlo-info"><summary aria-label="Show help" data-i18n="[aria-label]stlo.ui.showHelp">i</summary><div class="stlo-info-body"><small data-i18n="${key}">${fallback}</small></div></details>`;
 }
 
+
+function jevReadingOptions(value, { book = false, prefix = '' } = {}) {
+    const options = [
+        ['full', 'Full text', 'readingModeFull', 'Read the entire entry to decide.'],
+        ['summary', 'Summary', 'readingModeSummary', 'Decide from the title and Summary/Result.'],
+        ['two-stage', 'Summary, then full text', 'readingModeTwoStage', 'Shortlist from summaries, then review the original entries.'],
+    ];
+    const base = book ? 'stlo-jev-book-reading-mode' : 'stlo-jev-reading-mode';
+    const help = `<details class="stlo-info"><summary aria-label="Show help" data-i18n="[aria-label]stlo.ui.showHelp">i</summary><div class="stlo-info-body">
+        ${options.map(([,label,key,description]) => `<small class="stlo-reading-help-row"><strong data-i18n="stlo.jev.${key}">${label}</strong><span data-i18n="stlo.jev.${key}Description">${description}</span></small>`).join('')}
+        <small class="stlo-reading-help-note" data-i18n="stlo.jev.readingModeHelp">Without a summary, Jev reads the full entry. By default, the original entry is injected.</small>
+        ${book ? '<small data-i18n="stlo.jev.readingModeBookHelp">Override the shared reading method for this lorebook only.</small>' : ''}
+    </div></details>`;
+    const choices = book ? [['inherit', 'Follow shared setting', 'readingModeInherit', ''], ...options] : options;
+    const selected = choices.some(([mode]) => mode === value) ? value : book ? 'inherit' : 'full';
+    return `<fieldset id="${base}" class="stlo-jev-reading-options${book ? ' stlo-jev-reading-book' : ''}">
+        <legend><span class="stlo-reading-legend"><span data-i18n="stlo.jev.readingMode">Reading method</span>${help}</span></legend>
+        ${choices.map(([mode,label,key,description]) => `<label class="stlo-jev-radio" for="${base}-${mode}">
+            <input type="radio" id="${base}-${mode}" name="${prefix}${base}" value="${mode}" ${mode === selected ? 'checked' : ''}>
+            <span><strong data-i18n="stlo.jev.${key}">${label}</strong>${!book && description ? `<small data-i18n="stlo.jev.${key}Description">${description}</small>` : ''}</span>
+        </label>`).join('')}
+    </fieldset>`;
+}
+
 function mountJevSettings(panel, listeners, isOpen) {
     const avatar = getJevCharacterAvatar();
     const characterName = avatar ? characters?.[this_chid]?.name || avatar : '';
@@ -2492,14 +2516,11 @@ function mountJevSettings(panel, listeners, isOpen) {
                 <div class="stlo-jev-field" id="stlo-jev-adaptive-field" ${jevOptions.mode==='adaptive'?'':'hidden'}>
                     <label for="stlo-jev-adaptive-threshold" data-i18n="stlo.jev.adaptiveThreshold">Switching threshold (estimated input tokens)</label>
                     <input type="number" id="stlo-jev-adaptive-threshold" class="text_pole textarea_compact" min="1" max="100000000" step="1" aria-describedby="stlo-jev-adaptive-help" value="${jevOptions.adaptiveThreshold??DEFAULT_JEV_ADAPTIVE_THRESHOLD}">
-                    <small id="stlo-jev-adaptive-help" data-i18n="stlo.jev.adaptiveHelp">At or below the threshold, Jev assesses all eligible entries. Above it, or if an entry exceeds the request limit, Jev assesses search hits plus extra memory candidates. Jev assesses all eligible entries if World Info vectors are unavailable or return no eligible candidates. The threshold estimates what Jev reads, and the separate injection budget limits what gets injected.</small>
+                    <small id="stlo-jev-adaptive-help" data-i18n="stlo.jev.adaptiveHelp">At or below the threshold, Jev assesses all eligible entries. Above it, or if an entry exceeds the request limit, Jev assesses search hits plus extra memory candidates. Jev assesses all eligible entries if World Info vectors are unavailable or return no eligible candidates. The threshold estimates what Jev reads, and the separate injection budget limits what gets injected.
+
+With two-stage reading, only the first pass is estimated.</small>
                 </div>
-                <div class="stlo-jev-field">
-                    <div class="stlo-field-heading"><label for="stlo-jev-reading-mode" data-i18n="stlo.jev.readingMode">Reading method</label>${infoHelp('stlo.jev.readingModeHelp', 'Summary modes use existing Summary or Result sections, with full-text fallback. Two-stage review reads shortlisted originals again; automatic switching estimates the first pass. The injection budget still uses original text.')}</div>
-                    <select id="stlo-jev-reading-mode" class="text_pole textarea_compact stlo-choice-select">
-                        ${[['full','Full text','readingModeFull'],['summary','Summary','readingModeSummary'],['two-stage','Summary, then full text','readingModeTwoStage']].map(([value,label,key])=>`<option value="${value}" data-i18n="stlo.jev.${key}" ${(jevOptions.readingMode??'full')===value?'selected':''}>${label}</option>`).join('')}
-                    </select>
-                </div>
+                ${jevReadingOptions(jevOptions.readingMode)}
                 </div>
                 <div class="world_entry_form_control stlo-section stlo-jev-advanced-section">
                 <details class="stlo-jev-advanced" id="stlo-jev-advanced"><summary data-i18n="stlo.jev.advanced">Advanced Jev settings</summary><div class="stlo-jev-advanced-body">
@@ -2586,7 +2607,6 @@ function mountJevSettings(panel, listeners, isOpen) {
     const modes = [...panel.querySelectorAll('input[name="stlo-jev-mode"]')];
     const controls = {
         adaptiveThreshold: field('adaptive-threshold'),
-        readingMode: field('reading-mode'),
         partialInjection: field('partial'),
         bonus: field('bonus'),
         recent: field('recent'),
@@ -2614,13 +2634,14 @@ function mountJevSettings(panel, listeners, isOpen) {
     const read = () => ({
         ...Object.fromEntries(Object.entries(controls).map(([key, input]) => [key, input.type === 'checkbox' ? input.checked : input.type === 'select-one' ? input.value : input.valueAsNumber])),
         mode: modeValue(),
+        readingMode: panel.querySelector('input[name="stlo-jev-reading-mode"]:checked')?.value ?? 'full',
         budget: budget.valueAsNumber,
         profile: profile.value,
         character: character?.checked,
     });
     saved = read();
 
-    const optionsChanged = draft => Object.keys(controls).concat('mode').filter(key => !Object.is(saved[key], draft[key]));
+    const optionsChanged = draft => Object.keys(controls).concat('mode','readingMode').filter(key => !Object.is(saved[key], draft[key]));
     const changeScopes = draft => ({
         character: draft.character !== saved.character,
         shared: draft.budget !== saved.budget || draft.profile !== saved.profile || optionsChanged(draft).length > 0 || promptDirty,
@@ -2679,7 +2700,7 @@ function mountJevSettings(panel, listeners, isOpen) {
         initializePrompt();
         if (!promptUi || promptUi.isBusy()) return;
         const defaults = normalizeJevOptions();
-        controls.readingMode.value = 'full';
+        field('reading-mode-full').checked = true;
         controls.recent.value = String(defaults.recent);
         controls.messageLength.value = String(defaults.messageLength);
         controls.loreLength.value = String(defaults.loreLength);
@@ -2820,7 +2841,7 @@ function createBookAdvanced(root, currentSettings, characterAvatar, showBookJev,
                 </div>
                         ${showBookJev ? `<div class="stlo-toggle-block">
                             <div class="stlo-option-line"><label class="checkbox_label stlo-checkrow" for="stlo-jev-exclude"><input type="checkbox" id="stlo-jev-exclude" ${currentSettings.jevExclude === true ? "checked" : ""}><span class="checkmark"></span><span data-i18n="stlo.jev.exclude">Exclude this lorebook from Jev</span></label>${infoHelp('stlo.jev.excludeHelp', 'This book keeps native activation, including configured vector retrieval.')}</div>
-                            <div class="stlo-jev-field"><div class="stlo-field-heading"><label for="stlo-jev-book-reading-mode" data-i18n="stlo.jev.readingMode">Reading method</label>${infoHelp('stlo.jev.readingModeBookHelp','Override the shared reading method for this lorebook only.')}</div><select id="stlo-jev-book-reading-mode" class="text_pole textarea_compact stlo-choice-select">${[['inherit','Follow shared setting','readingModeInherit'],['full','Full text','readingModeFull'],['summary','Summary','readingModeSummary'],['two-stage','Summary, then full text','readingModeTwoStage']].map(([value,label,key])=>`<option value="${value}" data-i18n="stlo.jev.${key}" ${(currentSettings.jevReadingMode??'inherit')===value?'selected':''}>${label}</option>`).join('')}</select></div>
+                            ${jevReadingOptions(currentSettings.jevReadingMode, { book: true, prefix })}
                             <div class="stlo-legacy-book" ${characterAvatar ? "hidden" : ""}>
                             <div class="stlo-option-line"><label class="checkbox_label stlo-checkrow" for="stlo-jev-recall"><input type="checkbox" id="stlo-jev-recall" ${currentSettings.jevRecall === true ? "checked" : ""}><span class="checkmark"></span><span data-i18n="stlo.jev.legacyBook">Use Jev for this book in group chats</span></label>${infoHelp('stlo.jev.legacyBookHelp', 'Applies when using this book in a group chat.')}</div>
                             </div>
@@ -2901,7 +2922,7 @@ function readBookAdvancedSettings(root, currentSettings, characterAvatar, showBo
     };
     if (showBookJev) {
         result.jevExclude = field('stlo-jev-exclude')?.checked === true;
-        const readingMode=field('stlo-jev-book-reading-mode')?.value;
+        const readingMode=root.querySelector('input[data-stlo-field^="stlo-jev-book-reading-mode-"]:checked')?.value;
         if(['inherit','full','summary','two-stage'].includes(readingMode))result.jevReadingMode=readingMode;
         if (!characterAvatar) result.jevRecall = field('stlo-jev-recall')?.checked === true;
     }

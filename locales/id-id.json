@@ -122,7 +122,7 @@
   "stlo.jev.draftShared": "Pengaturan bersama belum disimpan.",
   "stlo.jev.draftCharacterChanged": "Karakter saat ini telah berubah. Buka kembali pengaturan Jev untuk mengubah statusnya.",
   "stlo.jev.adaptiveThreshold": "Ambang peralihan (perkiraan token masukan)",
-  "stlo.jev.adaptiveHelp": "Pada atau di bawah ambang, Jev menilai semua entri yang memenuhi syarat. Jika ambang atau batas permintaan per entri terlampaui, Jev menilai hasil pencarian dan kandidat ingatan tambahan.\n\nJika pencarian vektor World Info tidak tersedia atau tidak menemukan kandidat, Jev menilai semua entri yang memenuhi syarat.\n\nAmbang ini berlaku untuk masukan Jev. Anggaran total Jev membatasi konten yang disisipkan.",
+  "stlo.jev.adaptiveHelp": "Pada atau di bawah ambang, Jev menilai semua entri yang memenuhi syarat. Jika ambang atau batas permintaan per entri terlampaui, Jev menilai hasil pencarian dan kandidat ingatan tambahan.\n\nJika pencarian vektor World Info tidak tersedia atau tidak menemukan kandidat, Jev menilai semua entri yang memenuhi syarat.\n\nAmbang ini berlaku untuk masukan Jev. Anggaran total Jev membatasi konten yang disisipkan.\n\nDalam dua tahap, hanya tahap pertama yang diperkirakan.",
   "stlo.jev.adaptiveEstimate": "Perkiraan rencana lengkap adaptif",
   "stlo.jev.adaptiveRoute": "Jalur kandidat",
   "stlo.jev.adaptiveCoverageRoute": "Hasil bawaan + pelengkap ingatan",
@@ -408,6 +408,9 @@
   "stlo.jev.readingModeSummary": "Ringkasan",
   "stlo.jev.readingModeTwoStage": "Ringkasan lalu teks lengkap",
   "stlo.jev.readingModeInherit": "Ikuti pengaturan bersama",
-  "stlo.jev.readingModeHelp": "Gunakan bagian Summary/Result yang ada atau teks lengkap jika tidak tersedia. Tahap kedua membaca ulang sumber terpilih. Peralihan otomatis memperkirakan tahap pertama; anggaran injeksi memakai teks asli.",
-  "stlo.jev.readingModeBookHelp": "Ubah metode hanya untuk lorebook ini."
+  "stlo.jev.readingModeHelp": "Jika tidak ada ringkasan, Jev membaca entri lengkap. Secara default, entri asli disuntikkan.",
+  "stlo.jev.readingModeBookHelp": "Ubah metode hanya untuk lorebook ini.",
+  "stlo.jev.readingModeFullDescription": "Baca seluruh entri sebelum memilih.",
+  "stlo.jev.readingModeSummaryDescription": "Pilih berdasarkan judul dan Summary/Result.",
+  "stlo.jev.readingModeTwoStageDescription": "Saring dari ringkasan, lalu tinjau teks asli."
 }
