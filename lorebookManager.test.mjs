@@ -22,10 +22,12 @@ function harness({ failWrite = false, failVerify = false, selected = '0' } = {})
     const disk = new Map([['Book', structuredClone(original)]]);
     const cache = new Map([['Book', structuredClone(original)]]);
     const writes = [], reads = [], rebinds = [];
+    let decisionClears = 0;
     let nativeEditor = structuredClone(original);
     const state = { scanWorldSettings: new Map([['Book', {}]]), scanBudgetWorlds: new Set(['Book']), scanHasExplicitBudgets: true };
     const vm = {
         withSlothLorebookWriteLane, structuredClone, selectedNativeWorld, rebindNativeWorldAfterWrite,
+        jevDecisionCache: { clear() { decisionClears++; } },
         document: { getElementById: () => ({value:selected}) },
         showWorldEditor: async name => { rebinds.push(name); nativeEditor = structuredClone(cache.get(name)); },
         toastr: { warning() {} }, translate: x=>x, slothToastTitle: ()=> 'STLO',
@@ -53,7 +55,7 @@ function harness({ failWrite = false, failVerify = false, selected = '0' } = {})
         console: { error() {}, warn() {} },
     };
     const api = runInNewContext(helpers + patchHelper + '\n({equalBookSetting, changedBookFields, setLorebookSettings})', vm);
-    return { ...api, disk, cache, original, writes, reads, state, rebinds, nativeEdit: async () => { nativeEditor.entries[0].content='native after STLO'; disk.set('Book',structuredClone(nativeEditor)); } };
+    return { ...api, disk, cache, original, writes, reads, state, rebinds, decisionClears:()=>decisionClears, nativeEdit: async () => { nativeEditor.entries[0].content='native after STLO'; disk.set('Book',structuredClone(nativeEditor)); } };
 }
 
 test('manager diffs nested data by value and leaves unchanged settings untouched', () => {
@@ -73,6 +75,7 @@ test('verified native save patches only changed STLO values, preserves lore and 
     assert.deepEqual(h.writes, ['Book']);
     assert.deepEqual(h.reads, ['Book', 'Book']);
     assert.deepEqual(h.rebinds,['Book']);
+    assert.equal(h.decisionClears(),1);
     await h.nativeEdit();
     assert.equal(h.disk.get('Book').entries[0].content,'native after STLO');
     assert.equal(h.disk.get('Book').stlo.budget,6000,'subsequent native edit preserves verified STLO budget');
@@ -84,6 +87,7 @@ test('silent native write failure is not reported as a successful save', async (
     const h = harness({ failWrite: true });
     assert.equal(await h.setLorebookSettings('Book', { budget: 6000 }), false);
     assert.deepEqual(h.disk.get('Book'), h.original);
+    assert.equal(h.decisionClears(),0);
     assert.equal(h.cache.has('Book'), false);
     assert.equal(h.state.scanWorldSettings.size, 0);
 });

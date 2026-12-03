@@ -133,12 +133,13 @@ export function compactJevKeys(keys) {
 
 // Recognize existing, explicitly headed summary/result sections only. An
 // unstructured entry (including NPC profiles) remains a full-text candidate.
-export function extractJevSummary(content) {
-    if(typeof content!=='string')return '';
-    const kinds=new Map([
+const JEV_SUMMARY_HEADINGS=new Map([
         ['recall summary',0],['summary',1],['결과 요약',1],['요약',1],['要約',1],['摘要',1],['概要',1],['résumé',1],['zusammenfassung',1],['resumen',1],['ringkasan',1],['краткое содержание',1],
         ['result',2],['outcome',2],['결과',2],['結果',2],['结果',2],['résultat',2],['ergebnis',2],['resultado',2],['hasil',2],['результат',2],
     ]);
+export function extractJevSummary(content) {
+    if(typeof content!=='string')return '';
+    const kinds=JEV_SUMMARY_HEADINGS;
     const lines=content.split(/\r?\n/u), sections=[];
     let active=null,fence=null;
     const finish=()=>{if(active){const value=active.lines.join('\n').trim();sections.push({kind:active.kind,value});active=null;}};

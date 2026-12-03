@@ -337,7 +337,7 @@ Choose Strict, Balanced or Generous, or use a custom prompt.<br />Prompts can be
 
 #### 2. What does Jev read, and how does it choose memories?
 
-**① First, it reads.**<br />Recent dialogue + always-on background + original candidate lore are sent to Jev.<br />Only eligible entries in active lorebooks are considered; disabled entries are excluded.
+**① First, it reads.**<br />Recent dialogue + always-on background + candidate lore in the selected reading mode are sent to Jev.<br />Only eligible entries in active lorebooks are considered; disabled entries are excluded.
 
 **② It picks the lore needed now.**<br />Jev assesses each candidate individually for inclusion or exclusion in the current scene.<br />The relevance scores of selected entries are also considered.
 
@@ -855,7 +855,7 @@ Jev가 읽은 입력, 전문 기준 예산, 실제 RP에 들어간 개별 본문
 
 #### 2. Jev는 대체 뭘 읽고, 어떻게 기억을 고를까?
 
-<b>① 먼저 읽습니다.</b><br />최근 대화 + 상시 주입 배경 + 판정 대상 로어의 원문을 Jev에 보냅니다.<br />활성화된 로어북의 판정 가능한 항목만 대상이고, 비활성 항목은 제외합니다.
+<b>① 먼저 읽습니다.</b><br />최근 대화 + 상시 주입 배경 + 읽기 방식에 따른 판정 대상 로어를 Jev에 보냅니다.<br />활성화된 로어북의 판정 가능한 항목만 대상이고, 비활성 항목은 제외합니다.
 
 <b>② 지금 필요한 로어를 고릅니다.</b><br />Jev가 후보 하나하나를 보고 이번 장면에 포함할지 제외할지 판단합니다.<br />선택된 로어의 관련성 점수도 반영합니다.
 
