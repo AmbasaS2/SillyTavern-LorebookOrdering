@@ -2,6 +2,13 @@
 
 **← [Back to README](README.md)**
 
+## 2.2.4-ambasa.28 — Per-book always-on policy (2026-12-03)
+
+- Add mutually exclusive Inherit, Protect, Guarantee and Exempt choices with localized help in book Advanced settings. Keep the global protection default and all stored entry flags.
+- Guaranteed constants are admitted first and charged to both World Info and book budgets even when over cap; exempt constants do not charge either budget. Jev limits and native activation rules remain independent. Whole-book exemption takes precedence.
+- Reuse the existing scan and dialog paths; no new listeners, observers, polling or provider calls. Requires structured World Info scan support. Switching policies may cause native timed effects to be re-evaluated once.
+- Browser report regression now waits for the existing lazy details rendering before checking the exact provider usage value.
+
 ## 2.2.4-ambasa.27 — Per-lorebook budget exemption (2026-12-03)
 
 - Add Ignore budget to the maximum-injection selector; no number is required. Keep saved entry flags, native activation conditions and Jev's separate cap.

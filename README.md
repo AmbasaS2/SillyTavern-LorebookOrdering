@@ -47,7 +47,16 @@ Extensions menu → **Lorebook Budget Management → Budget** → Choose and add
 
 **Injection budget:** The maximum number of tokens allowed for one book.<br />Choose No individual limit or Ignore budget to hide the number field.<br />Percentage modes show the converted token amount.
 
-**Protect always-on entries first:** Turn this on if you want blue-light entries considered first. (Off by default)
+**Protect always-on entries first:** Global default (off by default).
+
+**Always-on entries (per-book Advanced settings):** Choose exactly one option. Click **i** for details.
+
+- **Follow global setting:** Keep the global protection preference.
+- **🔵 Protect first:** Prioritize blue entries within the shared and individual budgets. Whole entries may still be dropped.
+- **🔵 Guarantee injection:** Keep eligible blue entries even if they exceed those budgets. Their tokens still count, so optional lore can lose its remaining budget.
+- **🔵 Exclude from budget:** Keep eligible blue entries without charging those budgets. Optional lore can use the remaining full allocation.
+
+Example: book cap 5,000, blue entries 6,000 → protect: up to 5,000 (optional lore may use gaps); guarantee: 6,000 and no ordinary budget; exclude: 6,000 plus up to 5,000 ordinary lore, subject to the shared budget. Whole-book Ignore budget takes precedence. Existing activation conditions, native per-entry Ignore budget flags, Jev's separate limit, and model context limits still apply.
 
 Choose a book from the picker, then click Add lorebook.<br />Expand Advanced settings in that row to edit other settings, and click Save Settings!
 
@@ -77,7 +86,7 @@ These settings consider the important books first.<br />The 2,000 tokens are a *
 <details>
 <summary>💡 Want to know more about budget settings?</summary>
 
-Percentages range from 1 to 100%; fixed token amounts must be positive integers.<br />Protect always-on entries first applies to every book.<br />See ⑤ for order adjustment, random trimming and group settings.<br />If you don't use Jev, normal keyword/vector activation remains in use. Ignore budget changes only STLO settings and scan-local copies, not the saved entry flags. It does not expand the model context. Switching this mode can cause the host to re-evaluate existing sticky/cooldown effects once because its scan-entry hashes change.
+Percentages range from 1 to 100%; fixed token amounts must be positive integers.<br />The global protection switch is the default for books that follow global settings.<br />See ⑤ for order adjustment, random trimming and group settings.<br />If you don't use Jev, normal keyword/vector activation remains in use. Ignore budget changes only STLO settings and scan-local copies, not the saved entry flags. It does not expand the model context. Switching this mode can cause the host to re-evaluate existing sticky/cooldown effects once because its scan-entry hashes change.
 
 </details>
 
@@ -144,7 +153,7 @@ Start with all lorebook entries.<br />Consider automatic switching in ⑥ only w
 <details>
 <summary>🧮 How are budgets applied?</summary>
 
-The total World Info budget, per-book budget and total Jev budget must all be satisfied.<br />Individual book caps serve as preferred allocation targets, and unused space is shared.
+World Info and per-book limits apply except for explicitly guaranteed or exempt entries. Jev's total budget always applies to its managed entries (except Outlets).<br />Individual book caps serve as preferred allocation targets, and unused space is shared.
 
 For example, if Memory has a maximum of 3,000 tokens and blue-light entries use 2,000, additional memories can use at most 1,000 tokens.<br />The total and Jev budgets must still be met.<br />Full text is injected by default; even with partial injection, budgeting still uses the full original text.
 
@@ -248,9 +257,9 @@ Budget → Select a numeric budget mode in the book's row → Open Advanced sett
 
 Random trimming shuffles the budget-processing order of already activated entries.
 
-When always-on protection is off and Jev does not apply to the book, blue-light entries can also be randomly trimmed.
+When no always-on policy or global protection is enabled and Jev does not apply to the book, blue-light entries can also be randomly trimmed.
 
-When always-on protection is enabled or Jev applies to the book, blue-light entries keep their order, and only ordinary entries activated through the normal method are shuffled.<br />Jev-selected entries retain their assessment order.
+When a book has an always-on policy, global protection is enabled, or Jev applies to the book, blue-light entries keep their order, and only ordinary entries activated through the normal method are shuffled.<br />Jev-selected entries retain their assessment order.
 
 #### 🎭 Different settings for each speaking character in a group chat
 
@@ -512,7 +521,16 @@ https://github.com/AmbasaS2/SillyTavern-LorebookOrdering
 
 <b>주입 예산:</b> 책 한 권에 허용할 최대 토큰 수입니다.<br />개별 제한 없음 또는 예산 무시를 선택하면 수치 입력란이 숨겨집니다.<br />비율 방식에서는 환산 토큰 수를 확인할 수 있습니다.
 
-<b>상시 주입 우선 보호:</b> 파란불을 먼저 챙기고 싶을 때 켜세요. (기본 꺼짐)
+<b>상시 주입 우선 보호:</b> 전체 책의 기본값입니다. (기본 꺼짐)
+
+<b>로어북별 상시 주입 항목 관리:</b> 해당 책의 세부 설정에서 하나만 선택합니다. i에서 각 설명을 확인하세요.
+
+- <b>기본 설정 따르기:</b> 전역 상시 주입 우선 보호 설정을 따릅니다.
+- <b>🔵 상시 주입 항목 우선 보호:</b> 전체·책별 예산 안에서 파란불부터 배정합니다. 예산 초과 시 파란불도 제외될 수 있습니다.
+- <b>🔵 상시 주입 항목 주입 보장:</b> 전체·책별 예산을 넘겨도 발동 조건을 충족한 파란불은 유지합니다. 토큰은 차감하므로 일반 로어의 예산이 줄어듭니다.
+- <b>🔵 상시 주입 항목 예산 제외:</b> 파란불을 유지하면서 두 예산에 합산하지 않습니다. 일반 로어에 기존 예산을 사용할 수 있습니다.
+
+예산 5,000토큰, 파란불 6,000토큰이라면 우선 보호는 최대 5,000(자투리 예산은 일반 로어에 사용 가능), 주입 보장은 6,000 + 일반 0, 예산 제외는 6,000 + 일반 최대 5,000입니다. 전체 예산, 모델 컨텍스트 및 Jev 한도는 별도로 고려하세요. 책 전체 예산 무시가 우선하며 원래 엔트리별 예산 무시 및 발동 조건은 유지됩니다.
 
 로어북 선택란에서 책을 선택한 뒤 로어북 추가를 누르세요.<br />세부 설정은 해당 행에서 펼쳐 수정하고 설정 저장을 누르세요!
 
@@ -542,7 +560,7 @@ https://github.com/AmbasaS2/SillyTavern-LorebookOrdering
 <details>
 <summary>💡 예산 설정을 더 알고 싶다면</summary>
 
-비율은 1\~100%, 직접 토큰 수는 양의 정수입니다.<br />상시 주입 우선 보호는 모든 책에 공통 적용됩니다.<br />순서, 무작위 제외, 그룹 설정은 ⑤번을 참고하세요.<br />Jev를 쓰지 않는다면 기존 키워드/벡터 호출을 그대로 사용합니다. 예산 무시는 STLO 설정과 스캔 중 임시 복사본에만 적용하며, 저장된 엔트리의 개별 예산 무시 값은 변경하지 않습니다. 모델의 전체 컨텍스트 한도는 늘어나지 않습니다. 이 모드를 전환하면 호스트의 스캔 엔트리 해시가 달라져 기존 Sticky/Cooldown 효과가 한 차례 재평가될 수 있습니다.
+비율은 1\~100%, 직접 토큰 수는 양의 정수입니다.<br />전역 상시 주입 우선 보호는 기본 설정 따르기를 선택한 책에 적용됩니다.<br />순서, 무작위 제외, 그룹 설정은 ⑤번을 참고하세요.<br />Jev를 쓰지 않는다면 기존 키워드/벡터 호출을 그대로 사용합니다. 예산 무시는 STLO 설정과 스캔 중 임시 복사본에만 적용하며, 저장된 엔트리의 개별 예산 무시 값은 변경하지 않습니다. 모델의 전체 컨텍스트 한도는 늘어나지 않습니다. 이 모드를 전환하면 호스트의 스캔 엔트리 해시가 달라져 기존 Sticky/Cooldown 효과가 한 차례 재평가될 수 있습니다.
 </details>
 
 ---
@@ -606,7 +624,7 @@ https://nano-gpt.com/api/subscription/v1
 <details>
 <summary>🧮 예산은 어떻게 적용될까?</summary>
 
-전체 월드 인포 예산, 책별 예산, Jev 총예산을 모두 만족해야 합니다.<br />책별 최대치는 우선 배정의 기준이며 남는 공간은 공유합니다.
+주입 보장·예산 제외 등 명시적인 예외를 제외하면 전체·책별 예산을 지켜야 합니다. Jev 적용 항목은 Outlet을 제외하고 Jev 총예산을 지켜야 합니다.<br />책별 최대치는 우선 배정의 기준이며 남는 공간은 공유합니다.
 
 예를 들어 Memory의 최대 3,000토큰 중 파란불에 2,000토큰을 썼다면 추가 기억은 최대 1,000토큰입니다.<br />전체 예산과 Jev 예산도 충족해야 합니다.<br />기본은 전문 주입이며 부분 주입을 사용해도 전문 기준 예산은 그대로입니다.
 
@@ -707,9 +725,9 @@ Jev가 읽은 입력, 전문 기준 예산, 실제 RP에 들어간 개별 본문
 
 무작위 제외는 이미 발동한 항목의 예산 처리 순서를 섞는 기능입니다.
 
-상시 주입 우선 보호가 꺼져 있고 Jev도 적용되지 않은 책은 파란불도 무작위 제외 대상이 됩니다.
+로어북별 상시 주입 설정이 기본이고 전역 우선 보호가 꺼져 있으며 Jev도 적용되지 않은 책은 파란불도 무작위 제외 대상이 됩니다.
 
-상시 주입 우선 보호를 켜거나 해당 책에 Jev를 적용하면 파란불 순서는 유지하고, 기존 방식으로 발동한 일반 항목만 섞습니다.<br />Jev가 고른 항목은 판정 순서를 유지합니다.
+로어북별 상시 주입 보호·보장·예산 제외를 선택하거나 전역 우선 보호 또는 Jev를 적용하면 파란불 순서는 유지하고, 기존 방식으로 발동한 일반 항목만 섞습니다.<br />Jev가 고른 항목은 판정 순서를 유지합니다.
 
 #### 🎭 그룹 채팅에서 발언 캐릭터마다 다르게
 

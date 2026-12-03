@@ -43,6 +43,7 @@ const DEFAULT_LOREBOOK_SETTINGS = {
     characterOverrides: {},  // Character-specific priority overrides for group chats
     onlyWhenSpeaking: false,  // Only activate in group chats when assigned characters are speaking
     randomTrim: false,
+    alwaysOnPolicy: 'inherit', // 'inherit' | 'protect' | 'guarantee' | 'exempt'
     vectorThreshold: null,
     vectorThresholdEnabled: false, // opt-in: old saved thresholds must not silently reactivate paid calls
     jevRecall: false,
@@ -2705,6 +2706,9 @@ function bookField(root, id) {
 }
 
 function createBookAdvanced(root, currentSettings, characterAvatar, showBookJev, prefix) {
+    const policies = ['inherit', 'protect', 'guarantee', 'exempt'];
+    const policy = policies.includes(currentSettings.alwaysOnPolicy) ? currentSettings.alwaysOnPolicy : 'inherit';
+    const policyLabels = ['Follow global setting', '🔵 Protect first', '🔵 Guarantee injection', '🔵 Exclude from budget'];
     root.innerHTML = `
             <div class="world_entry_form_control stlo-section">
                 <div class="stlo-toggle-block">
@@ -2751,6 +2755,10 @@ function createBookAdvanced(root, currentSettings, characterAvatar, showBookJev,
                             </details>
                         </div>
                     </div>
+                </div>
+                <div class="stlo-toggle-block stlo-always-on-policy">
+                    <div class="stlo-field-heading"><h4 data-i18n="stlo.alwaysOn.title">Always-on entries</h4>${infoHelp('stlo.alwaysOn.help', 'Global: follow the global protection switch. Protect: prioritize eligible blue entries, but trim them if necessary. Guarantee: retain eligible blue entries even beyond the World Info and book limits; their tokens still count. Exclude: retain them without charging either limit. Jev limits and native activation conditions still apply. Whole-book Ignore budget takes precedence.')}</div>
+                    ${policies.map((value, i) => `<label class="stlo-checkrow stlo-policy-radio" for="stlo-always-on-${value}"><input type="radio" id="stlo-always-on-${value}" name="${prefix}always-on-policy" value="${value}" ${policy === value ? 'checked' : ''} ${!showBookJev && value !== 'inherit' ? 'disabled' : ''}><span data-i18n="stlo.alwaysOn.${value}">${policyLabels[i]}</span></label>`).join('')}
                 </div>
                 <div class="stlo-toggle-block">
                     <label class="checkbox_label stlo-checkrow" for="${SELECTORS.LOREBOOK_RANDOM_TRIM}">
@@ -2830,7 +2838,9 @@ function readBookAdvancedSettings(root, currentSettings, characterAvatar, showBo
     // A collapsed or unopened drawer does not discard its saved assignments.
     const characterOverrides = getCharacterOverrides(root, currentSettings.characterOverrides || {});
     if (characterOverrides === null) return null;
+    const policy = root.querySelector('input[data-stlo-field^="stlo-always-on-"]:checked')?.value;
     const result = {
+        alwaysOnPolicy: ['inherit', 'protect', 'guarantee', 'exempt'].includes(policy) ? policy : (currentSettings.alwaysOnPolicy ?? 'inherit'),
         orderAdjustment, characterOverrides,
         orderAdjustmentGroupOnly: field('lorebook-order-adjustment-group-only').checked,
         onlyWhenSpeaking: field('lorebook-only-when-speaking').checked,
@@ -3641,20 +3651,27 @@ async function applyPriorityOrdering(eventData, stillCurrent = () => true) {
         // Never change saved flags, activation conditions, or other scans.
         if (HAS_WORLDINFO_SCAN_DONE) {
             const exempt = new Set();
+            const policies = new Map();
             for (const [world, settings] of settingsCache) {
                 const override = speaker && settings?.characterOverrides?.[speaker];
                 const mode = override?.budgetMode && override.budgetMode !== 'default'
                     ? override.budgetMode : settings?.budgetMode;
                 if (mode === 'ignore_budget') exempt.add(world);
+                if (['protect', 'guarantee', 'exempt'].includes(settings.alwaysOnPolicy)) policies.set(world, settings.alwaysOnPolicy);
             }
-            if (exempt.size && arrays.some(list => list.some(entry => entry && !entry.disable && exempt.has(entry.world)))) {
+            if ((exempt.size || policies.size) && arrays.some(list => list.some(entry => entry && !entry.disable &&
+                (exempt.has(entry.world) || (entry.constant === true && policies.has(entry.world)))))) {
                 for (const list of arrays) for (let i = 0; i < list.length; i++) {
                     const entry = list[i];
                     if (!entry || entry.disable) continue;
-                    if (exempt.has(entry.world)) {
-                        list[i] = { ...entry, ignoreBudget: true, __stloBookBudgetExempt: true };
+                    const policy = entry.constant === true ? policies.get(entry.world) : undefined;
+                    const mark = policy ? { __stloAlwaysOnPolicy: policy } : {};
+                    if (exempt.has(entry.world) || policy === 'exempt') {
+                        list[i] = { ...entry, ...mark, ignoreBudget: true, __stloBookBudgetExempt: true };
                     } else if (!entry.ignoreBudget) {
-                        list[i] = { ...entry, ignoreBudget: true, __stloReservedBudgetScan: true };
+                        list[i] = { ...entry, ...mark, ignoreBudget: true, __stloReservedBudgetScan: true };
+                    } else if (policy) {
+                        list[i] = { ...entry, ...mark };
                     }
                 }
             }
@@ -3888,7 +3905,7 @@ function registerPerLoopBudgetTrimmer() {
                 }
                 const jev = run?.selection;
                 const bookExemptScan = (sorted ?? [...(entries instanceof Map ? entries.values() : [])])
-                    .some(entry => entry?.__stloBookBudgetExempt === true || entry?.__stloReservedBudgetScan === true);
+                    .some(entry => entry?.__stloBookBudgetExempt === true || entry?.__stloReservedBudgetScan === true || entry?.__stloAlwaysOnPolicy);
                 context = { run, jev, protect: getProtectAlwaysOn(), settings, worlds, addWorld, bookExemptScan,
                     contextSize: jev?.contextSize ?? (typeof getMaxContextSize === 'function' ? getMaxContextSize() : null) };
                 if (identity) budgetScans.set(identity, context);
@@ -3984,6 +4001,7 @@ function registerPerLoopBudgetTrimmer() {
                         delete entry.__stloReservedJev;
                         delete entry.__stloReservedBudgetScan;
                         delete entry.__stloBookBudgetExempt;
+                        delete entry.__stloAlwaysOnPolicy;
                     }
                 };
                 if (!reserved && !hasExplicitBudgets && !jev?.worlds.size && !bookExemptScan) {
@@ -4033,9 +4051,16 @@ function registerPerLoopBudgetTrimmer() {
                     const bRank = jev?.accepted.get(jevEntryKey(b.entry));
                     return (aRank ?? -1) - (bRank ?? -1) || orderDescending(a, b);
                 };
-                const originallyIgnored = e =>
-                    scanEntries.get(jevEntryKey(e))?.__stloBookBudgetExempt === true ||
-                    (e.ignoreBudget === true && e.__stloReservedConstant !== true && e.__stloReservedJev !== true && e.__stloReservedBudgetScan !== true);
+                const sourceEntry = e => scanEntries.get(jevEntryKey(e)) ?? e;
+                const policy = e => sourceEntry(e).__stloAlwaysOnPolicy ?? e.__stloAlwaysOnPolicy;
+                const guaranteed = e => e.constant === true && policy(e) === 'guarantee';
+                const protectedConstant = e => e.constant === true && (protect || Boolean(policy(e)));
+                const originallyIgnored = e => {
+                    const source = sourceEntry(e);
+                    const reserved = x => x.__stloReservedConstant === true || x.__stloReservedJev === true || x.__stloReservedBudgetScan === true;
+                    return source.__stloBookBudgetExempt === true || e.__stloBookBudgetExempt === true ||
+                        (e.ignoreBudget === true && !reserved(e) && !reserved(source));
+                };
 
                 // Preserve ordinary per-book ordering. Spend the remaining
                 // budget on Jev picks in relevance order.
@@ -4054,7 +4079,7 @@ function registerPerLoopBudgetTrimmer() {
                             target.push(item);
                         }
                         let sorted;
-                        if (protect || jev?.worlds.has(world)) {
+                        if (protect || jev?.worlds.has(world) || native.some(x => protectedConstant(x.entry))) {
                             const always = native.filter(x => x.entry.constant === true).sort(orderDescending);
                             const optional = native.filter(x => x.entry.constant !== true);
                             if (settings.randomTrim) shuffleInPlace(optional);
@@ -4066,12 +4091,14 @@ function registerPerLoopBudgetTrimmer() {
                             else sorted.sort(orderDescending);
                         }
                         sorted.push(...selected.sort(recallOrder));
+                        // A guaranteed constant is charged before any optional entry.
+                        sorted.sort((a,b) => Number(guaranteed(b.entry)) - Number(guaranteed(a.entry)));
 
                         let used = 0;
                         for (const item of sorted) {
                             if (originallyIgnored(item.entry)) continue;
                             const tokens = await countBudgetTokens(item.entry);
-                            if (used + tokens <= perBudget) used += tokens;
+                            if (guaranteed(item.entry) || used + tokens <= perBudget) used += tokens;
                             else discard(item,'book');
                         }
                     }
@@ -4087,7 +4114,7 @@ function registerPerLoopBudgetTrimmer() {
                         else native.push(item);
                     }
                     let used = 0;
-                    for (const item of [...constants.sort(nativeOrder), ...native.sort(nativeOrder), ...selected.sort(recallOrder)]) {
+                    for (const item of [...constants.sort((a,b) => Number(guaranteed(b.entry)) - Number(guaranteed(a.entry)) || nativeOrder(a,b)), ...native.sort(nativeOrder), ...selected.sort(recallOrder)]) {
                         const tokens = await countBudgetTokens(item.entry);
                         if (used + tokens <= jev.budget) used += tokens;
                         else discard(item,'jev');
@@ -4103,16 +4130,17 @@ function registerPerLoopBudgetTrimmer() {
                     // the sticky-effect buffer for every comparison.
                     const active = [...entries].map(([key, entry]) => {
                         let sticky = 0;
-                        if (!protect || entry.constant !== true) {
+                        if (!protectedConstant(entry)) {
                             try { sticky = timed?.isEffectActive?.('sticky', entry) ? 1 : 0; }
                             catch { /* Keep the original Order fallback. */ }
                         }
                         return { key, entry, sticky };
                     });
                     active.sort((a, b) => {
-                        if (protect && (a.entry.constant === true) !== (b.entry.constant === true)) {
-                            return a.entry.constant === true ? -1 : 1;
-                        }
+                        const mustKeep = Number(guaranteed(b.entry)) - Number(guaranteed(a.entry));
+                        if (mustKeep) return mustKeep;
+                        const first = Number(protectedConstant(b.entry)) - Number(protectedConstant(a.entry));
+                        if (first) return first;
                         const stickyDiff = b.sticky - a.sticky;
                         if (stickyDiff) return stickyDiff;
                         // Core source precedence remains intact for native
@@ -4124,7 +4152,7 @@ function registerPerLoopBudgetTrimmer() {
                     for (const item of active) {
                         if (originallyIgnored(item.entry)) continue;
                         const tokens = await countBudgetTokens(item.entry);
-                        if (used + tokens <= totalBudget) used += tokens;
+                        if (guaranteed(item.entry) || used + tokens <= totalBudget) used += tokens;
                         else discard(item,'world');
                     }
                 }

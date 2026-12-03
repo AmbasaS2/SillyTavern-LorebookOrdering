@@ -10,12 +10,12 @@ function registerTests(test, assert, source, fitJevRecall, jevEntryKey) {
         return new Function(...Object.keys(context), match[0]+'\nreturn '+name)(...Object.values(context));
     }
     const mk = (world, uid, tokens, more={}) => ({world,uid,order:100,content:world+uid,tokens,...more});
-    function harness(settings, supported=true, jev=null, speaker=null) {
+    function harness(settings, supported=true, jev=null, speaker=null, globalProtect=true) {
         const state={currentSpeakingCharacter:speaker,scanWorldSettings:new Map()};
         const errors=[];
         let onScan;
         const scope={EXTENSION_STATE:state,EXTENSION_NAME:'stlo',PRIORITY_LEVELS:{DEFAULT:3},
-            HAS_WORLDINFO_SCAN_DONE:supported,jevGeneration:jev,getProtectAlwaysOn:()=>true,
+            HAS_WORLDINFO_SCAN_DONE:supported,jevGeneration:jev,getProtectAlwaysOn:()=>globalProtect,
             isCurrentJev:()=>true,getJevWorlds:()=>jev?.selection?.worlds??new Set(),
             getLorebookSettings:async world=>settings.get(world),getCachedLorebook:world=>({stlo:settings.get(world)}),
             DEBUG_STLO:false,stloDebug(){},console:{warn(...args){errors.push(args.map(String))},error(...args){errors.push(args.map(String))}},
@@ -109,6 +109,44 @@ function registerTests(test, assert, source, fitJevRecall, jevEntryKey) {
         const retained=await h.scan(sorted,sorted);
         assert.deepEqual(retained.map(e=>e.world),['World']);
     });
+    test('always-on policy distinguishes protection, guarantee and exemption within fixed book cap',async()=>{
+        for(const [policy,expected] of [['inherit',[2,3]],['protect',[1]],['guarantee',[1,2]],['exempt',[1,2,3]]]){
+            const settings=new Map([['A',{budgetMode:'fixed',budget:5000,alwaysOnPolicy:policy}]]);
+            const h=harness(settings,true,null,null,false);
+            const entries=[mk('A',1,4000,{constant:true,order:100}),mk('A',2,2000,{constant:true,order:90}),mk('A',3,3000,{order:500})];
+            const sorted=await h.prepare(entries);
+            const got=await h.scan(sorted,sorted);
+            assert.deepEqual(got.map(e=>e.uid).sort((a,b)=>a-b),expected,policy);
+            assert.equal(entries[0].ignoreBudget,undefined);
+        }
+    });
+    test('guaranteed constants consume shared budget even beyond cap; exempt constants do not',async()=>{
+        for(const policy of ['guarantee','exempt']){
+            const h=harness(new Map([['A',{budgetMode:'fixed',budget:5000,alwaysOnPolicy:policy}],['B',{budgetMode:'fixed',budget:5000}]]),true,null,null,false);
+            const sorted=await h.prepare([mk('A',1,11000,{constant:true}),mk('A',2,5000),mk('B',1,5000)]);
+            const got=await h.scan(sorted,sorted);
+            assert.deepEqual(got.map(e=>e.world+e.uid),policy==='guarantee'?['A1']:['A1','A2','B1']);
+        }
+    });
+    test('whole-book exemption wins over guarantee; original per-entry ignore remains respected',async()=>{
+        const h=harness(new Map([['A',{budgetMode:'ignore_budget',alwaysOnPolicy:'guarantee'}],['B',{budgetMode:'fixed',budget:5}]]),true,null,null,false);
+        const sorted=await h.prepare([mk('A',1,20000,{constant:true}),mk('A',2,1000),mk('B',1,800,{ignoreBudget:true}),mk('B',2,5)]);
+        assert.equal((await h.scan(sorted,sorted)).length,4);
+    });
+    test('Jev still caps guaranteed and exempt constants; preselection charges guaranteed overflow',async()=>{
+        for(const policy of ['guarantee','exempt']){
+            const h=harness(new Map([['A',{budgetMode:'fixed',budget:5000,alwaysOnPolicy:policy}],['B',{budgetMode:'default'}]]),true,null,null,false);
+            const sorted=await h.prepare([mk('A',1,7000,{constant:true}),mk('A',2,5000),mk('B',1,4000)]);
+            const accepted=await fitJevRecall(sorted,new Set(['A','B']),sorted.slice(1).map(jevEntryKey),{
+                budget:20000,worldInfoBudget:10000,bookBudgets:new Map([['A',5000],['B',null]]),countTokens:async()=>1,countEntryTokens:async e=>e.tokens});
+            assert.deepEqual([...accepted.keys()],policy==='guarantee'?[]:sorted.slice(1).map(jevEntryKey));
+            const selection={worlds:new Set(['A','B']),accepted:new Map(),budget:6000};
+            const h2=harness(new Map([['A',{budgetMode:'fixed',budget:5000,alwaysOnPolicy:policy}],['B',{budgetMode:'default'}]]),true,{selection,metrics:{trims:new Map(),limits:new Map()}},null,false);
+            const s2=await h2.prepare([mk('A',1,7000,{constant:true}),mk('B',1,100)]);
+            assert.equal((await h2.scan(s2,s2)).some(e=>e.world==='A'),false);
+        }
+    });
+
 }
 
 registerTests(test,assert,readFileSync(new URL('./index.js',import.meta.url),'utf8'),fitJevRecall,jevEntryKey);
