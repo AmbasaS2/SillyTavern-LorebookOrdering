@@ -402,5 +402,12 @@
   "stlo.metrics.modeFiltered": "搜索候选",
   "stlo.metrics.modeAdaptive": "自适应",
   "stlo.metrics.modeBudgetOnly": "仅预算管理",
-  "stlo.jev.recall": "Jev"
+  "stlo.jev.recall": "Jev",
+  "stlo.jev.readingMode": "阅读方式",
+  "stlo.jev.readingModeFull": "全文阅读",
+  "stlo.jev.readingModeSummary": "摘要阅读",
+  "stlo.jev.readingModeTwoStage": "摘要筛选后阅读全文",
+  "stlo.jev.readingModeInherit": "跟随共享设置",
+  "stlo.jev.readingModeHelp": "使用已有的 Summary/Result 段落，否则阅读全文。两阶段模式复核入选原文。自动切换估算第一阶段；注入预算仍按原文计算。",
+  "stlo.jev.readingModeBookHelp": "仅对本世界书覆盖共享阅读方式。"
 }
