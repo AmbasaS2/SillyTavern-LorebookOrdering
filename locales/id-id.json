@@ -402,5 +402,12 @@
   "stlo.metrics.modeFiltered": "Kandidat pencarian",
   "stlo.metrics.modeAdaptive": "Adaptif",
   "stlo.metrics.modeBudgetOnly": "Anggaran saja",
-  "stlo.jev.recall": "Jev"
+  "stlo.jev.recall": "Jev",
+  "stlo.jev.readingMode": "Metode membaca",
+  "stlo.jev.readingModeFull": "Teks lengkap",
+  "stlo.jev.readingModeSummary": "Ringkasan",
+  "stlo.jev.readingModeTwoStage": "Ringkasan lalu teks lengkap",
+  "stlo.jev.readingModeInherit": "Ikuti pengaturan bersama",
+  "stlo.jev.readingModeHelp": "Gunakan bagian Summary/Result yang ada atau teks lengkap jika tidak tersedia. Tahap kedua membaca ulang sumber terpilih. Peralihan otomatis memperkirakan tahap pertama; anggaran injeksi memakai teks asli.",
+  "stlo.jev.readingModeBookHelp": "Ubah metode hanya untuk lorebook ini."
 }

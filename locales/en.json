@@ -402,5 +402,12 @@
   "stlo.metrics.modeFiltered": "Search candidates",
   "stlo.metrics.modeAdaptive": "Adaptive",
   "stlo.metrics.modeBudgetOnly": "Budget only",
-  "stlo.jev.recall": "Jev"
+  "stlo.jev.recall": "Jev",
+  "stlo.jev.readingMode": "Reading method",
+  "stlo.jev.readingModeFull": "Full text",
+  "stlo.jev.readingModeSummary": "Summary",
+  "stlo.jev.readingModeTwoStage": "Summary, then full text",
+  "stlo.jev.readingModeInherit": "Follow shared setting",
+  "stlo.jev.readingModeHelp": "Summary modes use existing Summary or Result sections, with full-text fallback. Two-stage review reads shortlisted originals again; automatic switching estimates the first pass. Injection budgets use original text.",
+  "stlo.jev.readingModeBookHelp": "Override the shared reading method for this lorebook only."
 }
