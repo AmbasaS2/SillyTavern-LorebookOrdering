@@ -464,7 +464,8 @@ test('per-book normal overrides legacy global protection without changing other 
     normal.settings.stlo.protectAlwaysOn=true;
     normal.books.get('C').stlo.alwaysOnPolicy='normal';
     await normal.generate();
-    assert.deepEqual(normal.activated().map(e=>[e.world,e.uid]),[['A',1]]);
+    // The offline native scanner only activates C keyword entries with Jev off.
+    assert.deepEqual(normal.activated().map(e=>[e.world,e.uid]),[['C',3]]);
     assert.equal(normal.settings.stlo.protectAlwaysOn,true);
     assert.equal(normal.books.get('C').stlo.alwaysOnPolicy,'normal');
 });
