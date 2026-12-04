@@ -12,10 +12,11 @@ import { power_user } from '../../../power-user.js';
 import { NOTE_MODULE_NAME } from '../../../authors-note.js';
 import { POPUP_TYPE, Popup } from '../../../popup.js';
 import { addLocaleData, getCurrentLocale, translate, t, applyLocale } from '../../../i18n.js';
+import { readSecretState } from '../../../secrets.js';
 import { SlashCommand } from '../../../slash-commands/SlashCommand.js';
 import { SlashCommandParser } from '../../../slash-commands/SlashCommandParser.js';
 import { ARGUMENT_TYPE, SlashCommandArgument } from '../../../slash-commands/SlashCommandArgument.js';
-import { applyJevRecall, fitJevRecall, getJevProfileConnection, jevEntryKey, normalizeJevBudget, prepareJevRecall, requestJevRecall, getJevWorlds, normalizeJevOptions, planJevRequests, splitJevBatch, rankJevDecisions, JEV_PRESETS, isJevCandidate, selectAdaptiveJevMode, DEFAULT_JEV_ADAPTIVE_THRESHOLD, createAdaptiveCueCache, coverAdaptiveJevCandidates, applyJevExcerpts, createAdaptivePlanCache, estimateAdaptiveJevPlan, routeAdaptiveJevEstimate, withJevBookReadingModes, createJevDecisionCache, buildJevDecisionKey } from './jevRecall.mjs';
+import { applyJevRecall, fitJevRecall, getJevProfileConnection, getStoredTypeSafeJevConnection, saveJevDirectKey, jevEntryKey, normalizeJevBudget, prepareJevRecall, requestJevRecall, getJevWorlds, normalizeJevOptions, planJevRequests, splitJevBatch, rankJevDecisions, JEV_PRESETS, isJevCandidate, selectAdaptiveJevMode, DEFAULT_JEV_ADAPTIVE_THRESHOLD, createAdaptiveCueCache, coverAdaptiveJevCandidates, applyJevExcerpts, createAdaptivePlanCache, estimateAdaptiveJevPlan, routeAdaptiveJevEstimate, withJevBookReadingModes, createJevDecisionCache, buildJevDecisionKey } from './jevRecall.mjs';
 
 import { createJevPromptLibrary, mountJevPromptLibrary } from './jevPromptLibrary.mjs';
 import { markStloPopup, priorityGlyph } from './stloPopupLayout.mjs';
@@ -1858,8 +1859,12 @@ function applyJevSelection(entries, appliedKeys = null) {
     applyJevRecall(entries, run.selection.worlds, run.selection.accepted, appliedKeys);
 }
 
+let jevDirectKeySaving = null;
+
 function getJevConnection() {
-    const profileId = extension_settings[EXTENSION_NAME]?.jevProfileId;
+    const settings = extension_settings[EXTENSION_NAME];
+    if (settings?.jevConnectionMode === 'direct') return getStoredTypeSafeJevConnection(settings.jevDirectSecretId);
+    const profileId = settings?.jevProfileId;
     const profile = extension_settings.connectionManager?.profiles?.find(candidate => candidate?.id === profileId);
     return getJevProfileConnection(profile, getContext().customProviders?.apiVersion === 1);
 }
@@ -1873,6 +1878,7 @@ function jevFailureReason(error) {
     if (unavailable) return tKey('stlo.jev.unavailableHttp', 'Jev is unavailable (${0}).', unavailable[1]);
     if (message === 'No recent dialogue for Jev.') return translate(message, 'stlo.jev.noDialogue');
     if (message === 'Select a Jev connection profile.') return translate(message, 'stlo.jev.missingProfile');
+    if (message === 'No saved TypeSafe key.') return translate('No saved key', 'stlo.jev.directKeyMissing');
     if (message === 'Jev did not return a decision for every candidate.' || message === 'NanoGPT did not return readable Jev decisions.' || message === 'NanoGPT did not complete the Jev request.' || message === 'TypeSafe did not complete the Jev request.' || message === 'TypeSafe did not return readable Jev decisions.') return translate('Invalid or incomplete Jev response.', 'stlo.jev.invalidResponse');
     return translate('Recall could not be completed.', 'stlo.jev.failureReason');
 }
@@ -1941,7 +1947,8 @@ async function decideJevWithRetry(run, prepared, batches) {
         const batch = queue[0];
         const connection = getJevConnection();
         try {
-            if (!connection) throw Error('Select a Jev connection profile.');
+            if (!connection) throw Error(extension_settings[EXTENSION_NAME]?.jevConnectionMode === 'direct'
+                ? 'No saved TypeSafe key.' : 'Select a Jev connection profile.');
             updateJevReport(run, { phase: 'running', error: null,
                 requests: run.report.requests + 1,
                 estimatedInputTokens: (run.report.estimatedInputTokens ?? 0) + batch.estimatedTokens,
@@ -2495,7 +2502,14 @@ function mountJevSettings(panel, listeners, isOpen) {
                         ${infoHelp('stlo.jev.sharedScope', 'These settings apply to every character and group chat that uses Jev.')}
                     </div>
                     <div class="stlo-jev-fields stlo-jev-shared-fields">
-                        <div class="stlo-jev-field"><div class="stlo-field-heading"><label for="stlo-jev-profile" data-i18n="stlo.jev.profile">Jev connection profile</label>${infoHelp('stlo.jev.keyHelp', 'NanoGPT Custom profiles and native NanoGPT profiles with a saved key (on compatible SillyTavern builds). The subscription endpoint never uses balance; use a Subscription only key as an extra safeguard. Native profiles use the standard API. It may charge your balance depending on key and account settings. STLO never switches endpoints automatically or inherits the RP billing override. For direct Jev, save a separate Custom profile with base URL https://api.typesafe.ai/v1/systemone, bearer authentication, model jev-1.14.0 and your stored Custom TypeSafe key. No server plugin. This experimental route uses SillyTavern\'s legacy Custom transport.')}</div><select id="stlo-jev-profile" class="text_pole textarea_compact"><option value="" data-i18n="stlo.jev.chooseProfile">Select a profile</option></select><div id="stlo-jev-direct-test-row" hidden><button type="button" id="stlo-jev-direct-test" class="menu_button" data-i18n="stlo.jev.directTest">Test direct connection</button><small data-i18n="stlo.jev.directTestHelp">Sends one small synthetic TypeSafe request; provider charges may apply. No chat or lore is sent.</small></div></div>
+                        <div class="stlo-jev-field"><label for="stlo-jev-connection-method" data-i18n="stlo.jev.connectionMethod">Connection method</label><select id="stlo-jev-connection-method" class="text_pole textarea_compact"><option value="profile" data-i18n="stlo.jev.connectionProfileMode">Connection profile</option><option value="direct" data-i18n="stlo.jev.directProfile">TypeSafe direct (experimental)</option></select></div>
+                        <div id="stlo-jev-profile-row" class="stlo-jev-field"><div class="stlo-field-heading"><label for="stlo-jev-profile" data-i18n="stlo.jev.profile">Jev connection profile</label>${infoHelp('stlo.jev.keyHelp', 'NanoGPT Custom profiles and native NanoGPT profiles with a saved key (on compatible SillyTavern builds). The subscription endpoint never uses balance; use a Subscription only key as an extra safeguard. Native profiles use the standard API. It may charge your balance depending on key and account settings. STLO never switches endpoints automatically or inherits the RP billing override. For direct Jev, save a separate Custom profile with base URL https://api.typesafe.ai/v1/systemone, bearer authentication, model jev-1.14.0 and your stored Custom TypeSafe key. No server plugin. This experimental route uses SillyTavern\'s legacy Custom transport.')}</div><select id="stlo-jev-profile" class="text_pole textarea_compact"><option value="" data-i18n="stlo.jev.chooseProfile">Select a profile</option></select></div>
+                        <div id="stlo-jev-direct-key-row" class="stlo-jev-field" hidden>
+                            <div class="stlo-field-heading"><label for="stlo-jev-direct-key" data-i18n="stlo.jev.directKey">TypeSafe API key</label>${infoHelp('stlo.jev.directKeyHelp', 'The key is stored in SillyTavern, not in STLO settings. Save the key, test if desired, then save settings.')}</div>
+                            <input id="stlo-jev-direct-key" type="password" class="text_pole textarea_compact" autocomplete="new-password" spellcheck="false" maxlength="4096">
+                            <div class="stlo-jev-actions"><button type="button" id="stlo-jev-direct-key-save" class="menu_button" data-i18n="stlo.jev.directKeySave">Save key</button><small id="stlo-jev-direct-key-status" role="status"></small></div>
+                        </div>
+                        <div id="stlo-jev-direct-test-row" class="stlo-jev-field" hidden><div class="stlo-jev-actions"><button type="button" id="stlo-jev-direct-test" class="menu_button" data-i18n="stlo.jev.directTest">Test direct connection</button></div><small data-i18n="stlo.jev.directTestHelp">Sends one small synthetic TypeSafe request; provider charges may apply. No chat or lore is sent.</small></div>
                         <div class="stlo-jev-field"><div class="stlo-field-heading"><label for="stlo-jev-budget" data-i18n="stlo.jev.budget">Total Jev injection budget (tokens)</label>${infoHelp('stlo.jev.budgetHelp', 'Maximum lore tokens admitted across Jev-managed books, including always-on entries. World Info and individual book limits still apply.')}</div><input type="number" id="stlo-jev-budget" class="text_pole textarea_compact" min="1" step="1" aria-describedby="stlo-jev-budget-brief" value="${normalizeJevBudget(extension_settings[EXTENSION_NAME]?.jevBudget)}"><small id="stlo-jev-budget-brief" data-i18n="stlo.jev.budgetBrief">Maximum injected lore, including always-on entries.</small></div>
                     </div>
                 <fieldset class="stlo-jev-mode-options">
@@ -2605,15 +2619,56 @@ With two-stage reading, only the first pass is estimated.</small>
         profile.add(new Option(tr('Saved profile (unavailable)', 'unavailableProfile'), storedProfile));
     }
     profile.value = storedProfile;
+    const connectionMethod = field('connection-method');
+    connectionMethod.value = extension_settings[EXTENSION_NAME]?.jevConnectionMode === 'direct' ? 'direct' : 'profile';
+    const profileRow = field('profile-row');
+    const directKeyRow = field('direct-key-row');
+    const directKey = field('direct-key');
+    const keySave = field('direct-key-save');
+    const keyStatus = field('direct-key-status');
     const directTestRow = field('direct-test-row');
     const directTest = field('direct-test');
-    listen(directTest, 'click', async () => {
-        // Re-read the selected profile at click time; test a synthetic question,
-        // not the user's chat. No changes to settings, recall cache or RP.
+    let directTestBusy = false;
+    const inactiveWriteSupported = () => getContext().customProviders?.apiVersion === 1;
+    const storedDirect = () => getStoredTypeSafeJevConnection(extension_settings[EXTENSION_NAME]?.jevDirectSecretId);
+    const selectedDirect = () => {
+        if (connectionMethod.value === 'direct') return storedDirect();
         const candidate = extension_settings.connectionManager?.profiles?.find(item => item.id === profile.value);
-        const connection = getJevProfileConnection(candidate, getContext().customProviders?.apiVersion === 1);
-        if (connection?.provider !== 'typesafe' || directTest.disabled || !isOpen()) return;
-        directTest.disabled = true;
+        return getJevProfileConnection(candidate, inactiveWriteSupported());
+    };
+    listen(keySave, 'click', async () => {
+        if (connectionMethod.value !== 'direct' || jevDirectKeySaving || directTestBusy || !isOpen() || !directKey.value.trim()) return;
+        const key = directKey.value;
+        directKey.value = '';
+        const saving = (async () => {
+            const result = await saveJevDirectKey(key, inactiveWriteSupported(), getRequestHeaders(), AbortSignal.timeout(15000));
+            (extension_settings[EXTENSION_NAME] ??= {}).jevDirectSecretId = result.id;
+            jevDecisionCache.clear();
+            saveSettingsDebounced();
+            await readSecretState().catch(() => {});
+            return result;
+        })();
+        jevDirectKeySaving = saving;
+        refresh();
+        try {
+            const result = await saving;
+            if (isOpen()) {
+                toastr.success(tr('Key saved', 'directKeySaved'), slothToastTitle());
+                if (result.activationWarning) toastr.warning(tr('Check the active Custom key in SillyTavern. Older versions may activate newly saved keys.', 'directKeyActiveWarning'), slothToastTitle());
+            }
+        } catch {
+            if (isOpen()) toastr.error(tr('Could not save Jev key.', 'directKeySaveFailed'), slothToastTitle());
+        } finally {
+            if (jevDirectKeySaving === saving) jevDirectKeySaving = null;
+            if (isOpen()) refresh();
+        }
+    });
+    listen(directTest, 'click', async () => {
+        // Explicit synthetic test only; no RP text or automatic fallback.
+        const connection = selectedDirect();
+        if (connection?.provider !== 'typesafe' || directTest.disabled || directTestBusy || jevDirectKeySaving || !isOpen()) return;
+        directTestBusy = true;
+        refresh();
         try {
             const result = await requestJevRecall({
                 body: { model: 'typesafe/jev-1.14', state: 'The lantern is red.',
@@ -2626,7 +2681,8 @@ With two-stage reading, only the first pass is estimated.</small>
         } catch (error) {
             if (isOpen()) toastr.error(jevFailureReason(error), slothToastTitle());
         } finally {
-            if (isOpen()) directTest.disabled = false;
+            directTestBusy = false;
+            if (isOpen()) refresh();
         }
     });
 
@@ -2663,6 +2719,7 @@ With two-stage reading, only the first pass is estimated.</small>
         readingMode: panel.querySelector('input[name="stlo-jev-reading-mode"]:checked')?.value ?? 'full',
         budget: budget.valueAsNumber,
         profile: profile.value,
+        connectionMethod: connectionMethod.value,
         character: character?.checked,
     });
     saved = read();
@@ -2670,12 +2727,27 @@ With two-stage reading, only the first pass is estimated.</small>
     const optionsChanged = draft => Object.keys(controls).concat('mode','readingMode').filter(key => !Object.is(saved[key], draft[key]));
     const changeScopes = draft => ({
         character: draft.character !== saved.character,
-        shared: draft.budget !== saved.budget || draft.profile !== saved.profile || optionsChanged(draft).length > 0 || promptDirty,
+        shared: draft.budget !== saved.budget || draft.profile !== saved.profile || draft.connectionMethod !== saved.connectionMethod || optionsChanged(draft).length > 0 || promptDirty,
     });
     const isDirty = () => Object.values(changeScopes(read())).some(Boolean);
     const refresh = () => {
-        const hideTest = connections.get(profile.value)?.provider !== 'typesafe';
+        const directMode = connectionMethod.value === 'direct';
+        const busy = Boolean(jevDirectKeySaving) || directTestBusy;
+        const keyStored = Boolean(storedDirect());
+        const hideTest = !directMode && connections.get(profile.value)?.provider !== 'typesafe';
+        if (profileRow.hidden !== directMode) profileRow.hidden = directMode;
+        if (directKeyRow.hidden === directMode) directKeyRow.hidden = !directMode;
+        if (!directMode && directKey.value) directKey.value = '';
         if (directTestRow.hidden !== hideTest) directTestRow.hidden = hideTest;
+        if (connectionMethod.disabled !== busy) connectionMethod.disabled = busy;
+        if (profile.disabled !== busy) profile.disabled = busy;
+        if (directKey.disabled !== busy) directKey.disabled = busy;
+        const noKeyToSave = busy || !directKey.value.trim();
+        if (keySave.disabled !== noKeyToSave) keySave.disabled = noKeyToSave;
+        const noTest = busy || (directMode && (!keyStored || Boolean(directKey.value.trim())));
+        if (directTest.disabled !== noTest) directTest.disabled = noTest;
+        const keyText = keyStored ? tr('Key saved', 'directKeySaved') : tr('No saved key', 'directKeyMissing');
+        if (keyStatus.textContent !== keyText) keyStatus.textContent = keyText;
         const hideAdaptive = modeValue() !== 'adaptive';
         if (adaptiveField.hidden !== hideAdaptive) adaptiveField.hidden = hideAdaptive;
         const limited = controls.messageLength.valueAsNumber > 0 || controls.loreLength.valueAsNumber > 0;
@@ -2686,7 +2758,8 @@ With two-stage reading, only the first pass is estimated.</small>
         if (presetBrief.textContent !== brief) presetBrief.textContent = brief;
         const pending = changeScopes(read());
         const clean = !pending.character && !pending.shared;
-        if (saveButton.disabled !== clean) saveButton.disabled = clean;
+        const blockSave = clean || busy || (directMode && (!keyStored || Boolean(directKey.value.trim())));
+        if (saveButton.disabled !== blockSave) saveButton.disabled = blockSave;
         const state = pending.character && pending.shared ? tr('Unsaved for this character and for all Jev users.', 'draftBoth')
             : pending.character ? tr('Unsaved for this character.', 'draftCharacter')
                 : pending.shared ? tr('Unsaved shared settings.', 'draftShared') : '';
@@ -2739,8 +2812,12 @@ With two-stage reading, only the first pass is estimated.</small>
     });
 
     const save = () => {
-        if (!isOpen() || promptUi?.isBusy()) return false;
+        if (!isOpen() || promptUi?.isBusy() || jevDirectKeySaving || directTestBusy) return false;
         const draft = read();
+        if (draft.connectionMethod === 'direct' && (!storedDirect() || directKey.value.trim())) {
+            toastr.warning(tr('Save key', 'directKeySave'), slothToastTitle());
+            return false;
+        }
         const pending = changeScopes(draft);
         if (!pending.character && !pending.shared) return true;
         if (pending.character && avatar !== getJevCharacterAvatar()) {
@@ -2769,6 +2846,7 @@ With two-stage reading, only the first pass is estimated.</small>
         }
         const settings = extension_settings[EXTENSION_NAME] ??= {};
         if (draft.profile !== saved.profile) settings.jevProfileId = draft.profile;
+        if (draft.connectionMethod !== saved.connectionMethod) settings.jevConnectionMode = draft.connectionMethod;
         if (draft.budget !== saved.budget) settings.jevBudget = draft.budget;
         const changed = optionsChanged(draft);
         if (changed.length || promptState) {
@@ -2796,6 +2874,10 @@ With two-stage reading, only the first pass is estimated.</small>
     };
     listen(saveButton, 'click', save);
     refresh();
+    if (jevDirectKeySaving) {
+        const pending = jevDirectKeySaving;
+        pending.then(() => {}, () => {}).then(() => { if (isOpen()) refresh(); });
+    }
     return { isDirty, save };
 }
 
