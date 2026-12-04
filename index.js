@@ -2305,13 +2305,20 @@ async function setLorebookSettings(worldName, settings, original = null) {
                 throw Error('Lorebook changed in another editor. Save or reload it before retrying.');
             }
             const existing = loaded[EXTENSION_NAME] || {};
-            if (original && Object.entries(settings).some(([key, value]) =>
-                !equalBookSetting(existing[key], original[key]) && !equalBookSetting(existing[key], value)
-            )) {
+            // Null resets only this book's STLO metadata, using the same verified write lane.
+            const reset = settings === null;
+            if (reset && !Object.hasOwn(loaded, EXTENSION_NAME)) return true;
+            const conflict = original && (reset
+                ? !equalBookSetting(existing, original) && Object.keys(existing).length > 0
+                : Object.entries(settings).some(([key, value]) =>
+                    !equalBookSetting(existing[key], original[key]) && !equalBookSetting(existing[key], value)));
+            if (conflict) {
                 toastr.warning(translate('These settings changed in another editor. Reopen the lorebook to reload them.', 'stlo.manager.saveConflict'), slothToastTitle());
                 return false;
             }
-            const worldData = { ...loaded, [EXTENSION_NAME]: { ...existing, ...settings } };
+            const worldData = { ...loaded };
+            if (reset) delete worldData[EXTENSION_NAME];
+            else worldData[EXTENSION_NAME] = { ...existing, ...settings };
             optimistic = structuredClone(worldData);
             // Native saveWorldInfo(..., true) cancels ST's shared debounced
             // save even if a different book is pending. Use the same host
@@ -3267,7 +3274,7 @@ function mountLorebookBudget(root, worldName = null) {
     };
     const removeCard = card => {
         // A fresh, unsaved unlinked row has no membership to remove.
-        // Explicit removal of a linked or saved book persists immediately.
+        // Remove membership only after the per-book reset has been verified.
         if (card.name && (linked?.has(card.name) || index.contains(card.name))) {
             markIndex(index.remove(card.name));
             persistIndex();
@@ -3276,8 +3283,6 @@ function mountLorebookBudget(root, worldName = null) {
         byName.delete(card.name);
         cards.delete(card.element);
         card.element.remove();
-        updateChoices();
-        updateChanges();
     };
     const loadCard = async (card, name, suppliedMetadata = null) => {
         if (!alive || card.loading || !name || byName.has(name)) return;
@@ -3387,7 +3392,7 @@ function mountLorebookBudget(root, worldName = null) {
             advanced: element.querySelector('.stlo-book-advanced'), editorListeners: [], name: '', loading: false,
             dirty: false, advancedDirty: false, membershipDirty:false, manual,
         };
-        card.remove.title = tr('Remove from the managed list (keeps the lorebook and its settings)', 'remove');
+        card.remove.title = tr('Reset STLO settings and remove this book from the list (keeps lore and links)', 'remove');
         card.remove.setAttribute('aria-label', card.remove.title);
         card.drag.title = tr('Reorder books by dragging or using the up/down arrow keys (display order only)', 'reorder');
         card.drag.setAttribute('aria-label', card.drag.title);
@@ -3542,15 +3547,39 @@ function mountLorebookBudget(root, worldName = null) {
         else if (button?.classList.contains('stlo-book-remove')) {
             const card = cardFor(button);
             if (!card || card.loading) return;
-            if (card.dirty) {
+            if (card.dirty || Object.keys(card.stored ?? {}).length) {
                 const message = document.createElement('div');
                 message.className = 'stlo-confirm-panel';
-                message.textContent = tr('Discard unsaved edits and remove this row?', 'discard');
+                message.textContent = tr("Reset this book's STLO settings to defaults and remove it from the list? Unsaved edits will be discarded. The lorebook and its links will remain.", 'discard');
                 if (await markStloPopup(new Popup(message, POPUP_TYPE.CONFIRM, '', { allowVerticalScrolling: true }), 'compact').show() !== 1) return;
             }
-            if (alive && cards.has(card.element) && !saving) {
-                removeCard(card);
-                (add.disabled ? showAll : add).focus();
+            if (!alive || !cards.has(card.element) || saving) return;
+            saving = true;
+            list.inert = true;
+            showAll.disabled = true;
+            updateChoices();
+            updateChanges(tr('Saving settings…', 'saving'));
+            let removed = false, message = '';
+            try {
+                // Verify fresh storage on explicit X; an already-default book needs no write.
+                if (card.name && !await setLorebookSettings(card.name, null, card.stored ?? {})) {
+                    message = tr('Save not verified', 'failedCount') + ': ' + card.name;
+                    toastr.error(message, slothToastTitle());
+                    return;
+                }
+                if (alive && cards.has(card.element)) {
+                    removeCard(card);
+                    removed = true;
+                }
+            } finally {
+                saving = false;
+                if (alive) {
+                    list.inert = false;
+                    showAll.disabled = linked === null;
+                    updateChoices();
+                    updateChanges(message);
+                    if (removed) (add.disabled ? showAll : add).focus();
+                }
             }
         }
     }, { signal: listeners.signal });

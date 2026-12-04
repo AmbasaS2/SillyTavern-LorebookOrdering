@@ -207,3 +207,34 @@ test('display order persists independently from membership, preserves hidden cha
     assert.deepEqual(reopened.initial(available,linked),['Memory','Saved','Core']);
     assert.deepEqual(reopened.snapshot().saved,['Saved','Core']);
 });
+
+
+test('reset removes only selected STLO metadata and refreshes the native editor', async()=>{
+    const h=harness();
+    const data={...h.original,otherExtension:{keep:true},stlo:{...h.original.stlo,alwaysOnPolicy:'exempt',jevReadingMode:'two-stage',vectorThreshold:.42,vectorThresholdEnabled:true,randomTrim:true,orderAdjustment:15}};
+    h.disk.set('Book',structuredClone(data)); h.cache.set('Book',structuredClone(data));
+    assert.equal(await h.setLorebookSettings('Book',null,data.stlo),true);
+    const {stlo,...rest}=data;
+    assert.deepEqual(h.disk.get('Book'),rest);
+    assert.deepEqual(h.cache.get('Book'),rest);
+    assert.deepEqual(h.writes,['Book']);
+    assert.equal(h.decisionClears(),1);
+    assert.equal(await h.setLorebookSettings('Book',null,{}),true);
+    assert.deepEqual(h.writes,['Book'],'already-default book must not be rewritten');
+    await h.nativeEdit();
+    assert.equal(Object.hasOwn(h.disk.get('Book'),'stlo'),false);
+});
+test('reset respects newer settings edited elsewhere',async()=>{
+    const h=harness();
+    const changed={...h.original,stlo:{...h.original.stlo,budget:8000}};
+    h.disk.set('Book',structuredClone(changed)); h.cache.set('Book',structuredClone(changed));
+    assert.equal(await h.setLorebookSettings('Book',null,h.original.stlo),false);
+    assert.deepEqual(h.writes,[]);
+    assert.deepEqual(h.disk.get('Book'),changed);
+});
+test('failed reset write is not reported as successful',async()=>{
+    const h=harness({failWrite:true});
+    assert.equal(await h.setLorebookSettings('Book',null,h.original.stlo),false);
+    assert.deepEqual(h.disk.get('Book'),h.original);
+    assert.equal(h.decisionClears(),0);
+});
