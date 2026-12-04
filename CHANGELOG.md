@@ -2,6 +2,11 @@
 
 **← [Back to README](README.md)**
 
+## Unreleased — Dedicated TypeSafe key entry
+
+- Keep the connection-profile default; add an independent TypeSafe direct mode with native vault key registration and optional synthetic test. Store only the key ID in STLO. New hosts save inactive; legacy hosts restore the previous active Custom ID where available and warn otherwise.
+- Reuse the settings dialog and existing generation path; no automatic provider calls, global listeners, or plugin. Existing profiles, budgets and review modes stay unchanged. Real provider verification pending.
+
 ## Unreleased — Experimental direct TypeSafe Jev transport
 
 - Add a separate fixed TypeSafe Custom profile route, reusing a selected SillyTavern vault key ID without reading or storing the raw key in STLO. Pin Jev 1.14.0 and parse native answers and usage. Uses the legacy Custom transport's query suffix behavior; future host changes may disable it.

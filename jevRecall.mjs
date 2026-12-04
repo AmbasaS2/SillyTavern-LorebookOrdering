@@ -98,6 +98,45 @@ export function getJevProfileConnection(profile, nativeAuthSupported = false) {
     return { id: profile.id, name: profile.name, endpoint, provider: 'typesafe', model: TYPESAFE_JEV_MODEL, secretId: credential.id };
 }
 
+// Dedicated direct mode keeps only a reference to SillyTavern's vault.
+export function getStoredTypeSafeJevConnection(secretId) {
+    if (typeof secretId !== 'string' || !secretId.trim()) return null;
+    return { id: 'stlo-direct-typesafe', endpoint: TYPESAFE_JEV_ENDPOINT, provider: 'typesafe',
+        model: TYPESAFE_JEV_MODEL, secretId };
+}
+
+// Current hosts support inactive writes; old hosts may activate a new
+// Custom key. Preserve their previous selection on explicit registration.
+export async function saveJevDirectKey(value, inactiveWriteSupported, headers, signal, fetchImpl = fetch) {
+    const key = typeof value === 'string' ? value.trim() : '';
+    if (!key || key.length > 4096 || /\s/.test(key)) throw Error('Invalid Jev key.');
+    const post = (route, body, requestSignal = signal) => fetchImpl('/api/secrets/' + route, {
+        method: 'POST', headers, signal: requestSignal, ...(body ? {body: JSON.stringify(body)} : {}),
+    });
+    let previous = null;
+    if (!inactiveWriteSupported) {
+        const state = await post('read');
+        if (!state.ok) throw Error('Could not read Custom key selection.');
+        const data = await state.json();
+        if (!data || !Object.hasOwn(data, 'api_key_custom')) throw Error('Could not read Custom key selection.');
+        previous = Array.isArray(data.api_key_custom) ? data.api_key_custom.find(item => item.active)?.id : null;
+    }
+    const response = await post('write', {key: 'api_key_custom', value: key, label: 'STLO · TypeSafe Jev', activate: false});
+    if (!response.ok) throw Error('Could not save Jev key.');
+    const data = await response.json();
+    if (typeof data?.id !== 'string' || !data.id.trim()) throw Error('Could not save Jev key.');
+    let activationWarning = false;
+    if (!inactiveWriteSupported) {
+        if (previous) {
+            try {
+                const restored = await post('rotate', {key: 'api_key_custom', id: previous}, AbortSignal.timeout(5000));
+                activationWarning = !restored.ok;
+            } catch { activationWarning = true; }
+        } else activationWarning = true;
+    }
+    return {id: data.id, activationWarning};
+}
+
 export const jevEntryKey = entry => JSON.stringify([entry.world, entry.uid]);
 const injectable = entry => !entry.disable && !entry.outletName && Number(entry.position) !== 7 &&
     typeof entry.content === 'string' && Boolean(entry.content.trim());

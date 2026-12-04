@@ -335,6 +335,20 @@ try{
          assert.equal(await row.locator('.stlo-group-card').count(),0);
          await page.locator('#stlo-tab-jev').click();
          assert.equal(await jev.locator('#stlo-jev-character-name').textContent(),'Mara');
+         assert.equal(await jev.locator('#stlo-jev-connection-method').inputValue(),'profile');
+         assert.equal(await jev.locator('#stlo-jev-direct-key-row').isVisible(),false);
+         await jev.locator('#stlo-jev-connection-method').selectOption('direct');
+         assert.equal(await jev.locator('#stlo-jev-profile-row').isVisible(),false);
+         assert.equal(await jev.locator('#stlo-jev-direct-key-row').isVisible(),true);
+         assert.equal(await jev.locator('#stlo-jev-direct-key').getAttribute('type'),'password');
+         assert.equal(await jev.locator('#stlo-jev-direct-key-save').isDisabled(),true);
+         assert.equal(await jev.locator('#stlo-jev-direct-test').isDisabled(),true);
+         await jev.locator('#stlo-jev-direct-key').fill('synthetic-unsaved-key');
+         assert.equal(await jev.locator('#stlo-jev-direct-key-save').isEnabled(),true);
+         await jev.locator('#stlo-jev-connection-method').selectOption('profile');
+         assert.equal(await jev.locator('#stlo-jev-profile').inputValue(),fakeId);
+         assert.equal(await jev.locator('#stlo-jev-direct-key-row').isVisible(),false);
+         assert.equal(await jev.locator('#stlo-jev-direct-key').inputValue(),'');
          assert.equal(await jev.locator('#stlo-jev-adaptive-threshold').isVisible(),false);
          await jev.locator('#stlo-jev-character-choice').uncheck();
          assert.equal(await jev.locator('#stlo-jev-budget').inputValue(),'2000');
@@ -429,6 +443,56 @@ try{
        await dialog.locator('.popup-button-ok').click();
        await dialog.waitFor({state:'hidden'});
        assert.deepEqual(stlo(),saved,'reopening changed settings');
+       // Exercise key registration against the real disposable host's vault.
+       // Only fixture values are written; no provider request is made.
+       const originalCustomId=await page.evaluate(async()=>{
+         const {getRequestHeaders}=await import('/script.js');
+         const response=await fetch('/api/secrets/write',{method:'POST',headers:getRequestHeaders(),
+           body:JSON.stringify({key:'api_key_custom',value:'synthetic-rp-custom-key',label:'RP fixture'})});
+         if(!response.ok)throw Error('fixture secret write failed');
+         return (await response.json()).id;
+       });
+       await open();
+       await page.locator('#stlo-tab-jev').click();
+       await jev.locator('#stlo-jev-connection-method').selectOption('direct');
+       await jev.locator('#stlo-jev-direct-key').fill('synthetic-typesafe-key');
+       await jev.locator('#stlo-jev-direct-key-save').click();
+       await page.waitForFunction(()=>document.querySelector('#stlo-jev-direct-key-status')?.textContent==='Key saved');
+       assert.equal(await jev.locator('#stlo-jev-direct-key').inputValue(),'');
+       assert.equal(await jev.locator('#stlo-jev-direct-test').isEnabled(),true);
+       await jev.locator('#stlo-jev-save').click();
+       for(let n=0;n<30&&stlo().jevConnectionMode!=='direct';n++)await pause(200);
+       const directSettings=stlo();
+       assert.equal(directSettings.jevConnectionMode,'direct');
+       assert.equal(directSettings.jevProfileId,fakeId);
+       assert.ok(directSettings.jevDirectSecretId);
+       assert.notEqual(directSettings.jevDirectSecretId,originalCustomId);
+       assert.ok(!JSON.stringify(directSettings).includes('synthetic-typesafe-key'));
+       const activeCustom=await page.evaluate(async()=>{
+         const {getRequestHeaders}=await import('/script.js');
+         const response=await fetch('/api/secrets/read',{method:'POST',headers:getRequestHeaders()});
+         if(!response.ok)throw Error('fixture secret state failed');
+         const data=await response.json();
+         return data.api_key_custom.map(({id,active})=>({id,active}));
+       });
+       assert.equal(activeCustom.find(item=>item.active)?.id,originalCustomId);
+       assert.equal(activeCustom.find(item=>item.id===directSettings.jevDirectSecretId)?.active,false);
+       await dialog.locator('.popup-button-ok').click();
+       await dialog.waitFor({state:'hidden'});
+       await openPage();
+       await open();
+       await page.locator('#stlo-tab-jev').click();
+       assert.equal(await jev.locator('#stlo-jev-connection-method').inputValue(),'direct');
+       assert.equal(await jev.locator('#stlo-jev-direct-key-status').textContent(),'Key saved');
+       assert.equal(await jev.locator('#stlo-jev-direct-key').inputValue(),'');
+       await jev.locator('#stlo-jev-connection-method').selectOption('profile');
+       assert.equal(await jev.locator('#stlo-jev-profile').inputValue(),fakeId);
+       await jev.locator('#stlo-jev-save').click();
+       for(let n=0;n<30&&stlo().jevConnectionMode!=='profile';n++)await pause(200);
+       assert.equal(stlo().jevConnectionMode,'profile');
+       assert.equal(stlo().jevDirectSecretId,directSettings.jevDirectSecretId);
+       await dialog.locator('.popup-button-ok').click();
+       await dialog.waitFor({state:'hidden'});
        assert.deepEqual(read(bookPath),savedBook);
        assert.equal(digest(path.join(home,'worlds',bBook+'.json')),before[1],'unrelated book changed');
        result.savedBytes=Buffer.byteLength(JSON.stringify(saved));

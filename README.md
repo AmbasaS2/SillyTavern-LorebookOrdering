@@ -139,7 +139,7 @@ Percentages range from 1 to 100%; fixed token amounts must be positive integers.
 Even without an exact keyword match, Jev can judge whether that promise matters in the current scene.
 
 > [!NOTE]
-> **Direct TypeSafe Jev (experimental, unreleased)**<br />No separate server plugin! Save a separate Custom profile with base URL `https://api.typesafe.ai/v1/systemone`, model `jev-1.14.0` and a dedicated stored Custom TypeSafe key (Bearer). Restore your RP connection, then select the direct profile in STLO and use its synthetic connection test (one potentially billable request, no RP data). This relies on legacy Custom transport; live compatibility is not yet verified. Existing NanoGPT profiles are unchanged. 🦥
+> **Direct TypeSafe Jev (experimental, unreleased)**<br />No separate server plugin! In STLO choose **TypeSafe direct (experimental)** → enter your key → Save key → optionally test (one potentially billable request, no RP data) → Save settings. A separate TypeSafe Custom profile remains optional (`https://api.typesafe.ai/v1/systemone`, `jev-1.14.0`, Bearer). The key is stored in SillyTavern; STLO saves its ID only. This relies on legacy Custom transport; live compatibility is not yet verified. Existing NanoGPT profiles are unchanged. 🦥
 
 #### 1. Enable Jev for the current character
 
@@ -662,7 +662,7 @@ Outlet은 Jev 총예산에서 제외됩니다.<br />
 정확히 같은 키워드가 없어도 Jev가 그 약속이 지금 장면에 필요한지 판단합니다.
 
 > [!NOTE]
-> <b>TypeSafe Jev 직접 연결 (실험, 미배포)</b><br />별도 서버 플러그인 없이 실험 중입니다! `https://api.typesafe.ai/v1/systemone`, 모델 `jev-1.14.0`, 전용 Custom TypeSafe 키(Bearer)로 별도 연결 프로필을 저장하세요. 롤플 연결을 원래대로 돌린 뒤 STLO에서 직접 연결 프로필을 선택하고 연결 테스트(합성 질문 1회, 비용 발생 가능, 롤플 데이터 미전송)를 실행하세요. 기존 Custom 전송 경로를 활용하며 실제 API 검증은 아직 필요합니다. 기존 나노GPT 연결은 그대로입니다. 🦥
+> <b>TypeSafe Jev 직접 연결 (실험, 미배포)</b><br />별도 서버 플러그인 없이 실험 중입니다! STLO에서 **TypeSafe 직접 연결 (실험)** 선택 → 키 입력 → 키 저장 → 필요하면 연결 테스트(합성 질문 1회, 비용 발생 가능) → 설정 저장. 기존 TypeSafe Custom 프로필(`https://api.typesafe.ai/v1/systemone`, `jev-1.14.0`, Bearer)도 선택할 수 있습니다. 키는 실리태번 저장소에 보관하며 STLO는 ID만 저장합니다. 실제 API 검증은 아직 필요합니다. 기존 나노GPT 연결은 그대로입니다. 🦥
 
 #### 1. 현재 캐릭터에서 Jev 켜기
 

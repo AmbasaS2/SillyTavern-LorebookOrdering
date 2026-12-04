@@ -299,7 +299,7 @@ export const popupStyles = `
         .stlo-jev-settings .stlo-jev-save-row { display:grid; grid-template-columns:minmax(0,1fr); margin-block-start:5px; }
         .stlo-jev-settings .stlo-jev-save-row > #stlo-jev-save { width:100% !important; min-width:0 !important; min-height:var(--stlo-control-height); white-space:normal !important; }
         .stlo-jev-settings #stlo-jev-draft-status:empty { display:none; }
-        .stlo-jev-settings .stlo-jev-field > :is(select,input[type="number"]) { width:100% !important; min-width:0; max-width:100%; min-height:var(--stlo-control-height); box-sizing:border-box; margin:0 !important; }
+        .stlo-jev-settings .stlo-jev-field > :is(select,input[type="number"],input[type="password"]) { width:100% !important; min-width:0; max-width:100%; min-height:var(--stlo-control-height); box-sizing:border-box; margin:0 !important; }
         @media (pointer:coarse) {
             .stlo-jev-settings :is(.stlo-jev-advanced,.stlo-jev-disclosure) > summary { min-height:var(--stlo-control-height); align-content:center; }
             .stlo-jev-settings .stlo-jev-prompt-library .stlo-jev-prompt-icon.menu_button { width:32px !important; min-width:32px !important; min-height:32px; }

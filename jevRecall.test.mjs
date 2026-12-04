@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
-import { applyJevRecall, fitJevRecall, getNanoJevConnection, getJevProfileConnection, jevEntryKey, normalizeJevBudget, prepareJevRecall, requestJevRecall, planJevRequests, splitJevBatch, rankJevDecisions, estimateJevTokens, JEV_REQUEST_TARGET, JEV_QUESTION_TARGET } from './jevRecall.mjs';
+import { applyJevRecall, fitJevRecall, getNanoJevConnection, getJevProfileConnection, getStoredTypeSafeJevConnection, saveJevDirectKey, jevEntryKey, normalizeJevBudget, prepareJevRecall, requestJevRecall, planJevRequests, splitJevBatch, rankJevDecisions, estimateJevTokens, JEV_REQUEST_TARGET, JEV_QUESTION_TARGET } from './jevRecall.mjs';
 
 const lore = (world, uid, text, flags = {}) => ({
     world, uid, comment: world+' '+uid, key: ['lantern'], content: text, vectorized: true, constant: false, ...flags,
@@ -115,6 +115,44 @@ test('Only profiles with bound keys and allowlisted NanoGPT endpoints are select
     assert.equal(getNanoJevConnection(profile, true).subscriptionOnly, true);
     assert.equal(withSnapshot({ ...snapshot, credential: { ...reference, key: 'api_key_openai' } }), null);
     assert.equal(withSnapshot({ ...snapshot, credential: { ...reference, endpoint: 'https://example.test/api/v1' } }), null);
+});
+
+test('Direct key registration uses an inactive native vault key and returns only its ID', async () => {
+    const calls=[];
+    const signal=new AbortController().signal,headers={'X-Test':'host'};
+    const mock=async(route,request)=>{calls.push({route,request});return {ok:true,json:async()=>({id:'dedicated-id'})};};
+    for(const value of ['', '  ', 'key with spaces', 'line\nbreak'])await assert.rejects(saveJevDirectKey(value,true,headers,signal,mock),/Invalid/);
+    assert.equal(calls.length,0);
+    const result=await saveJevDirectKey(' test-key ',true,headers,signal,mock);
+    assert.deepEqual(result,{id:'dedicated-id',activationWarning:false});
+    assert.equal(calls.length,1);
+    assert.equal(calls[0].route,'/api/secrets/write');
+    assert.equal(calls[0].request.signal,signal);
+    assert.equal(calls[0].request.headers,headers);
+    assert.deepEqual(JSON.parse(calls[0].request.body),{key:'api_key_custom',value:'test-key',label:'STLO · TypeSafe Jev',activate:false});
+    assert.deepEqual(getStoredTypeSafeJevConnection(result.id),{id:'stlo-direct-typesafe',endpoint:'https://api.typesafe.ai/v1/systemone',provider:'typesafe',model:'jev-1.14.0',secretId:result.id});
+    assert.equal(getStoredTypeSafeJevConnection(' '),null);
+    assert.equal(getStoredTypeSafeJevConnection(null),null);
+    await assert.rejects(saveJevDirectKey('test-key',true,headers,signal,async()=>({ok:false,status:500})),/Could not save/);
+});
+
+test('Legacy vault restores previous Custom selection and warns if restoration is unavailable',async()=>{
+    const calls=[];
+    const mock=(previous,restoreOK=true)=>async(route,req)=>{
+        calls.push({route,body:req.body?JSON.parse(req.body):null});
+        if(route.endsWith('/read'))return {ok:true,json:async()=>({api_key_custom:previous?[{id:previous,active:true},{id:'other',active:false}]:null})};
+        if(route.endsWith('/write'))return {ok:true,json:async()=>({id:'direct-id'})};
+        return {ok:restoreOK};
+    };
+    assert.deepEqual(await saveJevDirectKey('test-key',false,{},undefined,mock('rp-id')),{id:'direct-id',activationWarning:false});
+    assert.deepEqual(calls.map(c=>c.route),['/api/secrets/read','/api/secrets/write','/api/secrets/rotate']);
+    assert.deepEqual(calls[2].body,{key:'api_key_custom',id:'rp-id'});
+    calls.length=0;
+    assert.equal((await saveJevDirectKey('test-key',false,{},undefined,mock('rp-id',false))).activationWarning,true);
+    calls.length=0;
+    assert.equal((await saveJevDirectKey('test-key',false,{},undefined,mock(null))).activationWarning,true);
+    assert.equal(calls.length,2);
+    await assert.rejects(saveJevDirectKey('test-key',false,{},undefined,async()=>({ok:false})),/Could not read/);
 });
 
 test('Direct Jev selects only a dedicated Custom bearer credential and the fixed TypeSafe root', () => {

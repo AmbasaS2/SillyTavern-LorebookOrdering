@@ -198,6 +198,32 @@ test('direct profile uses the same generation path without extra requests and is
     assert.ok(h.connections.every(c=>c?.provider==='typesafe' ? c.secretId==='direct-vault' : c.endpoint===endpoint));
 });
 
+test('Dedicated direct mode preserves the previous profile and separates key identities',async()=>{
+    const h=harness();
+    h.settings.stlo.jevConnectionMode='direct';
+    h.settings.stlo.jevDirectSecretId='dedicated-vault';
+    await h.generate();
+    assert.equal(h.counters.jev,1);
+    assert.equal(h.connections[0].secretId,'dedicated-vault');
+    assert.equal(h.connections[0].provider,'typesafe');
+    assert.equal(h.settings.stlo.jevProfileId,'nano');
+    await h.end();
+    h.settings.stlo.jevDirectSecretId='replacement-vault';
+    await h.generate();
+    assert.equal(h.counters.jev,2);
+    assert.equal(h.connections[1].secretId,'replacement-vault');
+    await h.end();
+    h.settings.stlo.jevConnectionMode='profile';
+    await h.generate();
+    assert.equal(h.counters.jev,3);
+    assert.equal(h.connections[2].endpoint,endpoint);
+    const missing=harness({responses:[0]});
+    missing.settings.stlo.jevConnectionMode='direct';
+    assert.equal(await missing.generate(),undefined);
+    assert.equal(missing.counters.jev,0);
+    assert.equal(missing.counters.abort,1);
+});
+
 test('report shortcut uses the scale immediately after Memory Books and before the fallback close icon',async()=>{
     const h=harness(),bar=h.elements.get('extensionTopBar');
     const close={id:'extensionTopBarCloseChat'};
