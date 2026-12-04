@@ -97,7 +97,22 @@ test('Only profiles with bound keys and allowlisted NanoGPT endpoints are select
     assert.equal(getNanoJevConnection({ ...legacy, 'custom-connection': { version: 1, excluded: true } }), null);
     const reference = { mode: 'reference', key: 'api_key_nanogpt', id: 'nano-vault-entry', endpoint };
     assert.equal(withSnapshot({ ...snapshot, credential: reference }).customAuth.credential.id, 'nano-vault-entry');
-    assert.equal(getNanoJevConnection({ id: 'native-nano-profile', api: 'nanogpt', 'secret-id': 'nano-vault-entry' }), null);
+    const native = { id: 'native-nano-profile', api: 'nanogpt', mode: 'cc', 'secret-id': 'nano-vault-entry' };
+    assert.equal(getNanoJevConnection(native), null);
+    assert.equal(getNanoJevConnection(native, false), null);
+    const nativeConnection = getNanoJevConnection(native, true);
+    assert.equal(nativeConnection.subscriptionOnly, false);
+    assert.equal(nativeConnection.endpoint, 'https://nano-gpt.com/api/v1');
+    assert.deepEqual(nativeConnection.customAuth, {
+        version: 1, auth: { mode: 'bearer', required: true },
+        credential: { mode: 'reference', key: 'api_key_nanogpt', id: 'nano-vault-entry', endpoint: nativeConnection.endpoint },
+    });
+    for (const invalid of [
+        { ...native, 'secret-id': undefined }, { ...native, 'secret-id': ' ' },
+        { ...native, exclude: ['secret-id'] }, { ...native, exclude: ['api'] },
+        { ...native, mode: 'tc' }, { ...native, id: '' }, { ...native, api: 'openai' },
+    ]) assert.equal(getNanoJevConnection(invalid, true), null);
+    assert.equal(getNanoJevConnection(profile, true).subscriptionOnly, true);
     assert.equal(withSnapshot({ ...snapshot, credential: { ...reference, key: 'api_key_openai' } }), null);
     assert.equal(withSnapshot({ ...snapshot, credential: { ...reference, endpoint: 'https://example.test/api/v1' } }), null);
 });
@@ -132,6 +147,37 @@ test('Jev forwards only the selected NanoGPT endpoint and bound credential, with
         }), /429/);
         assert.equal(requests, 2);
     }
+});
+
+test('Native NanoGPT profiles forward only the selected stored NanoGPT key and Jev questions', async () => {
+    const native = getNanoJevConnection({ id: 'native', api: 'nanogpt', mode: 'cc', model: 'other-model', 'secret-id': 'native-vault' }, true);
+    const [batch] = planJevRequests(prepareJevRecall([lore('A', 1, 'A memory')], new Set(['A']), [{ name: 'User', mes: 'Remember?' }]));
+    const answers = Object.fromEntries([...batch.candidates.keys()].map(id => [id, { choice: 'include' }]));
+    let requests = 0;
+    const verify = (route, request) => {
+        requests++;
+        const body = JSON.parse(request.body);
+        assert.equal(route, '/api/backends/chat-completions/generate');
+        assert.equal(body.chat_completion_source, 'custom');
+        assert.equal(body.custom_url, 'https://nano-gpt.com/api/v1');
+        assert.equal(body.secret_id, 'native-vault');
+        assert.deepEqual(body.custom_auth, native.customAuth);
+        assert.equal(body.model, 'typesafe/jev-1.14');
+        assert.equal(JSON.parse(body.custom_include_body).response_format.type, 'questions');
+        assert.equal(body.nanogpt_payg_override, undefined);
+        assert.equal(body.stream, false);
+    };
+    const result = await requestJevRecall(batch, native, {}, undefined, async (route, request) => {
+        verify(route, request);
+        return response({ answers });
+    });
+    assert.equal(result.decisions.length, 1);
+    assert.equal(requests, 1);
+    await assert.rejects(requestJevRecall(batch, native, {}, undefined, async (route, request) => {
+        verify(route, request);
+        return { ok: false, status: 429 };
+    }), /429/);
+    assert.equal(requests, 2);
 });
 
 test('Jev selects ordinary entries from all enabled books and preserves special and native entries', async () => {
