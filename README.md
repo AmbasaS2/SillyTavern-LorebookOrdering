@@ -27,7 +27,7 @@ This fork uses the same internal identifier as upstream STLO.<br />Please remove
 
 ## ⚡ Quick start
 
-**Just using budget management?**<br />Extensions menu to the left of the input box → Lorebook Budget Management → Budget → Choose and add a lorebook → Edit priority score and maximum injection → Save Settings → RP!
+**Just using budget management?**<br />Extensions menu to the left of the input box → Lorebook Budget Management → Budget → Linked and saved books appear automatically; add others if needed → Edit priority score and maximum injection → Save Settings → RP!
 
 **Want to use Jev too?**<br />Lorebook Budget Management → Jev recall → Turn on the current character's switch → Set the connection method and total budget → Save Settings → RP!
 
@@ -39,11 +39,13 @@ Use Budget, Jev recall and Search results in one manager!
 
 ### ① Set a budget for each lorebook (no Jev required!)
 
-Extensions menu → **Lorebook Budget Management → Budget** → Choose and add a lorebook
+Extensions menu → **Lorebook Budget Management → Budget** → Linked and saved books appear automatically; add others if needed
+
+The current character's primary and additional linked lorebooks, plus previously saved managed books, appear automatically. Show all lorebooks only filters the bottom add picker. X removes a book from this list, not its file, links or saved settings; add it again and save to restore it.
 
 <p align="left"><img src="assets/readme/stlo-guide/en/budget-manager.svg" alt="Lorebook budget management" width="560" /></p>
 
-**Priority score:** Higher scores are processed first (5 highest, 1 lowest; default 3).<br />Edit priority score and maximum injection directly below the lorebook name.
+**Priority score:** Higher scores are processed first (5 highest, 1 lowest; default 3); see i for help.<br />Edit priority score and maximum injection directly below the lorebook name.
 
 **Injection budget:** The maximum number of tokens allowed for one book.<br />Choose No individual limit or Ignore budget to hide the number field.<br />Percentage modes show the converted token amount.
 
@@ -277,6 +279,8 @@ Lorebook Budget Management → Budget → the lorebook's **Advanced settings →
 
 <p align="left"><img src="assets/readme/stlo-guide/en/advanced.svg" alt="Advanced book settings" width="560" /></p>
 
+Advanced settings are grouped into Order and budget, Always-on entries, Jev settings, Vector similarity threshold and Group Chat Overrides. Book-specific reading and always-on choices use standard radio buttons.
+
 **Threshold settings**
 
 - **Lower:** Broader search
@@ -300,7 +304,7 @@ Get comfortable with the basic budget settings first, and use these only if need
 
 #### 🎛️ Want more control over book order?
 
-Budget → the lorebook's Advanced settings → Enable Order Adjustment
+Budget → the lorebook's Advanced settings → Order and budget → Enable Order Adjustment
 
 -10,000 to +10,000<br />Positive values are processed earlier; negative values later.<br />A large adjustment can cross priority score bands, so start small.<br />You can also choose to apply it only in group chats.
 
@@ -554,7 +558,7 @@ https://github.com/AmbasaS2/SillyTavern-LorebookOrdering
 
 ## ⚡ 간단 사용 설명
 
-<b>예산 관리만 사용한다면?</b><br />입력창 왼쪽 확장 메뉴 → 로어북 예산 관리기 → 예산 관리 → 로어북 선택 및 추가 → 우선 점수와 최대 주입량 수정 → 설정 저장 → 롤플!
+<b>예산 관리만 사용한다면?</b><br />입력창 왼쪽 확장 메뉴 → 로어북 예산 관리기 → 예산 관리 → 연결·저장 책 자동 표시, 필요한 책 추가 → 우선 점수와 최대 주입량 수정 → 설정 저장 → 롤플!
 
 <b>Jev도 쓰고 싶다면?</b><br />로어북 예산 관리기 → Jev 호출 → 현재 캐릭터 스위치 켜기 → 연결 방식 및 총예산 설정 → 설정 저장 → 롤플!
 
@@ -566,11 +570,13 @@ https://github.com/AmbasaS2/SillyTavern-LorebookOrdering
 
 ### ① 로어북마다 예산 정하기 (Jev 안 써도 됩니다!)
 
-확장 메뉴 → <b>로어북 예산 관리기 → 예산 관리</b> → 로어북 선택 및 추가
+확장 메뉴 → <b>로어북 예산 관리기 → 예산 관리</b> → 연결·저장 책 자동 표시, 필요한 책 추가
+
+현재 캐릭터의 기본·추가 연결 로어북과 기존 설정을 저장한 책은 자동 표시됩니다. 모든 로어북 보기는 하단 추가 후보만 바꿉니다. X로 관리 목록에서 제외해도 원본·연결·저장 설정은 보존되며, 다시 추가하고 저장하면 복원됩니다.
 
 <p align="left"><img src="assets/readme/stlo-guide/ko/budget-manager.svg" alt="로어북 예산 관리" width="560" /></p>
 
-<b>우선 점수:</b> 숫자가 클수록 먼저 처리합니다. (5 최고, 1 최저, 기본 3)<br />로어북 이름 아래에서 우선 점수와 최대 주입량을 바로 수정할 수 있습니다.
+<b>우선 점수:</b> 숫자가 클수록 먼저 처리합니다. (5 최고, 1 최저, 기본 3) i에서 확인하세요.<br />로어북 이름 아래에서 우선 점수와 최대 주입량을 바로 수정할 수 있습니다.
 
 <b>주입 예산:</b> 책 한 권에 허용할 최대 토큰 수입니다.<br />개별 제한 없음 또는 예산 무시를 선택하면 수치 입력란이 숨겨집니다.<br />비율 방식에서는 환산 토큰 수를 확인할 수 있습니다.
 
@@ -802,6 +808,8 @@ Jev가 읽은 입력, 전문 기준 예산, 실제 RP에 들어간 개별 본문
 
 <p align="left"><img src="assets/readme/stlo-guide/ko/advanced.svg" alt="로어북 세부 설정" width="560" /></p>
 
+세부 설정은 순서 및 예산 / 상시 주입 항목 관리 / Jev 설정 / 벡터 유사도 임계값 / 그룹 채팅 캐릭터별 설정으로 나뉩니다. 책별 읽기 방식과 상시 주입 항목은 일반 라디오로 하나씩 선택합니다.
+
 <b>임계값 설정</b>
 
 - <b>낮게:</b> 좀 더 폭넓게
@@ -824,7 +832,7 @@ Jev가 읽은 입력, 전문 기준 예산, 실제 RP에 들어간 개별 본문
 
 #### 🎛️ 책의 순서를 더 조절하고 싶다면
 
-예산 관리 → 해당 로어북 행의 세부 설정 → 세부 순서 조정
+예산 관리 → 해당 로어북 행의 세부 설정 → 순서 및 예산 → 세부 순서 조정
 
 -10,000\~+10,000<br />양수는 먼저, 음수는 나중에 처리합니다.<br />값이 너무 크면 우선 점수 구간을 넘어갈 수 있으므로 작은 값부터 쓰세요.<br />그룹 채팅에서만 적용하도록 선택할 수도 있습니다.
 
@@ -834,9 +842,9 @@ Jev가 읽은 입력, 전문 기준 예산, 실제 RP에 들어간 개별 본문
 
 무작위 제외는 이미 발동한 항목의 예산 처리 순서를 섞는 기능입니다.
 
-로어북별 상시 주입 설정이 기본이고 전역 우선 보호가 꺼져 있으며 Jev도 적용되지 않은 책은 파란불도 무작위 제외 대상이 됩니다.
+로어북별 상시 주입 설정이 기본(별도 보호 없음)이고 Jev도 적용되지 않은 책은 파란불도 무작위 제외 대상이 됩니다.
 
-로어북별 상시 주입 보호·보장·예산 제외를 선택하거나 전역 우선 보호 또는 Jev를 적용하면 파란불 순서는 유지하고, 기존 방식으로 발동한 일반 항목만 섞습니다.<br />Jev가 고른 항목은 판정 순서를 유지합니다.
+로어북별 상시 주입 보호·보장·예산 제외를 선택하거나 Jev를 적용하면 파란불 순서는 유지하고, 기존 방식으로 발동한 일반 항목만 섞습니다.<br />Jev가 고른 항목은 판정 순서를 유지합니다.
 
 #### 🎭 그룹 채팅에서 발언 캐릭터마다 다르게
 
