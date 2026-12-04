@@ -451,8 +451,12 @@ export const popupStyles = `
         .stlo-book-manager .stlo-manager-status:empty { display:none; }
         @container (max-width: 480px) {
             .stlo-book-manager .stlo-book-list-heading { display:none; }
-            .stlo-book-manager .stlo-book-row { grid-template-columns:minmax(64px,22%) minmax(0,1fr) 30px; gap:3px 7px; }
+            .stlo-book-manager .stlo-book-row { grid-template-columns:minmax(82px,22%) minmax(0,1fr) 30px; gap:3px 7px; }
             .stlo-book-manager .stlo-book-heading { grid-column:1 / 3; grid-row:1; }
+            /* Keep the transient per-book status beside the title, rather than on a separate row. */
+            .stlo-book-manager .stlo-book-heading:has(.stlo-book-state:not(:empty)) { grid-template-columns:minmax(0,1fr) auto; column-gap:4px; align-items:center; }
+            .stlo-book-manager .stlo-book-heading .stlo-book-state { max-width:7em; overflow-wrap:anywhere; }
+            .stlo-book-manager .stlo-book-heading .stlo-book-picker { grid-column:1/-1; }
             .stlo-book-manager .stlo-book-row .stlo-book-remove.menu_button { grid-column:3; width:32px !important; min-width:32px; min-height:30px; }
             .stlo-book-manager :is(.stlo-book-priority,.stlo-book-limit) { display:contents; }
             .stlo-book-manager .stlo-book-priority > .stlo-row-label { display:flex; grid-column:1; grid-row:2; }
