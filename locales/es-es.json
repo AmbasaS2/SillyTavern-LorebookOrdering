@@ -341,7 +341,7 @@
   "stlo.modal.groupOverrides.duplicate": "Selecciona cada personaje una sola vez.",
   "stlo.modal.groupOverrides.priority": "Puntuación de prioridad",
   "stlo.manager.all": "Mostrar todos los lorebooks",
-  "stlo.manager.filterHelp": "Solo cambia la lista de libros que puedes añadir; no cambia sus vínculos con personajes.",
+  "stlo.manager.filterHelp": "Por defecto se ofrecen libros globales, de chat y de persona activos. Mostrar todos amplía solo el selector.",
   "stlo.manager.add": "Añadir lorebook",
   "stlo.manager.choose": "Elegir lorebook",
   "stlo.manager.new": "Nuevo lorebook",
@@ -365,7 +365,7 @@
   "stlo.manager.contextPercent": "del contexto",
   "stlo.manager.thresholdRange": "Introduce un umbral vectorial entre 0 y 1.",
   "stlo.manager.allAdded": "Todos los libros disponibles ya están en la lista.",
-  "stlo.manager.linkedAdded": "Todos los libros vinculados ya están en la lista. Activa Mostrar todos los lorebooks para ver otros.",
+  "stlo.manager.linkedAdded": "No hay más libros activos. Muestra todos los libros para añadir otros.",
   "stlo.report.title": "Resultado de búsqueda Jev",
   "stlo.report.activated": "recuerdos activados",
   "stlo.report.candidates": "candidatos",
@@ -438,5 +438,6 @@
   "stlo.jev.readingModeFullDescription": "Lee y selecciona a partir de toda la entrada.",
   "stlo.jev.readingModeSummaryDescription": "Selecciona a partir del título y Summary/Result.",
   "stlo.jev.readingModeTwoStageDescription": "Preselecciona con resúmenes y luego revisa los originales.",
-  "stlo.manager.reorder": "Arrastra o usa las flechas arriba/abajo para ordenar (solo visualización)"
+  "stlo.manager.reorder": "Arrastra o usa las flechas arriba/abajo para ordenar (solo visualización)",
+  "stlo.manager.linkedLocked": "Vinculado a este personaje o grupo: no se puede quitar ni restablecer"
 }

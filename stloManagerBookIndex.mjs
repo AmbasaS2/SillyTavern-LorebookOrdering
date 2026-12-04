@@ -1,49 +1,39 @@
-// Names only: the native lorebook remains the source of its settings.
-// Explicit removal overrides both character links and legacy saved metadata.
-export function createManagerBookIndex(raw) {
+// Version 2 stores only explicit extra books and display order per context.
+// Do not assign v1's global saved/excluded names to the current character:
+// those names have no owner, and native per-book settings remain untouched.
+export function createManagerBookIndex(raw, scope) {
     const names = value => new Set(Array.isArray(value) ? value.filter(name => typeof name === 'string' && name.trim()) : []);
-    const saved = names(raw?.saved);
-    const excluded = names(raw?.excluded);
-    const inspected = names(raw?.inspected);
-    let order = [...names(raw?.order)];
-    const snapshot = () => ({version:1,saved:[...saved],excluded:[...excluded],inspected:[...inspected],...(order.length ? {order:[...order]} : {})});
+    const scopes = value => value?.version === 2 && value.scopes && typeof value.scopes === 'object' && !Array.isArray(value.scopes) ? value.scopes : {};
+    const own = scopes(raw);
+    const current = Object.hasOwn(own, scope) ? own[scope] : null;
+    const added = names(current?.added);
+    let order = [...names(current?.order)];
     return {
-        snapshot,
+        snapshot(latest = raw) {
+            return {version:2, scopes:{...scopes(latest),[scope]:{added:[...added],order:[...order]}}};
+        },
         initial(available, linked) {
-            const members = new Set([...(linked ?? []), ...saved]);
-            return [...new Set([...order.filter(name => members.has(name)), ...members])].filter(name => available.has(name) && !excluded.has(name));
+            const members = new Set([...linked, ...added]);
+            return [...new Set([...order.filter(name => members.has(name)), ...members])].filter(name => available.has(name));
         },
         reorder(visible) {
-            // Keep names outside the current character's view in their previous slots.
-            const nextNames = [...names(visible)], visibleSet = new Set(nextNames);
-            let cursor = 0;
-            const next = order.map(name => visibleSet.has(name) ? nextNames[cursor++] : name);
-            next.push(...nextNames.slice(cursor));
+            const next = [...names(visible)];
             if (next.length === order.length && next.every((name, i) => name === order[i])) return false;
             order = next;
             return true;
         },
-        needsInspection(name) { return !saved.has(name) && !excluded.has(name) && !inspected.has(name); },
-        observe(name, settings) {
-            if (excluded.has(name)) return false;
-            let changed = false;
-            if (!inspected.has(name)) { inspected.add(name); changed = true; }
-            if (settings && typeof settings === 'object' && !Array.isArray(settings) &&
-                Object.keys(settings).length && !saved.has(name)) { saved.add(name); changed = true; }
-            return changed;
-        },
-        contains(name) { return saved.has(name) && !excluded.has(name); },
-        hidden(name) { return excluded.has(name); },
-        remember(name) {
-            const changed = !saved.has(name) || excluded.has(name) || !inspected.has(name);
-            saved.add(name); excluded.delete(name); inspected.add(name);
-            return changed;
-        },
-        remove(name) {
-            if (excluded.has(name)) return false;
-            excluded.add(name); saved.delete(name); inspected.add(name);
-            order = order.filter(item => item !== name);
+        contains(name) { return added.has(name); },
+        remember(name, linked) {
+            if (linked.has(name) || added.has(name)) return false;
+            added.add(name);
             return true;
+        },
+        remove(name, linked) {
+            if (linked.has(name)) return false;
+            const changed = added.delete(name);
+            const previous = order.length;
+            order = order.filter(item => item !== name);
+            return changed || previous !== order.length;
         },
     };
 }

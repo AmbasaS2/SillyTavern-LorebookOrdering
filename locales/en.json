@@ -240,7 +240,7 @@
   "stlo.manager.title": "Lorebook Ordering (Sloth)",
   "stlo.manager.latestCalculation": "View latest injection calculation",
   "stlo.manager.all": "Show all lorebooks",
-  "stlo.manager.filterHelp": "Only changes the list of books you can add. Does not change character links.",
+  "stlo.manager.filterHelp": "Only active global, chat and persona lorebooks are offered by default. Show all lorebooks only expands the add picker.",
   "stlo.manager.add": "Add lorebook",
   "stlo.manager.choose": "Choose a lorebook",
   "stlo.manager.new": "New lorebook",
@@ -264,7 +264,7 @@
   "stlo.manager.contextPercent": "of context",
   "stlo.manager.thresholdRange": "Enter a vector threshold between 0 and 1.",
   "stlo.manager.allAdded": "All available books are already listed.",
-  "stlo.manager.linkedAdded": "All linked books are already listed. Enable Show all lorebooks for other books.",
+  "stlo.manager.linkedAdded": "No more active non-character books. Enable Show all lorebooks to add another book.",
   "stlo.jev.invalidBudget": "Enter a positive whole-number injection budget.",
   "stlo.menu.budget": "Lorebook Budget Management",
   "stlo.tabs.budget": "Budget",
@@ -438,5 +438,6 @@
   "stlo.jev.readingModeFullDescription": "Read the entire entry to decide.",
   "stlo.jev.readingModeSummaryDescription": "Decide from the title and Summary/Result.",
   "stlo.jev.readingModeTwoStageDescription": "Shortlist from summaries, then review the original entries.",
-  "stlo.manager.reorder": "Reorder books by dragging or using the up/down arrow keys (display order only)"
+  "stlo.manager.reorder": "Reorder books by dragging or using the up/down arrow keys (display order only)",
+  "stlo.manager.linkedLocked": "Linked to this character or group: cannot remove or reset"
 }

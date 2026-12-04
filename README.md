@@ -27,7 +27,7 @@ This fork uses the same internal identifier as upstream STLO.<br />Please remove
 
 ## ⚡ Quick start
 
-**Just using budget management?**<br />Extensions menu to the left of the input box → Lorebook Budget Management → Budget → Linked and saved books appear automatically; add others if needed → Edit priority score and maximum injection → Save Settings → RP!
+**Just using budget management?**<br />Extensions menu to the left of the input box → Lorebook Budget Management → Budget → Linked books appear automatically; add others if needed → Edit priority score and maximum injection → Save Settings → RP!
 
 **Want to use Jev too?**<br />Lorebook Budget Management → Jev recall → Turn on the current character's switch → Set the connection method and total budget → Save Settings → RP!
 
@@ -39,9 +39,9 @@ Use Budget, Jev recall and Search results in one manager!
 
 ### ① Set a budget for each lorebook (no Jev required!)
 
-Extensions menu → **Lorebook Budget Management → Budget** → Linked and saved books appear automatically; add others if needed
+Extensions menu → **Lorebook Budget Management → Budget** → Linked books appear automatically; add others if needed
 
-The current character's primary and additional linked lorebooks, plus previously saved managed books, appear automatically. Show all lorebooks only filters the bottom add picker. X resets this book's STLO settings to defaults and removes it from the list. Its lorebook and links remain; re-add it to start with defaults. Drag the ≡ handle on each book to save its display order; this does not change priority scores or injection order.
+Only the current character's primary and additional linked lorebooks appear automatically (all member-linked books in group chats). Previously saved books from other characters do not appear. Add other books manually and save to keep them in this character's or group's list. The unchecked picker offers active global, chat and persona books; Show all lorebooks expands only the add picker. Linked books are locked against removal and reset. X resets a manually added non-linked book's STLO settings to defaults and removes it from the current list; its lore and links remain. Drag the ≡ handle on each book to save its display order; this does not change priority scores or injection order.
 
 <p align="left"><img src="assets/readme/stlo-guide/en/budget-manager.svg" alt="Lorebook budget management" width="560" /></p>
 
@@ -98,7 +98,7 @@ Switching policies can cause sticky/cooldown effects to be re-evaluated once.
 
 </details>
 
-Linked and previously saved managed books appear automatically. Choose an additional book from the picker, click Add lorebook, then Save Settings. X resets only that book's STLO settings and removes its managed-list membership; the original lorebook and links remain.<br />Expand Advanced settings in that row to edit other settings, and click Save Settings!
+Linked books appear automatically. Choose another book, click Add lorebook, then Save Settings to keep it in this character/group's list. Linked books cannot be removed; X resets and removes only a non-linked extra book.<br />Expand Advanced settings in that row to edit other settings, and click Save Settings!
 
 **What if the total World Info budget is 8,000 tokens?**
 
@@ -558,7 +558,7 @@ https://github.com/AmbasaS2/SillyTavern-LorebookOrdering
 
 ## ⚡ 간단 사용 설명
 
-<b>예산 관리만 사용한다면?</b><br />입력창 왼쪽 확장 메뉴 → 로어북 예산 관리기 → 예산 관리 → 연결·저장 책 자동 표시, 필요한 책 추가 → 우선 점수와 최대 주입량 수정 → 설정 저장 → 롤플!
+<b>예산 관리만 사용한다면?</b><br />입력창 왼쪽 확장 메뉴 → 로어북 예산 관리기 → 예산 관리 → 연결 책 자동 표시, 필요한 책 추가 → 우선 점수와 최대 주입량 수정 → 설정 저장 → 롤플!
 
 <b>Jev도 쓰고 싶다면?</b><br />로어북 예산 관리기 → Jev 호출 → 현재 캐릭터 스위치 켜기 → 연결 방식 및 총예산 설정 → 설정 저장 → 롤플!
 
@@ -570,9 +570,9 @@ https://github.com/AmbasaS2/SillyTavern-LorebookOrdering
 
 ### ① 로어북마다 예산 정하기 (Jev 안 써도 됩니다!)
 
-확장 메뉴 → <b>로어북 예산 관리기 → 예산 관리</b> → 연결·저장 책 자동 표시, 필요한 책 추가
+확장 메뉴 → <b>로어북 예산 관리기 → 예산 관리</b> → 연결 책 자동 표시, 필요한 책 추가
 
-현재 캐릭터의 기본·추가 연결 로어북과 기존 설정을 저장한 책은 자동 표시됩니다. 모든 로어북 보기는 하단 추가 후보만 바꿉니다. X는 해당 책의 STLO 설정을 기본값으로 초기화하고 관리 목록에서 제외합니다. 원본·연결은 유지되며, 다시 추가하면 기본값부터 설정합니다. 각 책 왼쪽 ≡ 핸들을 드래그하면 관리 목록의 표시 순서만 저장되며, 우선 점수와 실제 주입 순서는 바뀌지 않습니다.
+현재 캐릭터의 기본·추가 연결 로어북만 자동 표시합니다(그룹 채팅은 모든 멤버의 연결 책). 다른 캐릭터에서 저장한 책은 따라오지 않습니다. 그 외 책은 직접 추가하고 저장하면 현재 캐릭터·그룹의 목록에만 남습니다. 기본 추가 후보는 활성 전역·채팅·페르소나 로어북이며, 모든 로어북 보기는 추가 후보만 넓힙니다. 연결 책은 제거·초기화할 수 없습니다. X는 현재 캐릭터·그룹에 연결되지 않은 수동 추가 책의 STLO 설정을 초기화하고 목록에서 제외하며 원본과 연결은 유지합니다. 각 책 왼쪽 ≡ 핸들을 드래그하면 관리 목록의 표시 순서만 저장되며, 우선 점수와 실제 주입 순서는 바뀌지 않습니다.
 
 <p align="left"><img src="assets/readme/stlo-guide/ko/budget-manager.svg" alt="로어북 예산 관리" width="560" /></p>
 
@@ -632,7 +632,7 @@ Outlet은 Jev 총예산에서 제외됩니다.<br />
 
 </details>
 
-연동된 책과 기존 관리 책은 자동 표시됩니다. 다른 책은 하단 선택란에서 로어북 추가를 누른 뒤 설정 저장을 누르세요. X는 해당 책의 STLO 설정을 초기화하고 관리 목록에서 제거하며 원본과 연결은 유지합니다.<br />세부 설정은 해당 행에서 펼쳐 수정하고 설정 저장을 누르세요!
+현재 연결 책은 자동 표시됩니다. 다른 책은 하단에서 추가하고 설정 저장을 누르면 현재 캐릭터·그룹 목록에만 남습니다. 연결 책은 제거·초기화할 수 없고, X는 비연동 추가 책에만 적용합니다.<br />세부 설정은 해당 행에서 펼쳐 수정하고 설정 저장을 누르세요!
 
 <b>예를 들어 전체 월드 인포 예산이 8,000토큰이라면?</b>
 
@@ -1041,7 +1041,7 @@ Copyright © 2026 AmbasaS2<br />Licensed under the GNU Affero General Public Lic
 - 로어북별 설정은 기존 로어북의 `stlo` 데이터에 저장하고, 캐릭터별 Jev 사용 여부, Jev 전체 주입 예산과 연결 프로필 ID는 확장 설정에 저장합니다. 설정 저장 버튼을 눌러 변경 사항을 반영합니다. 전에 설정한 책이 기본값으로 열린다면 바로 저장하지 말고 월드 정보 편집기에서 책을 불러온 후 다시 확인하세요.
 - 원본과 포크를 동시에 활성화하지 마세요. 전환 전 로어북 파일을 백업하세요.
 
-- 기존 `/stlo <로어북 이름>` 명령어도 사용할 수 있습니다. 캐릭터에 연결된 책과 이전에 설정을 저장한 관리 책이 자동 표시됩니다. 모든 로어북 보기는 하단 추가 목록만 바꾸며, X는 해당 책의 STLO 설정을 기본값으로 초기화하고 관리 목록에서 제거합니다. 원본과 연결은 유지됩니다.
+- 기존 `/stlo <로어북 이름>` 명령어도 사용할 수 있습니다. 현재 캐릭터의 연결 책과 해당 캐릭터에서 직접 추가해 저장한 책만 표시합니다. 모든 로어북 보기는 하단 추가 후보만 바꾸며, 연결 책은 잠겨 있습니다. X는 비연동 추가 책의 STLO 설정을 초기화하고 관리 목록에서 제거합니다.
 - Jev는 선택 기능이며 기억을 새로 만들거나 저장하지 않습니다. 최근 대화, 적격 배경 및 후보 원문은 선택한 공급자(나노GPT 또는 TypeSafe)에 전달되며, 해당 사용량과 결제 및 공급자 한도가 적용됩니다. [나노GPT 지원 안내](https://nano-gpt.com/support)
 - 요청 방식은 기본 자동 분할(묶음당 56K, 공통 맥락 + 질문 하나당 28K 추정 토큰)입니다. Jev 주입 설정의 **단일 요청 우선**은 TypeSafe 직접 연결에서만 필요한 경우 장문 모드를 사용합니다(요청·질문당 230K 추정 토큰). 장문에서는 속도와 정확도가 저하될 수 있으며, 나노GPT는 자동 분할을 유지합니다. 명확한 입력 한도 오류에만 실패한 묶음을 나누고, 일반 오류의 재시도에는 사용자 선택이 필요합니다.
 - 더 자세한 기술 기록: [자동 전환](docs/jev-adaptive-coverage.md), [부분 주입](docs/jev-partial-injection.md), [계측 규칙](docs/memory-metrics-contract-v1.md), [원작 가이드](guides/)
