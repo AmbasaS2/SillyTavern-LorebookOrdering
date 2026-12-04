@@ -82,7 +82,7 @@ Start with defaults. Jev chooses relevant saved lore; the RP model stays unchang
 <details>
 <summary>Review scope and partial injection</summary>
 
-Review all eligible entries (default), native vector and keyword candidates, or switch by input size. Automatic switching supplements native hits with memory cues above the estimated threshold (default 56,000), falling back to all eligible entries when vectors or hits are unavailable. Partial injection (experimental, default off) may use eligible original-paragraph excerpts; full-text admission, budget and recursion remain. No refill from freed space and no guaranteed savings. World Info, per-book and Jev ceilings all apply. Jev budget is not an API input cap. Existing special activation rules remain. Retry or cancel on failure. Groups use per-book Jev. Direct Jev keys aren't supported.
+Review all eligible entries (default), native vector and keyword candidates, or switch by input size. Automatic switching supplements native hits with memory cues above the estimated threshold (default 56,000), falling back to all eligible entries when vectors or hits are unavailable. Partial injection (experimental, default off) may use eligible original-paragraph excerpts; full-text admission, budget and recursion remain. No refill from freed space and no guaranteed savings. World Info, per-book and Jev ceilings all apply. Jev budget is not an API input cap. Existing special activation rules remain. Retry or cancel on failure. Groups use per-book Jev. Direct TypeSafe Jev is experimental: choose the direct connection method in STLO and save your key. No separate server plugin; live compatibility is not yet verified.
 
 </details>
 
@@ -414,7 +414,7 @@ https://github.com/AmbasaS2/lore-manager
 
 ---
 
-## ④ Jev 연결하기 (안 쓸 거라면 패스! 나노GPT Jev만 지원합니다.)
+## ④ Jev 연결하기 (안 쓸 거라면 패스! 나노GPT 또는 TypeSafe 직접 연결(실험)을 지원합니다.)
 
 호환되는 실리태번에서는 키가 저장된 내장 NanoGPT 프로필(일반 API)을 선택하거나, Chat Completion → Custom → 원하는 나노GPT 주소와 키로 연결 프로필 저장
 
@@ -447,7 +447,7 @@ Jev가 지금 장면에 재미나 의외성을 더할 기억도 함께 찾습니
 - 기본 설정: TypeSafe Jev 1.14 / 최근 메시지 20개(시스템 제외) / 글자 제한 0 / 총 주입 예산 10,000토큰 / 균형 성향. 엄격/관대/사용자 프롬프트도 선택 가능합니다.
 - Jev가 읽는 입력량과 골라 주입할 전문 예산은 다릅니다. 후보가 많으면 요청을 나누며, 실패한 배치만 재시도합니다. 복구 불가 또는 답변 취소 시 롤플 생성도 중단되고 기존 키워드 방식으로 자동 대체되지 않습니다.
 
-전체 월드 인포 예산, 책별 예산, Jev 예산을 모두 지킵니다. Jev 예산은 API 입력 상한이 아니에요. 파란불, Sticky, Outlet 등 특수 규칙은 유지됩니다. 실패하면 재시도 또는 답변 취소. 그룹은 책별 Jev 설정을 사용합니다. 직접 Jev 키 대신 나노GPT 경로만 지원합니다.
+전체 월드 인포 예산, 책별 예산, Jev 예산을 모두 지킵니다. Jev 예산은 API 입력 상한이 아니에요. 파란불, Sticky, Outlet 등 특수 규칙은 유지됩니다. 실패하면 재시도 또는 답변 취소. 그룹은 책별 Jev 설정을 사용합니다. TypeSafe 직접 연결은 STLO에서 연결 방식 선택 → 키 저장 → 설정 저장(실험, 실제 API 미검증).
 </details>
 
 자세한 설명서는: [게으름뱅이 로어북 예산 관리기 / Lorebook Ordering (Sloth)](https://github.com/AmbasaS2/SillyTavern-LorebookOrdering#korean)
