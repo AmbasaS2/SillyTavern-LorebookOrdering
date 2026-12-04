@@ -86,7 +86,7 @@ Start with defaults. Jev chooses relevant saved lore; the RP model stays unchang
 <details>
 <summary>Review scope and partial injection</summary>
 
-Review all eligible entries (default), native vector and keyword candidates, or switch by input size. Automatic switching supplements native hits with memory cues above the estimated threshold (default 56,000), falling back to all eligible entries when vectors or hits are unavailable. Partial injection (experimental, default off) may use eligible original-paragraph excerpts; full-text admission, budget and recursion remain. No refill from freed space and no guaranteed savings. World Info, per-book and Jev ceilings all apply. Jev budget is not an API input cap. Existing special activation rules remain. Retry or cancel on failure. Groups use per-book Jev. For direct TypeSafe Jev, select the direct connection method in STLO and save your key. No separate server plugin is required.
+Review all eligible entries (default), native vector and keyword candidates, or switch by input size. Automatic switching supplements native hits with memory cues above the estimated threshold (default 56,000), falling back to all eligible entries when vectors or hits are unavailable. Partial injection (experimental, default off) may use eligible original-paragraph excerpts; full-text admission, budget and recursion remain. No refill from freed space and no guaranteed savings. World Info, per-book and Jev ceilings all apply. Jev budget is not an API input cap. Existing special activation rules remain. Retry or cancel on failure. Groups use per-book Jev. For direct TypeSafe Jev, select the direct connection method in STLO and save your key. No separate server plugin is required. Advanced Jev settings offers automatic splitting (56K estimated tokens) or single-request preference (TypeSafe direct only; up to 230K estimated tokens when long context is needed). Long contexts may be slower or less accurate.
 
 </details>
 
@@ -452,6 +452,7 @@ Jev가 지금 장면에 재미나 의외성을 더할 기억도 함께 찾습니
 - 벡터/키워드 검색 후보: 기존 검색에 잡힌 것만 판단
 - 입력량에 따라 자동 전환: 예상 입력 기준 기본 56,000토큰입니다. 기준 이하에서는 전체를, 기준을 넘으면 검색 후보에 기억 단서를 보강해 판정합니다. 벡터 검색을 쓸 수 없거나 적격 후보가 없으면 전체를 판정합니다.
 - 부분 주입(실험): 기본 꺼짐. 내장 판정 프롬프트, 읽기 제한 없음, Timeline/Scene/Result 구조가 분명한 적격 긴 Scene에서 원문 발췌가 가능합니다. 전문 기준 발동, 재귀, 예산은 그대로. 남는 공간에 다른 기억을 더 넣지 않으며 품질이나 절약을 보장하지 않습니다.
+- Jev 요청 방식: 자동 분할(기본 56K 추정 토큰) 또는 단일 요청 우선(TypeSafe 직접 연결에서만 필요 시 장문 모드, 230K 추정 토큰). 장문에서는 속도와 정확도가 저하될 수 있습니다.
 - 기본 설정: TypeSafe Jev 1.14 / 최근 메시지 20개(시스템 제외) / 글자 제한 0 / 총 주입 예산 10,000토큰 / 균형 성향. 엄격/관대/사용자 프롬프트도 선택 가능합니다.
 - Jev가 읽는 입력량과 골라 주입할 전문 예산은 다릅니다. 후보가 많으면 요청을 나누며, 실패한 배치만 재시도합니다. 복구 불가 또는 답변 취소 시 롤플 생성도 중단되고 기존 키워드 방식으로 자동 대체되지 않습니다.
 

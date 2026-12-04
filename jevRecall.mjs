@@ -198,9 +198,11 @@ export const JEV_LONG_CONTEXT_TARGET = 230000;
 const JEV_LONG_CONTEXT_HEADER = 'TypeSafe-Danger-Zone-Long-Context';
 
 function markJevLongContext(batch) {
-    if (batch.estimatedTokens<=JEV_REQUEST_TARGET &&
-        [...batch.questionCosts.values()].every(cost=>batch.sharedEstimate+cost<=JEV_QUESTION_TARGET)) return batch;
-    return {...batch,longContext:true,...(batch.baseBatch?{baseBatch:markJevLongContext(batch.baseBatch)}:{})};
+    const longContext=batch.estimatedTokens>JEV_REQUEST_TARGET ||
+        [...batch.questionCosts.values()].some(cost=>batch.sharedEstimate+cost>JEV_QUESTION_TARGET);
+    const baseBatch=batch.baseBatch?markJevLongContext(batch.baseBatch):undefined;
+    if (!longContext && baseBatch===batch.baseBatch) return batch;
+    return {...batch,...(longContext?{longContext:true}:{}),...(baseBatch?{baseBatch}:{})};
 }
 export function planJevRequestsForConnection(prepared, options, connection) {
     return options?.requestMode==='single' && connection?.provider==='typesafe'
