@@ -417,6 +417,10 @@ export const popupStyles = `
         .stlo-book-manager .stlo-row-label { display:none; }
         .stlo-book-manager .stlo-budget-unit { display:flex; align-items:stretch; gap:0; min-width:0; }
         .stlo-book-manager .stlo-budget-unit input { flex:0 1 37%; min-width:min(55px,40%); }
+        /* Native numeric steppers use the browser's palette, not ST themes. */
+        .stlo-book-manager .stlo-budget-number { -moz-appearance:textfield; appearance:textfield; }
+        .stlo-book-manager .stlo-budget-number::-webkit-inner-spin-button,
+        .stlo-book-manager .stlo-budget-number::-webkit-outer-spin-button { -webkit-appearance:none; margin:0; }
         .stlo-book-manager .stlo-budget-unit select { flex:1 1 60%; text-overflow:ellipsis; }
         .stlo-book-manager .stlo-budget-unit:not(:has(option:is([value="percentage_budget"],[value="percentage_context"]):checked)) input { border-start-end-radius:0; border-end-end-radius:0; }
         .stlo-book-manager .stlo-budget-unit:not(:has(option:is([value="percentage_budget"],[value="percentage_context"]):checked)) input:not([hidden]) + select { border-inline-start-width:0 !important; border-start-start-radius:0; border-end-start-radius:0; }
