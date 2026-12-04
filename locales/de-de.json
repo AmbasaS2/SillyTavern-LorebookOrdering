@@ -351,6 +351,7 @@
   "stlo.manager.discard": "Ungespeicherte Änderungen verwerfen und das Buch aus der Liste entfernen? Buch und gespeicherte Einstellungen bleiben erhalten.",
   "stlo.manager.empty": "Keine Lorebooks in der Liste. Alle Lorebooks anzeigen aktivieren, um weitere zu sehen.",
   "stlo.manager.loadFailed": "Lorebook-Einstellungen konnten nicht geladen werden.",
+  "stlo.manager.importSaved": "Früher gespeicherte Bücher importieren",
   "stlo.manager.discovering": "Frühere Lorebook-Einstellungen werden geprüft…",
   "stlo.manager.discoveryFailed": "Einige gespeicherte Einstellungen konnten nicht geprüft werden. Öffne die Verwaltung erneut.",
   "stlo.manager.saving": "Einstellungen werden gespeichert…",

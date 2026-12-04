@@ -351,6 +351,7 @@
   "stlo.manager.discard": "Buang perubahan yang belum disimpan dan hapus buku dari daftar? Buku dan pengaturan tersimpan tetap ada.",
   "stlo.manager.empty": "Tidak ada lorebook dalam daftar. Aktifkan Tampilkan semua lorebook untuk melihat buku lain.",
   "stlo.manager.loadFailed": "Gagal memuat pengaturan lorebook.",
+  "stlo.manager.importSaved": "Impor buku yang tersimpan",
   "stlo.manager.discovering": "Memeriksa pengaturan lorebook yang tersimpan…",
   "stlo.manager.discoveryFailed": "Sebagian pengaturan belum dapat diperiksa. Buka kembali pengelola.",
   "stlo.manager.saving": "Menyimpan pengaturan…",
