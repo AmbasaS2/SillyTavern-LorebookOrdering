@@ -28,6 +28,7 @@ const fixtureReply='Offline fixture reply.';
 const replyTimeout=45000;
 const baseChat='Harbor',altChat='Alternate',groupId='900000000001',groupChat='Synthetic group';
 const aBook='Synthetic Harbor Archive',bBook='Synthetic Alternate Archive';
+const linkedThird='Synthetic Linked Third',oldSaved='Synthetic Previously Saved',unconfigured='Synthetic Unconfigured';
 const fakeId='00000000-0000-4000-8000-000000000001';
 const profile={id:fakeId,name:'Offline fixture',api:'custom','api-url':'https://nano-gpt.com/api/subscription/v1','secret-id':'not-a-real-secret'};
 const fixture=(uid,title,content,extra={})=>({uid,comment:title,content,key:[],keysecondary:[],constant:false,disable:false,vectorized:false,selective:false,selectiveLogic:0,addMemo:false,order:100,position:0,probability:100,useProbability:true,depth:4,group:'',groupWeight:100,groupOverride:false,outletName:'',cooldown:0,sticky:0,delay:0,delayUntilRecursion:0,excludeRecursion:false,preventRecursion:false,ignoreBudget:false,triggers:[],...extra});
@@ -36,13 +37,13 @@ const alternate=[fixture(1,'AU_CORE','AU_CORE: The archive stands on a mountain.
 const seed=read(path.join(host,'default/content/settings.json'));
 const parser=await import(pathToFileURL(path.join(host,'src/character-card-parser.js')));
 const png=fs.readFileSync(path.join(host,'default/content/user-default.png'));
-function makeCard(name){
- const data={name,description:name+' is a fictional archivist.',personality:'Careful.',scenario:'A fictional archive.',first_mes:'The archive is open.',mes_example:'',creator_notes:'',system_prompt:'',post_history_instructions:'',alternate_greetings:[],tags:[],creator:'',character_version:'',extensions:{talkativeness:.5,fav:false,world:''}};
+function makeCard(name,world=''){
+ const data={name,description:name+' is a fictional archivist.',personality:'Careful.',scenario:'A fictional archive.',first_mes:'The archive is open.',mes_example:'',creator_notes:'',system_prompt:'',post_history_instructions:'',alternate_greetings:[],tags:[],creator:'',character_version:'',extensions:{talkativeness:.5,fav:false,world}};
  return parser.write(png,JSON.stringify({spec:'chara_card_v2',spec_version:'2.0',...data,data,chat:baseChat,talkativeness:.5}));
 }
 function configure(caseId,home){
  for(const dir of ['characters','chats/Mara','chats/Nora','worlds','extensions','groups','group chats','OpenAI Settings','themes','User Avatars'])fs.mkdirSync(path.join(home,dir),{recursive:true});
- fs.writeFileSync(path.join(home,'characters',avatar),makeCard('Mara'));
+ fs.writeFileSync(path.join(home,'characters',avatar),makeCard('Mara',caseId==='manager-list'?aBook:''));
  fs.writeFileSync(path.join(home,'characters',other),makeCard('Nora'));
  fs.copyFileSync(path.join(host,'default/content/user-default.png'),path.join(home,'User Avatars','user-default.png'));
  fs.copyFileSync(path.join(host,'default/content/presets/openai/Default.json'),path.join(home,'OpenAI Settings','Default.json'));
@@ -59,12 +60,21 @@ function configure(caseId,home){
  Object.assign(s.oai_settings,{chat_completion_source:'nanogpt',nanogpt_model:model,stream_openai:false,openai_max_context:8192,openai_max_tokens:128});
  Object.assign(s.power_user,{persona_description_lorebook:'',auto_continue:{enabled:false,allow_chat_completions:false,target_length:400}});
  s.extension_settings={...seed.extension_settings,autoConnect:false,disabledExtensions:[],regex:[],connectionManager:{selectedProfile:fakeId,profiles:[profile]},vectors:{enabled_world_info:false,enabled_chats:false,enabled_files:false},stlo:{jevBudget:2000,protectAlwaysOn:true,jevProfileId:fakeId,jevOptions:{inputVersion:2,mode:'all',recent:20,messageLength:0,loreLength:0,preset:'balanced',prompt:''},jevPromptLibrary:{presets:[],selectedId:'builtin'},jevByCharacter:{[avatar]:true,[other]:true}}};
+ // Existing cases exercise an already initialized manager. B is an explicitly
+ // removed book so it remains available in the picker without auto-listing.
+ if(caseId!=='manager-list')s.extension_settings.stlo.managerBookIndex={version:1,saved:[aBook],excluded:[bBook],inspected:[aBook,bBook]};
  if(caseId==='direct')Object.assign(s.extension_settings.stlo,{jevConnectionMode:'direct',jevDirectSecretId:'direct-fixture-secret'});
  s.world_info_settings={...s.world_info_settings,world_info_budget:50,world_info_recursive:false,world_info:{globalSelect:caseId==='group'?[aBook]:[],charLore:caseId==='group'||caseId==='au'?[]:[{name:'Mara',extraBooks:[aBook]}]}};
+ if(caseId==='manager-list')s.world_info_settings.world_info.charLore=[{name:'Mara',extraBooks:[aBook,bBook,linkedThird]}];
  const a={stlo:{jevRecall:true,budgetMode:'fixed',budget:500},entries:Object.fromEntries(harbor.map(e=>[e.uid,e]))};
  if(caseId==='group')a.stlo.characterOverrides={Mara:{budgetMode:'fixed',budget:45},Nora:{budgetMode:'fixed',budget:500}};
  write(path.join(home,'worlds',aBook+'.json'),a);
  write(path.join(home,'worlds',bBook+'.json'),{stlo:{jevRecall:true,budgetMode:'fixed',budget:500},entries:Object.fromEntries(alternate.map(e=>[e.uid,e]))});
+ if(caseId==='manager-list'){
+   write(path.join(home,'worlds',linkedThird+'.json'),{entries:{1:fixture(1,'THIRD','Third linked book')}});
+   write(path.join(home,'worlds',oldSaved+'.json'),{stlo:{priority:5,budgetMode:'fixed',budget:3456},entries:{1:fixture(1,'OLD','Previous saved book')}});
+   write(path.join(home,'worlds',unconfigured+'.json'),{entries:{1:fixture(1,'OTHER','Not managed')}});
+ }
  const rows=[{name:'Mara',is_user:false,is_system:false,mes:'The archive is open.',send_date:1700000200000,extra:{}},{name:'Ellis',is_user:true,is_system:false,mes:'What should we remember?',send_date:1700000200001,extra:{}},{name:'Mara',is_user:false,is_system:false,mes:'I examine the seal.',send_date:1700000200002,extra:{}}];
  const chat=(world,group=false)=>[{user_name:'Ellis',character_name:group?'unused':'Mara',chat_metadata:world?{world_info:world}:{}},...rows.map(row=>group&&!row.is_user?{...row,original_avatar:avatar,force_avatar:'/characters/'+avatar}:row)].map(x=>JSON.stringify(x)).join('\n')+'\n';
  fs.writeFileSync(path.join(home,'chats/Mara',baseChat+'.jsonl'),chat(caseId==='au'?aBook:null));
@@ -77,7 +87,7 @@ function configure(caseId,home){
  }
  write(path.join(home,'settings.json'),s);
 }
-const cases=process.argv.slice(2).length?process.argv.slice(2):['group','au','cancel','stop','settings','ui','report','menu','density','direct'];
+const cases=process.argv.slice(2).length?process.argv.slice(2):['group','au','cancel','stop','settings','ui','report','menu','density','direct','manager-list'];
 const cfg=path.join(root,'config.yaml');
 const fixtureConfig=fs.readFileSync(path.join(host,'default/config.yaml'),'utf8');
 // Fixtures populate the needed content below the disposable data root.
@@ -370,6 +380,72 @@ try{
        assert.equal(result.rp.length,1);
        assert.deepEqual(new Set(result.rp[0].markers),new Set(harbor.map(e=>e.comment)));
        assert.equal(JSON.stringify(stlo()),savedDirectSettings,'connection test changed saved settings');
+     }else if(caseId==='manager-list'){
+       const budget=page.locator('#stlo-panel-budget');
+       const dialog=page.locator('dialog[open]').filter({has:page.locator('#stlo-settings-title')});
+       const books=budget.locator('.stlo-book-card');
+       const row=name=>books.filter({has:page.locator('.stlo-book-title').filter({hasText:name})});
+       // The native editor selection must not be interpreted as a link.
+       await page.evaluate(async name=>{
+         const wi=await import('/scripts/world-info.js');
+         const select=document.querySelector('#world_editor_select');
+         if(!select||!wi.world_names.includes(name))throw Error('fixture editor selector missing');
+         select.value=String(wi.world_names.indexOf(name));
+       },unconfigured);
+       const open=async expected=>{
+         await page.locator('#stlo_budget_menu_item').evaluate(button=>button.click());
+         await page.waitForFunction(n=>document.querySelectorAll('#stlo-panel-budget .stlo-book-card .stlo-book-priority:not([hidden]) input').length===n,expected);
+         await budget.locator('.stlo-manager-discovery').waitFor({state:'hidden'});
+       };
+       const close=async()=>{await dialog.locator('.popup-button-ok').click();await dialog.waitFor({state:'hidden'});};
+       const titles=()=>books.locator('.stlo-book-title').allTextContents();
+       const allFiles=[aBook,bBook,linkedThird,oldSaved,unconfigured];
+       const original=allFiles.map(name=>digest(path.join(home,'worlds',name+'.json')));
+       await open(4);
+       assert.deepEqual(new Set(await titles()),new Set([aBook,bBook,linkedThird,oldSaved]));
+       assert.equal(await books.count(),4,'duplicate linked or saved book');
+       assert.equal(await budget.locator('#stlo-manager-protect').count(),0);
+       assert.equal(await budget.locator('#stlo-manager-all').evaluate(input=>input.closest('.stlo-manager-filter').nextElementSibling.classList.contains('stlo-manager-actions')),true);
+       assert.equal(await row(oldSaved).locator('.stlo-budget-number').inputValue(),'3456');
+       assert.equal(await budget.locator('.stlo-book-advanced-body > *').count(),0);
+       for(let n=0;n<30&&!stlo().managerBookIndex?.inspected.includes(unconfigured);n++)await pause(200);
+       assert.ok(stlo().managerBookIndex?.saved.includes(oldSaved));
+       assert.ok(stlo().managerBookIndex?.inspected.includes(unconfigured));
+       await row(bBook).locator('.stlo-book-remove').click();
+       await row(oldSaved).locator('.stlo-book-remove').click();
+       for(let n=0;n<30&&stlo().managerBookIndex?.excluded.length!==2;n++)await pause(200);
+       assert.deepEqual(new Set(stlo().managerBookIndex.excluded),new Set([bBook,oldSaved]));
+       assert.equal(await books.count(),2);
+       await close();
+       await openPage();
+       await open(2);
+       assert.deepEqual(new Set(await titles()),new Set([aBook,linkedThird]));
+       const picker=budget.locator('.stlo-manager-add-select');
+       assert.equal(await picker.locator('option').evaluateAll(options=>options.map(o=>o.value)).then(a=>a.includes(bBook)),true);
+       assert.equal(await picker.locator('option').evaluateAll(options=>options.map(o=>o.value)).then(a=>a.includes(oldSaved)),false);
+       await budget.locator('#stlo-manager-all').check();
+       await picker.selectOption(oldSaved);
+       await budget.locator('.stlo-manager-add').click();
+       await row(oldSaved).locator('.stlo-book-priority input').waitFor();
+       assert.equal(await row(oldSaved).locator('.stlo-book-priority input').inputValue(),'5');
+       assert.equal(await row(oldSaved).locator('.stlo-budget-number').inputValue(),'3456');
+       assert.equal(await budget.locator('.stlo-manager-save').isEnabled(),true);
+       await budget.locator('.stlo-manager-save').click();
+       await page.waitForFunction(()=>document.querySelector('.stlo-manager-status')?.textContent.includes('Settings saved'));
+       for(let n=0;n<30&&!stlo().managerBookIndex?.saved.includes(oldSaved);n++)await pause(200);
+       assert.ok(stlo().managerBookIndex.saved.includes(oldSaved));
+       assert.ok(!stlo().managerBookIndex.excluded.includes(oldSaved));
+       await close();
+       await openPage();
+       await open(3);
+       assert.deepEqual(new Set(await titles()),new Set([aBook,linkedThird,oldSaved]));
+       assert.equal(await row(oldSaved).locator('.stlo-budget-number').inputValue(),'3456');
+       assert.deepEqual(allFiles.map(name=>digest(path.join(home,'worlds',name+'.json'))),original,'membership changed a lorebook file');
+       assert.equal(result.decisions.length,0);
+       assert.equal(result.rp.length,0);
+       baseline=JSON.stringify(stlo());
+       result.managerList={titles:await titles(),index:stlo().managerBookIndex};
+       await close();
      }else if(caseId==='settings'){
        const dialog=page.locator('dialog[open]').filter({has:page.locator('#stlo-settings-title')});
        const budget=page.locator('#stlo-panel-budget');
@@ -658,6 +734,7 @@ try{
          await check(shell);
          await page.screenshot({path:path.join(evidence,'book-advanced-'+width+'.png')});
          await first.locator('.stlo-book-advanced > summary').click();
+         await second.locator('.stlo-book-remove').click();
          await page.locator('#stlo-tab-budget').focus();
          await page.keyboard.press('ArrowRight');
          assert.equal(await page.locator('#stlo-tab-jev').getAttribute('aria-selected'),'true');
@@ -885,6 +962,7 @@ try{
          const two=await metrics(budget);checkBase(two);
          if(width<=430)assert.ok(two.height-one.height<=155,JSON.stringify({one,two}));
          await page.screenshot({path:path.join(evidence,'compact-two-books-'+width+'.png'),animations:'disabled'});
+         await budget.locator('.stlo-book-card').nth(1).locator('.stlo-book-remove').click();
          await page.locator('#stlo-tab-jev').click();
          await jev.locator('#stlo-jev-connection > summary').click();
          await jev.locator('#stlo-jev-shared > summary').click();
