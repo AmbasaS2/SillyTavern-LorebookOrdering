@@ -319,9 +319,13 @@ try{
        const jev=page.locator('#stlo-panel-jev');
        await page.locator('#stlo_budget_menu_item').evaluate(button=>button.click());
        await page.locator('#stlo-tab-jev').click();
-       assert.equal(await jev.locator('#stlo-jev-shared').evaluate(el=>el.open),false);
+       assert.equal(await jev.locator('#stlo-jev-connection').evaluate(el=>el.open),false);
        assert.equal(await jev.locator('#stlo-jev-direct-key').isVisible(),false);
-       await jev.locator('#stlo-jev-shared > summary').click();
+       assert.equal(await jev.locator('#stlo-jev-shared').evaluate(el=>el.open),false);
+       assert.equal(await jev.locator('#stlo-jev-advanced').evaluate(el=>el.open),false);
+       assert.equal(await jev.locator('.stlo-jev-callout').count(),3);
+       await jev.locator('#stlo-jev-connection > summary').click();
+       assert.equal(await jev.locator('#stlo-jev-budget').isVisible(),false);
        const key=jev.locator('#stlo-jev-direct-key');
        assert.equal(await key.inputValue(),'');
        assert.equal(await key.getAttribute('placeholder'),'••••••••••••');
@@ -334,8 +338,14 @@ try{
        assert.equal(result.directTests,1);
        assert.equal(result.decisions.length,0);
        assert.equal(result.rp.length,0);
-       await jev.locator('#stlo-jev-shared > summary').click();
+       await jev.locator('#stlo-jev-connection > summary').click();
        assert.equal(await key.isVisible(),false);
+       await jev.locator('#stlo-jev-shared > summary').click();
+       assert.equal(await jev.locator('#stlo-jev-budget').isVisible(),true);
+       assert.equal(await key.isVisible(),false);
+       assert.equal(await jev.locator('#stlo-jev-advanced').evaluate(el=>el.open),false);
+       await jev.locator('#stlo-jev-shared > summary').click();
+       assert.equal(await jev.locator('#stlo-jev-budget').isVisible(),false);
        await dialog.locator('.popup-button-ok').click();
        await dialog.waitFor({state:'hidden'});
        await send();await done();
@@ -386,8 +396,8 @@ try{
          assert.equal(await row.locator('.stlo-group-card').count(),0);
          await page.locator('#stlo-tab-jev').click();
          assert.equal(await jev.locator('#stlo-jev-character-name').textContent(),'Mara');
-         assert.equal(await jev.locator('#stlo-jev-shared').evaluate(el=>el.open),false);
-         await jev.locator('#stlo-jev-shared > summary').click();
+         assert.equal(await jev.locator('#stlo-jev-connection').evaluate(el=>el.open),false);
+         await jev.locator('#stlo-jev-connection > summary').click();
          assert.equal(await jev.locator('#stlo-jev-connection-method').inputValue(),'profile');
          assert.equal(await jev.locator('#stlo-jev-direct-key-row').isVisible(),false);
          await jev.locator('#stlo-jev-connection-method').selectOption('direct');
@@ -402,6 +412,9 @@ try{
          assert.equal(await jev.locator('#stlo-jev-profile').inputValue(),fakeId);
          assert.equal(await jev.locator('#stlo-jev-direct-key-row').isVisible(),false);
          assert.equal(await jev.locator('#stlo-jev-direct-key').inputValue(),'');
+         assert.equal(await jev.locator('#stlo-jev-budget').isVisible(),false);
+         await jev.locator('#stlo-jev-shared > summary').click();
+         assert.equal(await jev.locator('#stlo-jev-budget').isVisible(),true);
          assert.equal(await jev.locator('#stlo-jev-adaptive-threshold').isVisible(),false);
          await jev.locator('#stlo-jev-character-choice').uncheck();
          assert.equal(await jev.locator('#stlo-jev-budget').inputValue(),'2000');
@@ -507,7 +520,7 @@ try{
        });
        await open();
        await page.locator('#stlo-tab-jev').click();
-       await jev.locator('#stlo-jev-shared > summary').click();
+       await jev.locator('#stlo-jev-connection > summary').click();
        await jev.locator('#stlo-jev-connection-method').selectOption('direct');
        await jev.locator('#stlo-jev-direct-key').fill('synthetic-typesafe-key');
        await jev.locator('#stlo-jev-direct-key-save').click();
@@ -537,8 +550,8 @@ try{
        await openPage();
        await open();
        await page.locator('#stlo-tab-jev').click();
-       assert.equal(await jev.locator('#stlo-jev-shared').evaluate(el=>el.open),false);
-       await jev.locator('#stlo-jev-shared > summary').click();
+       assert.equal(await jev.locator('#stlo-jev-connection').evaluate(el=>el.open),false);
+       await jev.locator('#stlo-jev-connection > summary').click();
        assert.equal(await jev.locator('#stlo-jev-connection-method').inputValue(),'direct');
        assert.equal(await jev.locator('#stlo-jev-direct-key-status').textContent(),'Key saved');
        assert.equal(await jev.locator('#stlo-jev-direct-key').inputValue(),'');
@@ -608,6 +621,7 @@ try{
            return [style.borderTopWidth,style.borderBottomWidth];
          });
          assert.deepEqual(tabBorder,['0px','2px'],'selected tab uses the approved underline');
+         await jev.locator('#stlo-jev-connection > summary').click();
          await jev.locator('#stlo-jev-shared > summary').click();
          const jevGeometry=await jev.evaluate(panel=>{
            const rect=selector=>panel.querySelector(selector).getBoundingClientRect();
@@ -820,6 +834,7 @@ try{
          if(width<=430)assert.ok(two.height-one.height<=155,JSON.stringify({one,two}));
          await page.screenshot({path:path.join(evidence,'compact-two-books-'+width+'.png'),animations:'disabled'});
          await page.locator('#stlo-tab-jev').click();
+         await jev.locator('#stlo-jev-connection > summary').click();
          await jev.locator('#stlo-jev-shared > summary').click();
          const j=await metrics(jev);checkBase(j);
          const heights=await jev.evaluate(el=>['#stlo-jev-profile','#stlo-jev-budget','#stlo-jev-save'].map(s=>el.querySelector(s).getBoundingClientRect().height));

@@ -139,7 +139,7 @@ Percentages range from 1 to 100%; fixed token amounts must be positive integers.
 Even without an exact keyword match, Jev can judge whether that promise matters in the current scene.
 
 > [!NOTE]
-> **Direct TypeSafe Jev**<br />No separate server plugin! Choose **TypeSafe direct** in Jev connection and injection settings → enter your key → Save key → Test direct connection (optional) → Save settings. A saved Custom profile is also supported. The key is kept in SillyTavern's secret store. 🦥
+> **Direct TypeSafe Jev**<br />No separate server plugin! Choose **TypeSafe direct** in Jev connection settings → enter your key → Save key → Test direct connection (optional) → Save settings. A saved Custom profile is also supported. The key is kept in SillyTavern's secret store. 🦥
 
 #### 1. Enable Jev for the current character
 
@@ -148,8 +148,8 @@ Extensions menu → **Lorebook Budget Management → Jev recall**
 <p align="left"><img src="assets/readme/stlo-guide/en/jev-settings.svg" alt="Jev recall settings" width="560" /></p>
 
 - Turn on the Jev switch to the right of the current character's name. (Off by default for new characters)
-- Open Jev connection and injection settings and select the connection method
-- Set the total Jev injection budget (tokens) → Save Settings
+- Open Jev connection settings and select the connection method
+- Open Jev injection settings and set the total injection budget (tokens) → Save Settings
 
 **You can leave everything else at its default to start!**
 
@@ -662,7 +662,7 @@ Outlet은 Jev 총예산에서 제외됩니다.<br />
 정확히 같은 키워드가 없어도 Jev가 그 약속이 지금 장면에 필요한지 판단합니다.
 
 > [!NOTE]
-> <b>TypeSafe Jev 직접 연결</b><br />별도 서버 플러그인 없이 사용할 수 있습니다! Jev 연결 및 주입 설정 → **TypeSafe 직접 연결** → 키 입력 → 키 저장 → 직접 연결 테스트(선택) → 설정 저장. 기존 Custom 연결 프로필도 지원합니다. 키는 실리태번의 키 저장소에 보관됩니다. 🦥
+> <b>TypeSafe Jev 직접 연결</b><br />별도 서버 플러그인 없이 사용할 수 있습니다! Jev 연결 설정 → **TypeSafe 직접 연결** → 키 입력 → 키 저장 → 직접 연결 테스트(선택) → 설정 저장. 기존 Custom 연결 프로필도 지원합니다. 키는 실리태번의 키 저장소에 보관됩니다. 🦥
 
 #### 1. 현재 캐릭터에서 Jev 켜기
 
@@ -671,8 +671,8 @@ Outlet은 Jev 총예산에서 제외됩니다.<br />
 <p align="left"><img src="assets/readme/stlo-guide/ko/jev-settings.svg" alt="Jev 호출 설정" width="560" /></p>
 
 - 현재 캐릭터 이름 오른쪽 Jev 스위치를 켭니다. (새 캐릭터는 기본 꺼짐)
-- Jev 연결 및 주입 설정을 펼치고 연결 방식 선택
-- Jev 전체 주입 예산 (토큰) 지정 → 설정 저장
+- Jev 연결 설정을 펼치고 연결 방식 선택
+- Jev 주입 설정을 펼치고 전체 주입 예산 (토큰) 지정 → 설정 저장
 
 <b>처음엔 나머지 설정을 그대로 두셔도 됩니다!</b>
 

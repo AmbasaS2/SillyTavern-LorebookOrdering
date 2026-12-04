@@ -2,6 +2,10 @@
 
 **← [Back to README](README.md)**
 
+## Unreleased — Jev settings callouts
+
+- Split connection, injection and advanced settings into independent theme-aware collapsible callouts. Only the connection section opens automatically for an unconfigured connection; configured connections start collapsed. Preserve all existing settings, controls and request paths. Update locale titles and host UI regression coverage.
+
 ## Unreleased — Direct Jev control polish
 
 - User confirmed a successful live direct TypeSafe connection test. Keep the explicit test button; present saved keys as a fixed visual mask without retrieving secret values. Align key save, test and save status in one row.

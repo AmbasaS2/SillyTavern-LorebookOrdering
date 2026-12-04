@@ -2497,8 +2497,8 @@ function mountJevSettings(panel, listeners, isOpen) {
                 </div>
                 ${HAS_WORLDINFO_SCAN_DONE ? `
                 <div class="world_entry_form_control stlo-section stlo-jev-shared">
-                    <details id="stlo-jev-shared" class="stlo-jev-disclosure" ${getJevConnection() ? '' : 'open'}>
-                    <summary title="These settings apply to every character and group chat that uses Jev." data-i18n="[title]stlo.jev.sharedScope"><span data-i18n="stlo.jev.injectionSettings">Jev connection and injection settings</span><small class="stlo-jev-inline-note" data-i18n="stlo.jev.sharedScopeLabel">Shared settings</small></summary>
+                    <details id="stlo-jev-connection" class="stlo-jev-disclosure stlo-jev-callout" ${getJevConnection() ? '' : 'open'}>
+                    <summary title="These settings apply to every character and group chat that uses Jev." data-i18n="[title]stlo.jev.sharedScope"><i class="fa-solid fa-link" aria-hidden="true"></i> <span data-i18n="stlo.jev.connectionSettings">Jev connection settings</span><small class="stlo-jev-inline-note" data-i18n="stlo.jev.sharedScopeLabel">Shared settings</small></summary>
                     <div class="stlo-jev-shared-body">
                     <div class="stlo-jev-fields stlo-jev-shared-fields">
                         <div class="stlo-jev-field"><label for="stlo-jev-connection-method" data-i18n="stlo.jev.connectionMethod">Connection method</label><select id="stlo-jev-connection-method" class="text_pole textarea_compact"><option value="profile" data-i18n="stlo.jev.connectionProfileMode">Connection profile</option><option value="direct" data-i18n="stlo.jev.directProfile">TypeSafe direct</option></select></div>
@@ -2508,6 +2508,12 @@ function mountJevSettings(panel, listeners, isOpen) {
                             <input id="stlo-jev-direct-key" type="password" class="text_pole textarea_compact" autocomplete="new-password" spellcheck="false" maxlength="4096" aria-describedby="stlo-jev-direct-key-status">
                         </div>
                         <div id="stlo-jev-direct-test-row" class="stlo-jev-actions stlo-jev-key-actions" hidden><button type="button" id="stlo-jev-direct-key-save" class="menu_button" data-i18n="stlo.jev.directKeySave">Save key</button><button type="button" id="stlo-jev-direct-test" class="menu_button" data-i18n="stlo.jev.directTest">Test direct connection</button><small id="stlo-jev-direct-key-status" role="status"></small></div>
+                    </div>
+                    </div></details>
+                    <details id="stlo-jev-shared" class="stlo-jev-disclosure stlo-jev-callout">
+                    <summary title="These settings apply to every character and group chat that uses Jev." data-i18n="[title]stlo.jev.sharedScope"><i class="fa-solid fa-sliders" aria-hidden="true"></i> <span data-i18n="stlo.jev.injectionSettings">Jev injection settings</span><small class="stlo-jev-inline-note" data-i18n="stlo.jev.sharedScopeLabel">Shared settings</small></summary>
+                    <div class="stlo-jev-shared-body">
+                    <div class="stlo-jev-fields stlo-jev-shared-fields">
                         <div class="stlo-jev-field"><div class="stlo-field-heading"><label for="stlo-jev-budget" data-i18n="stlo.jev.budget">Total Jev injection budget (tokens)</label>${infoHelp('stlo.jev.budgetHelp', 'Maximum lore tokens admitted across Jev-managed books, including always-on entries. World Info and individual book limits still apply.')}</div><input type="number" id="stlo-jev-budget" class="text_pole textarea_compact" min="1" step="1" aria-describedby="stlo-jev-budget-brief" value="${normalizeJevBudget(extension_settings[EXTENSION_NAME]?.jevBudget)}"><small id="stlo-jev-budget-brief" data-i18n="stlo.jev.budgetBrief">Maximum injected lore, including always-on entries.</small></div>
                     </div>
                 <fieldset class="stlo-jev-mode-options">
@@ -2536,7 +2542,7 @@ With two-stage reading, only the first pass is estimated.</small>
                     </div></details>
                 </div>
                 <div class="world_entry_form_control stlo-section stlo-jev-advanced-section">
-                <details class="stlo-jev-advanced" id="stlo-jev-advanced"><summary data-i18n="stlo.jev.advanced">Advanced Jev settings</summary><div class="stlo-jev-advanced-body">
+                <details class="stlo-jev-advanced stlo-jev-callout" id="stlo-jev-advanced"><summary><i class="fa-solid fa-gear" aria-hidden="true"></i> <span data-i18n="stlo.jev.advanced">Advanced Jev settings</span></summary><div class="stlo-jev-advanced-body">
                 <div class="stlo-jev-fields stlo-jev-paired-fields">
                 <div class="stlo-jev-field"><div class="stlo-field-heading"><label for="stlo-jev-recent" data-i18n="stlo.jev.recent">Recent messages</label>${infoHelp('stlo.jev.recentHelp', 'Jev reads this many recent messages in full by default. Default: 20.')}</div><input type="number" id="stlo-jev-recent" class="text_pole textarea_compact" min="1" max="100" step="1" value="${jevOptions.recent}"></div>
                 <div class="stlo-jev-field">
