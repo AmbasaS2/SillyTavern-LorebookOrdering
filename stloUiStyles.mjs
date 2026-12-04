@@ -450,6 +450,7 @@ export const popupStyles = `
         .stlo-book-manager :is(summary,button,input,select):focus-visible { outline:2px solid currentColor; outline-offset:2px; }
         .stlo-book-manager .stlo-manager-status:empty { display:none; }
         @container (max-width: 480px) {
+            .stlo-book-manager .stlo-book-card { padding-block:3px; }
             .stlo-book-manager .stlo-book-list-heading { display:none; }
             .stlo-book-manager .stlo-book-row { grid-template-columns:minmax(82px,22%) minmax(0,1fr) 30px; gap:3px 7px; }
             .stlo-book-manager .stlo-book-heading { grid-column:1 / 3; grid-row:1; }
