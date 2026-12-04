@@ -513,7 +513,7 @@ Copyright © 2026 AmbasaS2<br />Licensed under the GNU Affero General Public Lic
 
 - The original `/stlo <lorebook name>` command remains available. The character-linked picker and Show all lorebooks only change the add list, not book connections.
 - Jev is opt-in and does not create or save memories. Recent dialogue, eligible background and candidate text are sent to the selected provider (NanoGPT or TypeSafe); its usage charges and limits apply ([NanoGPT support](https://nano-gpt.com/support)).
-- Request planning defaults to 56K estimated tokens per batch and 28K per shared context + question. In Advanced Jev settings, **Prefer a single request** uses up to 230K estimated tokens per request/question with TypeSafe direct, enabling long context only when necessary; NanoGPT stays on automatic splitting. Long contexts can be slower or less accurate. Only explicit input-size rejection splits a failed batch; ordinary errors need user-approved retry.
+- Request planning defaults to 56K estimated tokens per batch and 28K per shared context + question. In Jev injection settings, **Prefer a single request** uses up to 230K estimated tokens per request/question with TypeSafe direct, enabling long context only when necessary; NanoGPT stays on automatic splitting. Long contexts can be slower or less accurate. Only explicit input-size rejection splits a failed batch; ordinary errors need user-approved retry.
 - Additional technical references: [adaptive coverage](docs/jev-adaptive-coverage.md), [partial injection](docs/jev-partial-injection.md), [measurement contract](docs/memory-metrics-contract-v1.md), [original guides](guides/).
 - [Historical comparison: upstream and fork snapshot](https://github.com/AmbasaS2/SillyTavern-LorebookOrdering/compare/c593986c315c60292f8f4b888d1fdda65517ba6c...3ca62a5f98168cad03a6080104cb9f3a45345958).
 
@@ -1027,7 +1027,7 @@ Copyright © 2026 AmbasaS2<br />Licensed under the GNU Affero General Public Lic
 
 - 기존 `/stlo <로어북 이름>` 명령어도 사용할 수 있습니다. 캐릭터 연결 책 필터와 모든 로어북 보기는 추가 목록만 바꾸며 책의 연결은 변경하지 않습니다.
 - Jev는 선택 기능이며 기억을 새로 만들거나 저장하지 않습니다. 최근 대화, 적격 배경 및 후보 원문은 선택한 공급자(나노GPT 또는 TypeSafe)에 전달되며, 해당 사용량과 결제 및 공급자 한도가 적용됩니다. [나노GPT 지원 안내](https://nano-gpt.com/support)
-- 요청 방식은 기본 자동 분할(묶음당 56K, 공통 맥락 + 질문 하나당 28K 추정 토큰)입니다. Jev 고급 설정의 **단일 요청 우선**은 TypeSafe 직접 연결에서만 필요한 경우 장문 모드를 사용합니다(요청·질문당 230K 추정 토큰). 장문에서는 속도와 정확도가 저하될 수 있으며, 나노GPT는 자동 분할을 유지합니다. 명확한 입력 한도 오류에만 실패한 묶음을 나누고, 일반 오류의 재시도에는 사용자 선택이 필요합니다.
+- 요청 방식은 기본 자동 분할(묶음당 56K, 공통 맥락 + 질문 하나당 28K 추정 토큰)입니다. Jev 주입 설정의 **단일 요청 우선**은 TypeSafe 직접 연결에서만 필요한 경우 장문 모드를 사용합니다(요청·질문당 230K 추정 토큰). 장문에서는 속도와 정확도가 저하될 수 있으며, 나노GPT는 자동 분할을 유지합니다. 명확한 입력 한도 오류에만 실패한 묶음을 나누고, 일반 오류의 재시도에는 사용자 선택이 필요합니다.
 - 더 자세한 기술 기록: [자동 전환](docs/jev-adaptive-coverage.md), [부분 주입](docs/jev-partial-injection.md), [계측 규칙](docs/memory-metrics-contract-v1.md), [원작 가이드](guides/)
 - [원본과 포크의 과거 코드 비교](https://github.com/AmbasaS2/SillyTavern-LorebookOrdering/compare/c593986c315c60292f8f4b888d1fdda65517ba6c...3ca62a5f98168cad03a6080104cb9f3a45345958)
 

@@ -4,7 +4,7 @@
 
 ## Unreleased — Jev request mode
 
-- Add opt-in single-request preference in Advanced Jev settings, available only for TypeSafe direct (including saved direct Custom profiles). Automatic splitting remains the default (56K/28K estimates); NanoGPT never receives the long-context header.
+- Add opt-in single-request preference in Jev injection settings, available only for TypeSafe direct (including saved direct Custom profiles). Automatic splitting remains the default (56K/28K estimates); NanoGPT never receives the long-context header.
 - Use regular requests when possible, otherwise plan with a 230K estimated request/question target and the official `TypeSafe-Danger-Zone-Long-Context: true` header. Long requests allow up to 120 seconds; regular requests retain 60 seconds. Explicit size rejection splits only the pending batch and removes the header once a split fits regular limits.
 - Keep review-scope thresholds, reading modes, budget and prompt semantics unchanged. Include the request preference in decision cache identity. No extra provider calls or observers. Offline tests cover planning, routing and settings; live long-context speed and quality are not verified.
 
