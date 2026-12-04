@@ -160,7 +160,7 @@ test('Direct Jev sends the native questions envelope with only a vault ID and pa
         assert.equal(body.custom_auth,undefined);
         assert.equal(body.model,'jev-1.14.0');
         assert.deepEqual(JSON.parse(body.custom_include_headers),{Accept:'application/json'});
-        assert.deepEqual(JSON.parse(body.custom_include_body),{state:batch.body.state,questions:batch.body.questions});
+        assert.deepEqual(JSON.parse(body.custom_include_body),{state:JSON.stringify(batch.body.state),questions:batch.body.questions});
         assert.deepEqual(body.messages,[{role:'user',content:'.'}]);
         const omitted=JSON.parse(body.custom_exclude_body);
         for(const key of ['messages','prompt','stream','response_format','tools','temperature','max_tokens'])assert.ok(omitted.includes(key));

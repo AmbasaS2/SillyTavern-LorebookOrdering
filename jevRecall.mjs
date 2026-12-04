@@ -883,7 +883,7 @@ export async function requestJevRecall(prepared, connection, headers, signal, fe
         messages: [{ role: 'user', content: '.' }],
         stream: false,
         custom_include_headers: JSON.stringify({ Accept: 'application/json' }),
-        custom_include_body: JSON.stringify({ state, questions }),
+        custom_include_body: JSON.stringify({ state: typeof state === 'string' ? state : JSON.stringify(state), questions }),
         custom_exclude_body: JSON.stringify(TYPESAFE_CHAT_FIELDS),
     } : {
         chat_completion_source: 'custom',
