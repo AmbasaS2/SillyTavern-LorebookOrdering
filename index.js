@@ -15,7 +15,7 @@ import { addLocaleData, getCurrentLocale, translate, t, applyLocale } from '../.
 import { SlashCommand } from '../../../slash-commands/SlashCommand.js';
 import { SlashCommandParser } from '../../../slash-commands/SlashCommandParser.js';
 import { ARGUMENT_TYPE, SlashCommandArgument } from '../../../slash-commands/SlashCommandArgument.js';
-import { applyJevRecall, fitJevRecall, getNanoJevConnection, jevEntryKey, normalizeJevBudget, prepareJevRecall, requestJevRecall, getJevWorlds, normalizeJevOptions, planJevRequests, splitJevBatch, rankJevDecisions, JEV_PRESETS, isJevCandidate, selectAdaptiveJevMode, DEFAULT_JEV_ADAPTIVE_THRESHOLD, createAdaptiveCueCache, coverAdaptiveJevCandidates, applyJevExcerpts, createAdaptivePlanCache, estimateAdaptiveJevPlan, routeAdaptiveJevEstimate, withJevBookReadingModes, createJevDecisionCache, buildJevDecisionKey } from './jevRecall.mjs';
+import { applyJevRecall, fitJevRecall, getJevProfileConnection, jevEntryKey, normalizeJevBudget, prepareJevRecall, requestJevRecall, getJevWorlds, normalizeJevOptions, planJevRequests, splitJevBatch, rankJevDecisions, JEV_PRESETS, isJevCandidate, selectAdaptiveJevMode, DEFAULT_JEV_ADAPTIVE_THRESHOLD, createAdaptiveCueCache, coverAdaptiveJevCandidates, applyJevExcerpts, createAdaptivePlanCache, estimateAdaptiveJevPlan, routeAdaptiveJevEstimate, withJevBookReadingModes, createJevDecisionCache, buildJevDecisionKey } from './jevRecall.mjs';
 
 import { createJevPromptLibrary, mountJevPromptLibrary } from './jevPromptLibrary.mjs';
 import { markStloPopup, priorityGlyph } from './stloPopupLayout.mjs';
@@ -1861,7 +1861,7 @@ function applyJevSelection(entries, appliedKeys = null) {
 function getJevConnection() {
     const profileId = extension_settings[EXTENSION_NAME]?.jevProfileId;
     const profile = extension_settings.connectionManager?.profiles?.find(candidate => candidate?.id === profileId);
-    return getNanoJevConnection(profile, getContext().customProviders?.apiVersion === 1);
+    return getJevProfileConnection(profile, getContext().customProviders?.apiVersion === 1);
 }
 
 function jevFailureReason(error) {
@@ -1872,8 +1872,8 @@ function jevFailureReason(error) {
     const unavailable = message.match(/^Jev is unavailable \((\d{3})\)\.$/);
     if (unavailable) return tKey('stlo.jev.unavailableHttp', 'Jev is unavailable (${0}).', unavailable[1]);
     if (message === 'No recent dialogue for Jev.') return translate(message, 'stlo.jev.noDialogue');
-    if (message === 'Select a NanoGPT connection profile.') return translate(message, 'stlo.jev.missingProfile');
-    if (message === 'Jev did not return a decision for every candidate.' || message === 'NanoGPT did not return readable Jev decisions.' || message === 'NanoGPT did not complete the Jev request.') return translate('Invalid or incomplete Jev response.', 'stlo.jev.invalidResponse');
+    if (message === 'Select a Jev connection profile.') return translate(message, 'stlo.jev.missingProfile');
+    if (message === 'Jev did not return a decision for every candidate.' || message === 'NanoGPT did not return readable Jev decisions.' || message === 'NanoGPT did not complete the Jev request.' || message === 'TypeSafe did not complete the Jev request.' || message === 'TypeSafe did not return readable Jev decisions.') return translate('Invalid or incomplete Jev response.', 'stlo.jev.invalidResponse');
     return translate('Recall could not be completed.', 'stlo.jev.failureReason');
 }
 async function askJevRetry(run, error, retryAvailable = true) {
@@ -1941,7 +1941,7 @@ async function decideJevWithRetry(run, prepared, batches) {
         const batch = queue[0];
         const connection = getJevConnection();
         try {
-            if (!connection) throw Error('Select a NanoGPT connection profile.');
+            if (!connection) throw Error('Select a Jev connection profile.');
             updateJevReport(run, { phase: 'running', error: null,
                 requests: run.report.requests + 1,
                 estimatedInputTokens: (run.report.estimatedInputTokens ?? 0) + batch.estimatedTokens,
@@ -2495,7 +2495,7 @@ function mountJevSettings(panel, listeners, isOpen) {
                         ${infoHelp('stlo.jev.sharedScope', 'These settings apply to every character and group chat that uses Jev.')}
                     </div>
                     <div class="stlo-jev-fields stlo-jev-shared-fields">
-                        <div class="stlo-jev-field"><div class="stlo-field-heading"><label for="stlo-jev-profile" data-i18n="stlo.jev.profile">NanoGPT connection profile</label>${infoHelp('stlo.jev.keyHelp', 'NanoGPT Custom profiles and native NanoGPT profiles with a saved key (on compatible SillyTavern builds). The subscription endpoint never uses balance; use a Subscription only key as an extra safeguard. Native profiles use the standard API. It may charge your balance depending on key and account settings. STLO never switches endpoints automatically or inherits the RP billing override.')}</div><select id="stlo-jev-profile" class="text_pole textarea_compact"><option value="" data-i18n="stlo.jev.chooseProfile">Select a profile</option></select></div>
+                        <div class="stlo-jev-field"><div class="stlo-field-heading"><label for="stlo-jev-profile" data-i18n="stlo.jev.profile">Jev connection profile</label>${infoHelp('stlo.jev.keyHelp', 'NanoGPT Custom profiles and native NanoGPT profiles with a saved key (on compatible SillyTavern builds). The subscription endpoint never uses balance; use a Subscription only key as an extra safeguard. Native profiles use the standard API. It may charge your balance depending on key and account settings. STLO never switches endpoints automatically or inherits the RP billing override. For direct Jev, save a separate Custom profile with base URL https://api.typesafe.ai/v1/systemone, bearer authentication, model jev-1.14.0 and your stored Custom TypeSafe key. No server plugin. This experimental route uses SillyTavern's legacy Custom transport.')}</div><select id="stlo-jev-profile" class="text_pole textarea_compact"><option value="" data-i18n="stlo.jev.chooseProfile">Select a profile</option></select><div id="stlo-jev-direct-test-row" hidden><button type="button" id="stlo-jev-direct-test" class="menu_button" data-i18n="stlo.jev.directTest">Test direct connection</button><small data-i18n="stlo.jev.directTestHelp">Sends one small synthetic TypeSafe request; provider charges may apply. No chat or lore is sent.</small></div></div>
                         <div class="stlo-jev-field"><div class="stlo-field-heading"><label for="stlo-jev-budget" data-i18n="stlo.jev.budget">Total Jev injection budget (tokens)</label>${infoHelp('stlo.jev.budgetHelp', 'Maximum lore tokens admitted across Jev-managed books, including always-on entries. World Info and individual book limits still apply.')}</div><input type="number" id="stlo-jev-budget" class="text_pole textarea_compact" min="1" step="1" aria-describedby="stlo-jev-budget-brief" value="${normalizeJevBudget(extension_settings[EXTENSION_NAME]?.jevBudget)}"><small id="stlo-jev-budget-brief" data-i18n="stlo.jev.budgetBrief">Maximum injected lore, including always-on entries.</small></div>
                     </div>
                 <fieldset class="stlo-jev-mode-options">
@@ -2589,12 +2589,14 @@ With two-stage reading, only the first pass is estimated.</small>
     const character = field('character-choice');
     if (character) field('character-name').textContent = characterName;
     const profile = field('profile');
+    const connections = new Map();
     for (const candidate of extension_settings.connectionManager?.profiles ?? []) {
-        const connection = getNanoJevConnection(candidate, getContext().customProviders?.apiVersion === 1);
+        const connection = getJevProfileConnection(candidate, getContext().customProviders?.apiVersion === 1);
         if (connection) {
-            const billing = connection.subscriptionOnly
-                ? tr('Subscription only', 'subscriptionOnly')
-                : tr('Balance may be charged', 'balancePossible');
+            connections.set(connection.id, connection);
+            const billing = connection.provider === 'typesafe' ? tr('TypeSafe direct (experimental)', 'directProfile')
+                : connection.subscriptionOnly ? tr('Subscription only', 'subscriptionOnly')
+                    : tr('Balance may be charged', 'balancePossible');
             profile.add(new Option((connection.name || connection.id) + ' · ' + billing, connection.id));
         }
     }
@@ -2603,6 +2605,30 @@ With two-stage reading, only the first pass is estimated.</small>
         profile.add(new Option(tr('Saved profile (unavailable)', 'unavailableProfile'), storedProfile));
     }
     profile.value = storedProfile;
+    const directTestRow = field('direct-test-row');
+    const directTest = field('direct-test');
+    listen(directTest, 'click', async () => {
+        // Re-read the selected profile at click time; test a synthetic question,
+        // not the user's chat. No changes to settings, recall cache or RP.
+        const candidate = extension_settings.connectionManager?.profiles?.find(item => item.id === profile.value);
+        const connection = getJevProfileConnection(candidate, getContext().customProviders?.apiVersion === 1);
+        if (connection?.provider !== 'typesafe' || directTest.disabled || !isOpen()) return;
+        directTest.disabled = true;
+        try {
+            const result = await requestJevRecall({
+                body: { model: 'typesafe/jev-1.14', state: 'The lantern is red.',
+                    questions: { test: { type: 'choice', instructions: 'Is the lantern red?',
+                        criteria: { include: 'Yes', skip: 'No' } } } },
+                candidates: new Map([['test', 'test']]),
+            }, connection, getRequestHeaders(), AbortSignal.timeout(15000));
+            if (!result.decisions.length) throw Error('TypeSafe did not return readable Jev decisions.');
+            if (isOpen()) toastr.success(tr('Direct Jev connection succeeded.', 'directTestOk'), slothToastTitle());
+        } catch (error) {
+            if (isOpen()) toastr.error(jevFailureReason(error), slothToastTitle());
+        } finally {
+            if (isOpen()) directTest.disabled = false;
+        }
+    });
 
     const modes = [...panel.querySelectorAll('input[name="stlo-jev-mode"]')];
     const controls = {
@@ -2648,6 +2674,8 @@ With two-stage reading, only the first pass is estimated.</small>
     });
     const isDirty = () => Object.values(changeScopes(read())).some(Boolean);
     const refresh = () => {
+        const hideTest = connections.get(profile.value)?.provider !== 'typesafe';
+        if (directTestRow.hidden !== hideTest) directTestRow.hidden = hideTest;
         const hideAdaptive = modeValue() !== 'adaptive';
         if (adaptiveField.hidden !== hideAdaptive) adaptiveField.hidden = hideAdaptive;
         const limited = controls.messageLength.valueAsNumber > 0 || controls.loreLength.valueAsNumber > 0;

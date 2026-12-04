@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
-import { applyJevRecall, fitJevRecall, getNanoJevConnection, jevEntryKey, normalizeJevBudget, prepareJevRecall, requestJevRecall, planJevRequests, splitJevBatch, rankJevDecisions, estimateJevTokens, JEV_REQUEST_TARGET, JEV_QUESTION_TARGET } from './jevRecall.mjs';
+import { applyJevRecall, fitJevRecall, getNanoJevConnection, getJevProfileConnection, jevEntryKey, normalizeJevBudget, prepareJevRecall, requestJevRecall, planJevRequests, splitJevBatch, rankJevDecisions, estimateJevTokens, JEV_REQUEST_TARGET, JEV_QUESTION_TARGET } from './jevRecall.mjs';
 
 const lore = (world, uid, text, flags = {}) => ({
     world, uid, comment: world+' '+uid, key: ['lantern'], content: text, vectorized: true, constant: false, ...flags,
@@ -115,6 +115,77 @@ test('Only profiles with bound keys and allowlisted NanoGPT endpoints are select
     assert.equal(getNanoJevConnection(profile, true).subscriptionOnly, true);
     assert.equal(withSnapshot({ ...snapshot, credential: { ...reference, key: 'api_key_openai' } }), null);
     assert.equal(withSnapshot({ ...snapshot, credential: { ...reference, endpoint: 'https://example.test/api/v1' } }), null);
+});
+
+test('Direct Jev selects only a dedicated Custom bearer credential and the fixed TypeSafe root', () => {
+    const root = 'https://api.typesafe.ai/v1/systemone';
+    const profile = { id: 'direct', api: 'custom', mode: 'cc', 'api-url': root, 'secret-id': 'direct-vault' };
+    const direct = getJevProfileConnection(profile);
+    assert.deepEqual(direct, {id:'direct', name:undefined, endpoint:root, provider:'typesafe', model:'jev-1.14.0', secretId:'direct-vault'});
+    const snapshot = { version: 1, settings: { custom_url: root }, auth: { mode: 'bearer', required: true },
+        credential: { mode: 'reference', key: 'api_key_custom', id: 'bound-vault', endpoint: root } };
+    const bound = { ...profile, 'custom-connection': snapshot };
+    assert.equal(getJevProfileConnection(bound, true).secretId, 'bound-vault');
+    for (const bad of [
+        { ...profile, 'secret-id': '' }, { ...profile, 'secret-id': ' ' },
+        { ...profile, 'api-url': root + '?via=' }, { ...profile, 'api-url': 'https://api.typesafe.ai.evil.test/v1/systemone' },
+        { ...profile, 'api-url': 'http://api.typesafe.ai/v1/systemone' }, { ...profile, mode:'tc' },
+        { ...profile, exclude:['secret-id'] }, { ...profile, exclude:['custom-connection'] },
+        { ...bound, 'custom-connection': { ...snapshot, credential: { ...snapshot.credential, key:'api_key_nanogpt' } } },
+        { ...bound, 'custom-connection': { ...snapshot, credential: { ...snapshot.credential, endpoint } } },
+        { ...bound, 'custom-connection': { ...snapshot, auth:{mode:'header',name:'x-api-key'} } },
+        { ...bound, 'custom-connection': {version:1,excluded:true} },
+    ]) assert.equal(getJevProfileConnection(bad, true), null);
+    assert.equal(getJevProfileConnection({ ...profile, 'api-url': endpoint }).endpoint, endpoint);
+});
+
+test('Direct Jev sends the native questions envelope with only a vault ID and parses native usage', async () => {
+    const selected = getJevProfileConnection({id:'direct',api:'custom','api-url':'https://api.typesafe.ai/v1/systemone','secret-id':'direct-vault'});
+    const [batch] = planJevRequests(prepareJevRecall([lore('A',1,'Memory')],new Set(['A']),[{name:'User',mes:'Remember?'}]));
+    const answers = Object.fromEntries([...batch.candidates.keys()].map(id=>[id,{type:'choice',choice:'include',confidence:.95,probabilities:{include:.95,skip:.05}}]));
+    const usage = {input_tokens:123,output_tokens:9};
+    const signal = new AbortController().signal;
+    let calls=0;
+    const verify = (route, request) => {
+        calls++;
+        assert.equal(route,'/api/backends/chat-completions/generate');
+        assert.equal(request.signal,signal);
+        const body=JSON.parse(request.body);
+        assert.equal(body.chat_completion_source,'custom');
+        assert.equal(body.custom_url,'https://api.typesafe.ai/v1/systemone?via=');
+        const target=new URL(body.custom_url+'/chat/completions');
+        assert.equal(target.origin,'https://api.typesafe.ai');
+        assert.equal(target.pathname,'/v1/systemone');
+        assert.equal(body.secret_id,'direct-vault');
+        assert.equal(body.custom_auth,undefined);
+        assert.equal(body.model,'jev-1.14.0');
+        assert.deepEqual(JSON.parse(body.custom_include_headers),{Accept:'application/json'});
+        assert.deepEqual(JSON.parse(body.custom_include_body),{state:batch.body.state,questions:batch.body.questions});
+        assert.deepEqual(body.messages,[{role:'user',content:'.'}]);
+        const omitted=JSON.parse(body.custom_exclude_body);
+        for(const key of ['messages','prompt','stream','response_format','tools','temperature','max_tokens'])assert.ok(omitted.includes(key));
+        for(const key of ['model','state','questions'])assert.ok(!omitted.includes(key));
+        assert.equal(body.stream,false);
+    };
+    const result=await requestJevRecall(batch,selected,{},signal,async(route,request)=>{
+        verify(route,request);
+        return {ok:true,json:async()=>({model:'jev-1.14.0',answers,usage})};
+    });
+    assert.equal(result.decisions.length,1);
+    assert.equal(result.inputTokens,123);
+    assert.equal(result.outputTokens,9);
+    await assert.rejects(requestJevRecall(batch,selected,{},signal,async(route,request)=>{
+        verify(route,request);return {ok:false,status:429};
+    }),/429/);
+    await assert.rejects(requestJevRecall(batch,selected,{},signal,async(route,request)=>{
+        verify(route,request);return {ok:true,json:async()=>({choices:[{message:{content:JSON.stringify({answers})}}]})};
+    }),/TypeSafe did not return readable/);
+    await assert.rejects(requestJevRecall(batch,selected,{},signal,async(route,request)=>{
+        verify(route,request);return {ok:true,json:async()=>({error:{message:'Unauthorized'}})};
+    }),/TypeSafe did not complete/);
+    await assert.rejects(requestJevRecall(batch,{...selected,secretId:''},{},signal,async()=>assert.fail('Missing key must not send')),/Select a Jev/);
+    await assert.rejects(requestJevRecall(batch,{...selected,endpoint:'https://example.test'},{},signal,async()=>assert.fail('Foreign root must not send')),/Select a Jev/);
+    assert.equal(calls,4);
 });
 
 test('Jev forwards only the selected NanoGPT endpoint and bound credential, without paid fallback', async () => {

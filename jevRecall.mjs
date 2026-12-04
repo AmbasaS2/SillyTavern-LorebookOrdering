@@ -4,6 +4,12 @@ export const DEFAULT_JEV_BUDGET = 10000;
 export const DEFAULT_JEV_ADAPTIVE_THRESHOLD = 56000;
 const NANO_JEV_SUBSCRIPTION_ENDPOINT = 'https://nano-gpt.com/api/subscription/v1';
 const NANO_JEV_NATIVE_ENDPOINT = 'https://nano-gpt.com/api/v1';
+const TYPESAFE_JEV_ENDPOINT = 'https://api.typesafe.ai/v1/systemone';
+const TYPESAFE_JEV_MODEL = 'jev-1.14.0';
+const TYPESAFE_CHAT_FIELDS = Object.freeze(['messages', 'prompt', 'stream', 'temperature', 'max_tokens',
+    'max_completion_tokens', 'presence_penalty', 'frequency_penalty', 'top_p', 'top_k', 'stop',
+    'logit_bias', 'seed', 'n', 'logprobs', 'top_logprobs', 'tools', 'tool_choice', 'response_format',
+    'reasoning_effort', 'verbosity']);
 const NANO_JEV_ENDPOINTS = new Set([
     NANO_JEV_SUBSCRIPTION_ENDPOINT,
     'https://nano-gpt.com/api/v1',
@@ -64,6 +70,32 @@ export function getNanoJevConnection(profile, nativeAuthSupported = false) {
         subscriptionOnly: endpoint === NANO_JEV_SUBSCRIPTION_ENDPOINT,
         customAuth: { version: 1, auth, credential },
     };
+}
+
+// Experimental direct transport: use a saved, dedicated Custom key ID,
+// never the raw key or the active/ambient Custom credential. The saved
+// profile itself has a normal, query-free URL; only this fixed legacy
+// request route needs to absorb SillyTavern's /chat/completions suffix.
+export function getJevProfileConnection(profile, nativeAuthSupported = false) {
+    const nano = getNanoJevConnection(profile, nativeAuthSupported);
+    if (nano) return nano;
+    if (profile?.api !== 'custom' || typeof profile.id !== 'string' || !profile.id.trim() ||
+        (profile.mode && profile.mode !== 'cc') ||
+        (Array.isArray(profile.exclude) && ['api','api-url','secret-id','custom-connection'].some(key => profile.exclude.includes(key)))) return null;
+    const snapshot = profile['custom-connection'] ?? {
+        version: 1, settings: { custom_url: profile['api-url'] },
+        auth: { mode: 'bearer', required: false },
+        credential: { mode: 'legacy-custom', id: profile['secret-id'] },
+    };
+    const {credential, auth} = snapshot;
+    const endpoint = String(snapshot.settings?.custom_url ?? '').replace(/\/+$/, '');
+    if (snapshot.version !== 1 || endpoint !== TYPESAFE_JEV_ENDPOINT ||
+        auth?.mode !== 'bearer' || typeof credential?.id !== 'string' || !credential.id.trim()) return null;
+    if (credential.mode === 'reference') {
+        if (credential.key !== 'api_key_custom' ||
+            String(credential.endpoint ?? '').replace(/\/+$/, '') !== endpoint) return null;
+    } else if (credential.mode !== 'legacy-custom') return null;
+    return { id: profile.id, name: profile.name, endpoint, provider: 'typesafe', model: TYPESAFE_JEV_MODEL, secretId: credential.id };
 }
 
 export const jevEntryKey = entry => JSON.stringify([entry.world, entry.uid]);
@@ -835,9 +867,25 @@ function providerSizeError(status, data) {
 }
 
 export async function requestJevRecall(prepared, connection, headers, signal, fetchImpl = fetch) {
-    if (!connection) throw Error('Select a NanoGPT connection profile.');
+    if (!connection) throw Error('Select a Jev connection profile.');
     const { model, state, questions } = prepared.body;
-    const body = {
+    const direct = connection.provider === 'typesafe';
+    if (direct && (connection.endpoint !== TYPESAFE_JEV_ENDPOINT ||
+        typeof connection.secretId !== 'string' || !connection.secretId.trim())) throw Error('Select a Jev connection profile.');
+    const body = direct ? {
+        chat_completion_source: 'custom',
+        custom_url: TYPESAFE_JEV_ENDPOINT + '?via=',
+        // The legacy host resolves this exact stored Custom key ID server-side.
+        // No custom_auth envelope: managed Custom roots disallow query strings.
+        // No raw credentials, credential headers, or RP provider settings.
+        secret_id: connection.secretId,
+        model: TYPESAFE_JEV_MODEL,
+        messages: [{ role: 'user', content: '.' }],
+        stream: false,
+        custom_include_headers: JSON.stringify({ Accept: 'application/json' }),
+        custom_include_body: JSON.stringify({ state, questions }),
+        custom_exclude_body: JSON.stringify(TYPESAFE_CHAT_FIELDS),
+    } : {
         chat_completion_source: 'custom',
         custom_url: connection.endpoint,
         custom_auth: connection.customAuth,
@@ -861,13 +909,20 @@ export async function requestJevRecall(prepared, connection, headers, signal, fe
     const data = await response.json();
     if (data?.error) {
         if (providerSizeError(0, data)) throw new JevInputLimitError('Jev rejected the input size.');
-        throw Error('NanoGPT did not complete the Jev request.');
+        throw Error(direct ? 'TypeSafe did not complete the Jev request.' : 'NanoGPT did not complete the Jev request.');
     }
     let decoded;
-    try {
-        decoded = JSON.parse(data?.choices?.[0]?.message?.content);
-    } catch {
-        throw Error('NanoGPT did not return readable Jev decisions.');
+    if (direct) {
+        if (!data?.answers || typeof data.answers !== 'object' || Array.isArray(data.answers)) {
+            throw Error('TypeSafe did not return readable Jev decisions.');
+        }
+        decoded = data;
+    } else {
+        try {
+            decoded = JSON.parse(data?.choices?.[0]?.message?.content);
+        } catch {
+            throw Error('NanoGPT did not return readable Jev decisions.');
+        }
     }
     const answers = decoded?.answers ?? decoded;
     const selected = [];

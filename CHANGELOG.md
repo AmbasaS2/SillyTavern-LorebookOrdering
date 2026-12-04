@@ -2,6 +2,12 @@
 
 **← [Back to README](README.md)**
 
+## Unreleased — Experimental direct TypeSafe Jev transport
+
+- Add a separate fixed TypeSafe Custom profile route, reusing a selected SillyTavern vault key ID without reading or storing the raw key in STLO. Pin Jev 1.14.0 and parse native answers and usage. Uses the legacy Custom transport's query suffix behavior; future host changes may disable it.
+- Existing NanoGPT profiles, selection, budgets, caches and failure behavior remain. No server plugin, extra generation calls or global listeners. A direct-only, user-triggered synthetic connection test sends one potentially billable question and no RP data.
+- Offline routing and credential tests only; actual TypeSafe API compatibility and billing require user-side validation. No release/version change until verified.
+
 ## 2.2.4-ambasa.29 — NanoGPT balance-enabled and native Jev profiles (2026-12-04)
 
 - Allow the documented standard NanoGPT API and its legacy URL in addition to the existing subscription-only Custom profile. Keep credentials endpoint-bound and do not support direct TypeSafe keys or arbitrary servers.
