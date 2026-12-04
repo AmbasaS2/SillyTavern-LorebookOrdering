@@ -1305,9 +1305,9 @@ function installStloModalStyles() {
  * Global and chat lorebooks are not included in the default filter.
  * No active character means all lorebooks are available.
  */
-function getCurrentCharacterLinkedLorebooks() {
-    if (this_chid === undefined || this_chid === null) return null;
-    const character = characters?.[this_chid];
+function getCurrentCharacterLinkedLorebooks(characterId = this_chid) {
+    if (characterId === undefined || characterId === null) return null;
+    const character = characters?.[characterId];
     if (!character) return null;
 
     const books = new Set();
@@ -1316,7 +1316,7 @@ function getCurrentCharacterLinkedLorebooks() {
 
     let fileName = '';
     try {
-        fileName = getCharaFilename(this_chid);
+        fileName = getCharaFilename(characterId);
     } catch (error) {
         console.warn('🦥 STLO', '[STLO] Could not resolve character filename for linked lorebooks:', error);
     }
@@ -1330,10 +1330,28 @@ function getCurrentCharacterLinkedLorebooks() {
     return books;
 }
 
-/**
- * Open the multi-book STLO manager directly. Its add list defaults to
- * the current character's attached lorebooks.
- */
+function managerBookScope(context = getContext()) {
+    if (context.groupId != null) return 'group:' + context.groupId;
+    const avatar = getJevCharacterAvatar(context);
+    return avatar ? 'character:' + avatar : 'unassigned';
+}
+
+// Build manager membership only from native connection names, never saved metadata.
+function getManagerBookContext(context = getContext()) {
+    const linked = new Set();
+    if (context.groupId != null) {
+        const group = context.groups?.find(item => String(item.id) === String(context.groupId));
+        for (const avatar of group?.members ?? []) {
+            const id = characters.findIndex(character => character.avatar === avatar);
+            if (id >= 0) for (const name of getCurrentCharacterLinkedLorebooks(id) ?? []) linked.add(name);
+        }
+    } else {
+        for (const name of getCurrentCharacterLinkedLorebooks() ?? []) linked.add(name);
+    }
+    return {scope:managerBookScope(context), linked};
+}
+
+/** Open the current character/group manager. */
 async function openLorebookBudgetFromMenu() {
     return openStloSettings();
 }
@@ -1380,7 +1398,13 @@ async function openStloSettings(initialTab = 'budget', worldName = null) {
     }
 
     function showTab(tab, book = null) {
-        if (active && currentTab === tab && !book) {
+        const budgetView = views.get('budget');
+        if (tab === 'budget' && budgetView?.handle && !budgetView.handle.isCurrent()) {
+            if (budgetView.handle.isBusy() || budgetView.handle.hasUnsavedChanges()) return;
+            budgetView.handle.dispose();
+            budgetView.handle = null;
+        }
+        if (active && currentTab === tab && !book && (tab !== 'budget' || budgetView?.handle)) {
             if (tab === 'report') updateReport();
             return;
         }
@@ -3098,7 +3122,13 @@ function mountLorebookBudget(root, worldName = null) {
     root.classList.add('stlo-modal-ui', 'stlo-book-manager');
     const context = getContext();
     const characterAvatar = getJevCharacterAvatar(context);
-    const linked = context.groupId == null ? getCurrentCharacterLinkedLorebooks() : null;
+    const {scope, linked} = getManagerBookContext(context);
+    const activeExtras = new Set([...selected_world_info, context.chatMetadata?.[METADATA_KEY], power_user.persona_description_lorebook].filter(Boolean));
+    const currentScope = () => managerBookScope() === scope;
+    const canRemove = name => {
+        const current = getManagerBookContext();
+        return current.scope === scope && !current.linked.has(name);
+    };
     const showBookJev = HAS_WORLDINFO_SCAN_DONE;
     const maxContext = Number(getMaxContextSize());
     const totalBudget = calculateTotalWIBudget(maxContext);
@@ -3115,10 +3145,9 @@ function mountLorebookBudget(root, worldName = null) {
     const listeners = new AbortController();
     const cards = new Map();
     const byName = new Map();
-    const index = createManagerBookIndex(extension_settings[EXTENSION_NAME]?.managerBookIndex);
+    const index = createManagerBookIndex(extension_settings[EXTENSION_NAME]?.managerBookIndex, scope);
     let alive = true, saving = false, serial = 0, mounting = false, indexChanged = false;
-    // Serial metadata reads. A cold legacy check must not retain the entire
-    // book in the manager or populate the host cache for unrelated books.
+    // Read metadata only for visible linked books or books explicitly added.
     let readTail = Promise.resolve();
     const reading = new Map();
     const readMetadata = name => {
@@ -3143,7 +3172,8 @@ function mountLorebookBudget(root, worldName = null) {
     const persistIndex = () => {
         if (!indexChanged) return;
         indexChanged = false;
-        (extension_settings[EXTENSION_NAME] ??= {}).managerBookIndex = index.snapshot();
+        const settings = extension_settings[EXTENSION_NAME] ??= {};
+        settings.managerBookIndex = index.snapshot(settings.managerBookIndex);
         saveSettingsDebounced();
     };
     const markIndex = changed => { if (changed) indexChanged = true; };
@@ -3156,7 +3186,7 @@ function mountLorebookBudget(root, worldName = null) {
                     <small data-i18n="stlo.budget.totalHelp">Based on the current maximum context and World Info settings in SillyTavern.</small>
                     <small data-i18n="stlo.manager.limitHelp">Lorebook budget % is based on the total lorebook budget above. Each lorebook can use up to its limit. Unused capacity is shared.</small>
                     <small data-i18n="stlo.modal.priority.help">Higher scores are processed first: 5 is highest, 1 is lowest, and 3 is the default.</small>
-                    <small data-i18n="stlo.manager.filterHelp">Only changes the list of books you can add.</small>
+                    <small data-i18n="stlo.manager.filterHelp">Only active global, chat and persona lorebooks are offered by default. Show all lorebooks only expands the add picker.</small>
                 </div></details>
             </div>
         </div>
@@ -3168,11 +3198,10 @@ function mountLorebookBudget(root, worldName = null) {
         </div>
         <div class="stlo-book-cards"></div>
         <small class="stlo-manager-empty" role="status"></small>
-        <small class="stlo-manager-discovery" role="status" hidden></small>
         <div class="stlo-manager-filter">
             <div class="stlo-option-line">
                 <label class="checkbox_label stlo-checkrow" for="stlo-manager-all">
-                    <input type="checkbox" id="stlo-manager-all" ${linked === null ? 'checked disabled' : ''}>
+                    <input type="checkbox" id="stlo-manager-all">
                     <span class="checkmark"></span><span data-i18n="stlo.manager.all">Show all lorebooks</span>
                 </label>
             </div>
@@ -3194,11 +3223,10 @@ function mountLorebookBudget(root, worldName = null) {
     const showAll = root.querySelector('#stlo-manager-all');
     const status = root.querySelector('.stlo-manager-status');
     const empty = root.querySelector('.stlo-manager-empty');
-    const discovery = root.querySelector('.stlo-manager-discovery');
     const formatTokens = value => value.toLocaleString(stloDisplayLocale()) + ' ' + tr('tokens', 'tokens');
     root.querySelector('.stlo-manager-total').textContent = totalBudget > 0 ? formatTokens(totalBudget) : '—';
 
-    const eligible = () => [...available()].filter(name => showAll.checked || linked === null || linked.has(name));
+    const eligible = () => [...available()].filter(name => showAll.checked || activeExtras.has(name));
     let addNames;
     const hasUnsavedChanges = () => [...cards.values()].some(card => card.dirty || card.membershipDirty);
     const updateChanges = (message = '') => {
@@ -3227,7 +3255,7 @@ function mountLorebookBudget(root, worldName = null) {
         }
         addPicker.disabled = add.disabled;
         add.title = !pending && !names.length
-            ? (showAll.checked || linked === null ? tr('All available books are already listed.', 'allAdded') : tr('All linked books are already listed. Enable Show all lorebooks for other books.', 'linkedAdded'))
+            ? (showAll.checked ? tr('All available books are already listed.', 'allAdded') : tr('No more active non-character books. Enable Show all lorebooks to add another book.', 'linkedAdded'))
             : '';
         heading.hidden = !cards.size;
         empty.textContent = !cards.size && !names.length ? tr('No lorebooks in this list. Enable Show all lorebooks to see other books.', 'empty') : '';
@@ -3273,10 +3301,9 @@ function mountLorebookBudget(root, worldName = null) {
         updateChanges();
     };
     const removeCard = card => {
-        // A fresh, unsaved unlinked row has no membership to remove.
-        // Remove membership only after the per-book reset has been verified.
-        if (card.name && (linked?.has(card.name) || index.contains(card.name))) {
-            markIndex(index.remove(card.name));
+        // Linked rows are never removable. Explicit extras use this scope only.
+        if (card.name) {
+            markIndex(index.remove(card.name, linked));
             persistIndex();
         }
         removeModalListeners(card.editorListeners);
@@ -3294,6 +3321,13 @@ function mountLorebookBudget(root, worldName = null) {
         card.name = name;
         byName.set(name, card);
         card.loading = true;
+        const locked = linked.has(name);
+        card.remove.firstElementChild.classList.toggle('fa-xmark', !locked);
+        card.remove.firstElementChild.classList.toggle('fa-lock', locked);
+        card.remove.title = locked
+            ? tr('Linked to this character or group: cannot remove or reset', 'linkedLocked')
+            : tr('Reset STLO settings and remove this book from the list (keeps lore and links)', 'remove');
+        card.remove.setAttribute('aria-label', card.remove.title);
         card.picker.hidden = true;
         card.title.textContent = name;
         card.state.textContent = tr('Loading settings…', 'loading');
@@ -3305,8 +3339,7 @@ function mountLorebookBudget(root, worldName = null) {
             const stored = suppliedMetadata ?? await readMetadata(name);
             if (!alive || !cards.has(card.element)) return;
             if (!stored || !available().has(name)) throw Error('Could not load the selected lorebook.');
-            markIndex(index.observe(name,stored));
-            card.membershipDirty = card.manual && !index.contains(name);
+            card.membershipDirty = card.manual && !locked && !index.contains(name);
             const settings = { ...DEFAULT_LOREBOOK_SETTINGS, ...stored };
             card.stored = stored;
             card.settings = settings;
@@ -3327,18 +3360,20 @@ function mountLorebookBudget(root, worldName = null) {
             if (!alive || !cards.has(card.element)) return;
             console.error('🦥 STLO', '[STLO] Could not open book settings:', name, error);
             if (!alive || !cards.has(card.element)) return;
-            byName.delete(name);
-            card.name = '';
             card.membershipDirty = false;
-            card.title.textContent = '';
-            card.state.textContent = '';
-            card.picker.hidden = false;
+            if (!locked) {
+                byName.delete(name);
+                card.name = '';
+                card.title.textContent = '';
+                card.state.textContent = '';
+                card.picker.hidden = false;
+            } else card.state.textContent = tr('Could not load lorebook settings.', 'loadFailed');
             loadError = (available().has(name) ? tr('Could not load lorebook settings.', 'loadFailed')
                 : missingBook()) + ' ' + name;
         } finally {
             if (alive && cards.has(card.element)) {
                 card.loading = false;
-                card.remove.disabled = false;
+                card.remove.disabled = locked;
                 card.drag.disabled = !card.initial;
                 updateChoices();
                 updateChanges(loadError);
@@ -3407,7 +3442,7 @@ function mountLorebookBudget(root, worldName = null) {
         return card;
     };
     const openBook = name => {
-        if (saving || !name) return;
+        if (saving || !name || !currentScope()) return;
         const card = byName.get(name);
         if (card) {
             card.element.scrollIntoView({ block: 'nearest' });
@@ -3421,7 +3456,7 @@ function mountLorebookBudget(root, worldName = null) {
         }
     };
     const saveAll = async () => {
-        if (saving || save.disabled) return;
+        if (saving || save.disabled || !currentScope()) return;
         const jobs = [];
         for (const card of cards.values()) {
             if (!card.dirty && !card.membershipDirty) continue;
@@ -3459,7 +3494,7 @@ function mountLorebookBudget(root, worldName = null) {
                     if (!await setLorebookSettings(card.name, next, card.stored)) { failed.push(card); continue; }
                     count++;
                 }
-                markIndex(index.remember(card.name));
+                if (card.membershipDirty) markIndex(index.remember(card.name, linked));
                 card.membershipDirty = false;
                 Object.assign(card.stored, next);
                 Object.assign(card.settings, next);
@@ -3484,7 +3519,7 @@ function mountLorebookBudget(root, worldName = null) {
             persistIndex();
             saving = false;
             list.inert = false;
-            showAll.disabled = linked === null;
+            showAll.disabled = false;
             updateChoices();
             updateChanges(message);
         }
@@ -3540,20 +3575,20 @@ function mountLorebookBudget(root, worldName = null) {
         } else setupAdvancedBehavior(card.editorListeners, card.settings, card.element);
     }, { capture: true, signal: listeners.signal });
     root.addEventListener('click', async event => {
-        if (saving) return;
+        if (saving || !currentScope()) return;
         const button = event.target.closest?.('button');
         if (button === add && !add.disabled && addPicker.value) addCard(addPicker.value,true);
         else if (button === save) void saveAll();
         else if (button?.classList.contains('stlo-book-remove')) {
             const card = cardFor(button);
-            if (!card || card.loading) return;
+            if (!card || card.loading || !canRemove(card.name)) return;
             if (card.dirty || Object.keys(card.stored ?? {}).length) {
                 const message = document.createElement('div');
                 message.className = 'stlo-confirm-panel';
                 message.textContent = tr("Reset this book's STLO settings to defaults and remove it from the list? Unsaved edits will be discarded. The lorebook and its links will remain.", 'discard');
                 if (await markStloPopup(new Popup(message, POPUP_TYPE.CONFIRM, '', { allowVerticalScrolling: true }), 'compact').show() !== 1) return;
             }
-            if (!alive || !cards.has(card.element) || saving) return;
+            if (!alive || !cards.has(card.element) || saving || !canRemove(card.name)) return;
             saving = true;
             list.inert = true;
             showAll.disabled = true;
@@ -3575,7 +3610,7 @@ function mountLorebookBudget(root, worldName = null) {
                 saving = false;
                 if (alive) {
                     list.inert = false;
-                    showAll.disabled = linked === null;
+                    showAll.disabled = false;
                     updateChoices();
                     updateChanges(message);
                     if (removed) (add.disabled ? showAll : add).focus();
@@ -3593,47 +3628,8 @@ function mountLorebookBudget(root, worldName = null) {
     mounting = false;
     updateChoices();
     updateChanges();
-    // Older installations have no name index. Check uninspected files once
-    // while the manager is open, using only small metadata after each read.
-    const discover = async () => {
-        await Promise.all([...cards.values()].map(card=>card.loaded));
-        if (!alive) return;
-        let failed=false;
-        const pending = [...available()].filter(name=>index.needsInspection(name) && !byName.has(name));
-        if (pending.length) {
-            discovery.textContent=tr('Checking previously saved lorebook settings…','discovering');
-            discovery.hidden=false;
-        }
-        for (const name of pending) {
-            if (!alive) return;
-            if (!available().has(name) || !index.needsInspection(name) || byName.has(name)) continue;
-            try {
-                const stored=await readMetadata(name);
-                if (!alive) return;
-                if (!stored || !available().has(name)) continue;
-                markIndex(index.observe(name,stored));
-                if (index.contains(name) && !byName.has(name)) {
-                    // A failed initial row may already have left an empty
-                    // picker. Reuse it instead of creating a duplicate row.
-                    const emptyCard=[...cards.values()].find(card=>!card.name && !card.loading);
-                    if (emptyCard) emptyCard.loaded=loadCard(emptyCard,name,stored);
-                    else addCard(name,false,stored);
-                }
-            } catch (error) {
-                if (!alive) return;
-                failed=true;
-                stloDebug('STLO legacy book index:',name,error);
-            }
-        }
-        persistIndex();
-        discovery.textContent=failed?tr('Some saved lorebook settings could not be checked. Reopen the manager to retry.','discoveryFailed'):'';
-        discovery.hidden=!failed;
-        updateChoices();
-        updateChanges();
-    };
-    void discover();
     return {
-        openBook, hasUnsavedChanges, isBusy: () => saving,
+        openBook, hasUnsavedChanges, isBusy: () => saving, isCurrent: currentScope,
         dispose() {
             persistIndex();
             alive = false;

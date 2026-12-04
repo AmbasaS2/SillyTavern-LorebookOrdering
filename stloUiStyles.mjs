@@ -408,7 +408,8 @@ export const popupStyles = `
             width:32px !important; min-width:32px; min-height:30px; padding:0; margin:0 !important;
             background:transparent !important; border:0 !important; box-shadow:none !important; color:inherit; opacity:.68;
         }
-        .stlo-book-manager .stlo-book-row .stlo-book-remove.menu_button:is(:hover,:focus-visible) { opacity:1; }
+        .stlo-book-manager .stlo-book-row .stlo-book-remove.menu_button:not(:disabled):is(:hover,:focus-visible) { opacity:1; }
+        .stlo-book-manager .stlo-book-row .stlo-book-remove.menu_button:disabled { opacity:.45; cursor:default; }
         .stlo-book-manager .stlo-book-row :is(input,select) {
             width:100% !important; min-width:0; min-height:var(--stlo-control-height); margin:0 !important; padding-block:3px; box-sizing:border-box;
         }

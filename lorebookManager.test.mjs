@@ -167,47 +167,41 @@ test('selected-native helper refuses a newer cache and never loads placeholder b
     assert.equal(cache.get('Book').entries[1].content,'newer');
 });
 
-test('managed names are the union of linked and saved books, minus removed and unavailable names',()=>{
+test('legacy global membership and exclusions do not leak; all native links remain visible',()=>{
     const available=new Set(['Core','Memory','Chatcity','Saved','Other']);
-    const index=createManagerBookIndex({saved:['Memory','Saved','Missing'],excluded:['Chatcity'],inspected:['Other']});
-    assert.deepEqual(index.initial(available,new Set(['Core','Memory','Chatcity'])),['Core','Memory','Saved']);
-    assert.deepEqual(index.initial(available,null),['Memory','Saved']);
-    assert.equal(index.needsInspection('Other'),false);
-    assert.equal(index.needsInspection('Core'),true);
-    assert.equal(index.observe('Core',{}),true);
-    assert.equal(index.observe('Other',{budget:2000}),true);
-    assert.equal(index.observe('Chatcity',{budget:9000}),false);
-    assert.equal(index.contains('Other'),true);
-    assert.equal(index.remove('Memory'),true);
-    assert.equal(index.observe('Memory',{budget:1000}),false);
-    const reopened=createManagerBookIndex(index.snapshot());
-    assert.deepEqual(reopened.initial(available,new Set(['Core','Memory','Chatcity'])),['Core','Saved','Other']);
-    assert.equal(reopened.remember('Memory'),true);
-    assert.equal(reopened.contains('Memory'),true);
-    assert.equal(reopened.hidden('Memory'),false);
-    assert.deepEqual(reopened.initial(available,new Set(['Core','Memory','Chatcity'])),['Core','Memory','Saved','Other']);
-    assert.ok(!JSON.stringify(reopened.snapshot()).includes('budget'));
-    assert.equal(reopened.remember('Memory'),false);
+    const legacy={version:1,saved:['Saved','Memory'],excluded:['Core','Chatcity'],inspected:['Other'],order:['Saved','Core']};
+    const index=createManagerBookIndex(legacy,'character:A.png');
+    const linked=new Set(['Core','Chatcity']);
+    assert.deepEqual(index.initial(available,linked),['Core','Chatcity']);
+    assert.equal(index.remove('Core',linked),false);
+    assert.equal(index.remember('Chatcity',linked),false);
+    assert.equal(index.remember('Saved',linked),true);
+    const snapshot=index.snapshot();
+    assert.deepEqual(index.initial(available,linked),['Core','Chatcity','Saved']);
+    const other=createManagerBookIndex(snapshot,'character:B.png');
+    assert.deepEqual(other.initial(available,new Set(['Memory'])),['Memory']);
+    assert.equal(other.remember('Other',new Set(['Memory'])),true);
+    const merged=other.snapshot(snapshot);
+    assert.deepEqual(createManagerBookIndex(merged,'character:A.png').initial(available,linked),['Core','Chatcity','Saved']);
+    assert.deepEqual(createManagerBookIndex(merged,'group:123').initial(available,new Set(['Core','Memory'])),['Core','Memory']);
 });
-
-test('display order persists independently from membership, preserves hidden characters and does not register unsaved books',()=>{
-    const available=new Set(['Core','Memory','Saved','Other','Draft']);
-    const index=createManagerBookIndex({saved:['Saved'],order:['Core','Other','Saved','Memory']});
+test('scoped order is persisted without registering unsaved extras or suppressing native links',()=>{
+    const available=new Set(['Core','Memory','Saved','Draft']);
     const linked=new Set(['Core','Memory']);
-    assert.deepEqual(index.initial(available,linked),['Core','Saved','Memory']);
-    assert.equal(index.reorder(['Memory','Core','Saved','Draft']),true);
-    assert.equal(index.reorder(['Memory','Core','Saved','Draft']),false);
-    const reopened=createManagerBookIndex(index.snapshot());
-    assert.deepEqual(reopened.initial(available,linked),['Memory','Core','Saved']);
-    assert.deepEqual(reopened.initial(available,new Set(['Other','Core'])),['Other','Core','Saved']);
-    assert.equal(reopened.contains('Draft'),false);
-    assert.equal(reopened.remove('Core'),true);
-    assert.deepEqual(reopened.initial(available,linked),['Memory','Saved']);
-    assert.equal(reopened.remember('Core'),true);
+    const index=createManagerBookIndex(null,'character:A.png');
+    assert.equal(index.remember('Saved',linked),true);
+    assert.equal(index.reorder(['Memory','Draft','Saved','Core']),true);
+    assert.equal(index.reorder(['Memory','Draft','Saved','Core']),false);
+    const reopened=createManagerBookIndex(index.snapshot(),'character:A.png');
     assert.deepEqual(reopened.initial(available,linked),['Memory','Saved','Core']);
-    assert.deepEqual(reopened.snapshot().saved,['Saved','Core']);
+    assert.equal(reopened.contains('Draft'),false);
+    assert.equal(reopened.remove('Core',linked),false);
+    assert.equal(reopened.remove('Saved',linked),true);
+    assert.deepEqual(reopened.initial(available,linked),['Memory','Core']);
+    assert.equal(reopened.remember('Saved',linked),true);
+    assert.deepEqual(reopened.initial(available,linked),['Memory','Core','Saved']);
+    assert.deepEqual(reopened.snapshot().scopes['character:A.png'].added,['Saved']);
 });
-
 
 test('reset removes only selected STLO metadata and refreshes the native editor', async()=>{
     const h=harness();
