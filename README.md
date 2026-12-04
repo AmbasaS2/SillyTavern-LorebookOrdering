@@ -27,7 +27,7 @@ This fork uses the same internal identifier as upstream STLO.<br />Please remove
 
 ## ⚡ Quick start
 
-**Just using budget management?**<br />Extensions menu to the left of the input box → Lorebook Budget Management → Budget → Choose and add a lorebook → Edit priority and maximum injection → Save Settings → RP!
+**Just using budget management?**<br />Extensions menu to the left of the input box → Lorebook Budget Management → Budget → Choose and add a lorebook → Edit priority score and maximum injection → Save Settings → RP!
 
 **Want to use Jev too?**<br />Lorebook Budget Management → Jev recall → Turn on the current character's switch → Set the connection method and total budget → Save Settings → RP!
 
@@ -43,11 +43,11 @@ Extensions menu → **Lorebook Budget Management → Budget** → Choose and add
 
 <p align="left"><img src="assets/readme/stlo-guide/en/budget-manager.svg" alt="Lorebook budget management" width="560" /></p>
 
-**Priority score:** Higher scores are processed first (5 highest, 1 lowest; default 3).<br />Edit priority and maximum injection directly below the lorebook name.
+**Priority score:** Higher scores are processed first (5 highest, 1 lowest; default 3).<br />Edit priority score and maximum injection directly below the lorebook name.
 
 **Injection budget:** The maximum number of tokens allowed for one book.<br />Choose No individual limit or Ignore budget to hide the number field.<br />Percentage modes show the converted token amount.
 
-**Protect always-on entries first:** Global default (off by default).
+**Always-on entry management:** Set independently for each lorebook under Advanced settings.
 
 **🔵 How should always-on entries be managed?**
 
@@ -55,7 +55,7 @@ Budget → Advanced settings for a book → Always-on entries
 
 <p align="left"><img src="assets/readme/stlo-guide/en/always-on-settings.svg" alt="Always-on entry settings" width="560" /></p>
 
-Choose one option. **Follow global setting** uses the global protection switch.
+Choose one option. **Default (no extra protection)** preserves native behavior. Books previously using the enabled global default retain protection until changed individually.
 
 **🔵 Protect first**
 
@@ -124,7 +124,7 @@ These settings consider the important books first.<br />The 2,000 tokens are a *
 <details>
 <summary>💡 Want to know more about budget settings?</summary>
 
-Percentages range from 1 to 100%; fixed token amounts must be positive integers.<br />The global protection switch is the default for books that follow global settings.<br />See ⑤ for order adjustment, random trimming and group settings.<br />If you don't use Jev, normal keyword/vector activation remains in use. Ignore budget changes only STLO settings and scan-local copies, not the saved entry flags. It does not expand the model context. Switching this mode can cause the host to re-evaluate existing sticky/cooldown effects once because its scan-entry hashes change.
+Percentages range from 1 to 100%; fixed token amounts must be positive integers.<br />Always-on management is set per book.<br />See ⑤ for order adjustment, random trimming and group settings.<br />If you don't use Jev, normal keyword/vector activation remains in use. Ignore budget changes only STLO settings and scan-local copies, not the saved entry flags. It does not expand the model context. Switching this mode can cause the host to re-evaluate existing sticky/cooldown effects once because its scan-entry hashes change.
 
 </details>
 
@@ -302,7 +302,7 @@ Get comfortable with the basic budget settings first, and use these only if need
 
 Budget → the lorebook's Advanced settings → Enable Order Adjustment
 
--10,000 to +10,000<br />Positive values are processed earlier; negative values later.<br />A large adjustment can cross priority bands, so start small.<br />You can also choose to apply it only in group chats.
+-10,000 to +10,000<br />Positive values are processed earlier; negative values later.<br />A large adjustment can cross priority score bands, so start small.<br />You can also choose to apply it only in group chats.
 
 #### 🎲 Keep getting the same entries?
 
@@ -310,13 +310,13 @@ Budget → Select a numeric budget mode in the book's row → Open Advanced sett
 
 Random trimming shuffles the budget-processing order of already activated entries.
 
-When no always-on policy or global protection is enabled and Jev does not apply to the book, blue-light entries can also be randomly trimmed.
+When no always-on protection is enabled and Jev does not apply to the book, blue-light entries can also be randomly trimmed.
 
-When a book has an always-on policy, global protection is enabled, or Jev applies to the book, blue-light entries keep their order, and only ordinary entries activated through the normal method are shuffled.<br />Jev-selected entries retain their assessment order.
+When a book has an active always-on protection policy or Jev applies to the book, blue-light entries keep their order, and only ordinary entries activated through the normal method are shuffled.<br />Jev-selected entries retain their assessment order.
 
 #### 🎭 Different settings for each speaking character in a group chat
 
-Book row → Advanced settings → Group Chat Overrides → Add character → Set priority and order<br />You can also check the option to use the book only when an assigned character is speaking.
+Book row → Advanced settings → Group Chat Overrides → Add character → Set priority score and order<br />You can also check the option to use the book only when an assigned character is speaking.
 
 Unassigned characters use the book's default settings.<br />If the speaking-character restriction is enabled and no character is assigned, the book is excluded from group replies. One-to-one chats use the ordinary settings.
 
@@ -544,7 +544,7 @@ https://github.com/AmbasaS2/SillyTavern-LorebookOrdering
 ## 이 확장, 누가 쓰면 좋을까? ✍️(◔◡◔)
 
 - 📚 캐릭터 설정, 세계관, 메모리 로어북이 서로 토큰 예산을 잡아먹어서 화나는 사람
-- 🧮 로어북별 우선순위, 최대 토큰을 정해 중요한 책부터 사용하고 싶은 사람
+- 🧮 로어북별 우선 점수, 최대 토큰을 정해 중요한 책부터 사용하고 싶은 사람
 - 🔵 최근 기억이나 반드시 필요한 상시 주입 항목이 밀려나는 게 싫은 사람
 - 🔮 정확히 같은 키워드가 없어도 현재 장면에 필요한 과거 사건이나 약속을 알잘딱 불러오길 바라는 사람
 - 🎁 가끔은 뜻밖의 기억도 떠올려 줬으면 하는 사람
@@ -554,7 +554,7 @@ https://github.com/AmbasaS2/SillyTavern-LorebookOrdering
 
 ## ⚡ 간단 사용 설명
 
-<b>예산 관리만 사용한다면?</b><br />입력창 왼쪽 확장 메뉴 → 로어북 예산 관리기 → 예산 관리 → 로어북 선택 및 추가 → 우선순위와 최대 주입량 수정 → 설정 저장 → 롤플!
+<b>예산 관리만 사용한다면?</b><br />입력창 왼쪽 확장 메뉴 → 로어북 예산 관리기 → 예산 관리 → 로어북 선택 및 추가 → 우선 점수와 최대 주입량 수정 → 설정 저장 → 롤플!
 
 <b>Jev도 쓰고 싶다면?</b><br />로어북 예산 관리기 → Jev 호출 → 현재 캐릭터 스위치 켜기 → 연결 방식 및 총예산 설정 → 설정 저장 → 롤플!
 
@@ -574,7 +574,7 @@ https://github.com/AmbasaS2/SillyTavern-LorebookOrdering
 
 <b>주입 예산:</b> 책 한 권에 허용할 최대 토큰 수입니다.<br />개별 제한 없음 또는 예산 무시를 선택하면 수치 입력란이 숨겨집니다.<br />비율 방식에서는 환산 토큰 수를 확인할 수 있습니다.
 
-<b>상시 주입 우선 보호:</b> 전체 책의 기본값입니다. (기본 꺼짐)
+<b>상시 주입 항목 관리:</b> 각 로어북의 세부 설정에서 관리합니다.
 
 <b>🔵 파란불을 어떻게 관리할까요?</b>
 
@@ -583,7 +583,7 @@ https://github.com/AmbasaS2/SillyTavern-LorebookOrdering
 <p align="left"><img src="assets/readme/stlo-guide/ko/always-on-settings.svg" alt="상시 주입 항목 관리" width="560" /></p>
 
 원하는 방식 하나만 선택하세요.<br />
-<b>기본 설정 따르기</b>는 상단의 상시 주입 우선 보호 설정을 그대로 사용합니다.
+<b>기본 (별도 보호 없음)</b>은 별도 우선 보호를 적용하지 않습니다. 기존 전역 보호를 따르던 책은 해당 책의 보호 설정을 바꾸기 전까지 유지됩니다.
 
 <b>🔵 상시 주입 항목 우선 보호</b>
 
@@ -654,7 +654,7 @@ Outlet은 Jev 총예산에서 제외됩니다.<br />
 <details>
 <summary>💡 예산 설정을 더 알고 싶다면</summary>
 
-비율은 1\~100%, 직접 토큰 수는 양의 정수입니다.<br />전역 상시 주입 우선 보호는 기본 설정 따르기를 선택한 책에 적용됩니다.<br />순서, 무작위 제외, 그룹 설정은 ⑤번을 참고하세요.<br />Jev를 쓰지 않는다면 기존 키워드/벡터 호출을 그대로 사용합니다. 예산 무시는 STLO 설정과 스캔 중 임시 복사본에만 적용하며, 저장된 엔트리의 개별 예산 무시 값은 변경하지 않습니다. 모델의 전체 컨텍스트 한도는 늘어나지 않습니다. 이 모드를 전환하면 호스트의 스캔 엔트리 해시가 달라져 기존 Sticky/Cooldown 효과가 한 차례 재평가될 수 있습니다.
+비율은 1\~100%, 직접 토큰 수는 양의 정수입니다.<br />상시 주입 항목은 책별로 관리합니다.<br />순서, 무작위 제외, 그룹 설정은 ⑤번을 참고하세요.<br />Jev를 쓰지 않는다면 기존 키워드/벡터 호출을 그대로 사용합니다. 예산 무시는 STLO 설정과 스캔 중 임시 복사본에만 적용하며, 저장된 엔트리의 개별 예산 무시 값은 변경하지 않습니다. 모델의 전체 컨텍스트 한도는 늘어나지 않습니다. 이 모드를 전환하면 호스트의 스캔 엔트리 해시가 달라져 기존 Sticky/Cooldown 효과가 한 차례 재평가될 수 있습니다.
 </details>
 
 ---
@@ -826,7 +826,7 @@ Jev가 읽은 입력, 전문 기준 예산, 실제 RP에 들어간 개별 본문
 
 예산 관리 → 해당 로어북 행의 세부 설정 → 세부 순서 조정
 
--10,000\~+10,000<br />양수는 먼저, 음수는 나중에 처리합니다.<br />값이 너무 크면 우선순위 구간을 넘어갈 수 있으므로 작은 값부터 쓰세요.<br />그룹 채팅에서만 적용하도록 선택할 수도 있습니다.
+-10,000\~+10,000<br />양수는 먼저, 음수는 나중에 처리합니다.<br />값이 너무 크면 우선 점수 구간을 넘어갈 수 있으므로 작은 값부터 쓰세요.<br />그룹 채팅에서만 적용하도록 선택할 수도 있습니다.
 
 #### 🎲 같은 로어만 반복해서 선택된다면
 
@@ -840,7 +840,7 @@ Jev가 읽은 입력, 전문 기준 예산, 실제 RP에 들어간 개별 본문
 
 #### 🎭 그룹 채팅에서 발언 캐릭터마다 다르게
 
-해당 로어북 행 → 세부 설정 → 그룹 채팅 캐릭터별 설정 → 캐릭터 추가 → 우선순위와 순서 지정<br />지정한 캐릭터가 발언할 때만 사용하도록 체크할 수 있습니다.
+해당 로어북 행 → 세부 설정 → 그룹 채팅 캐릭터별 설정 → 캐릭터 추가 → 우선 점수와 순서 지정<br />지정한 캐릭터가 발언할 때만 사용하도록 체크할 수 있습니다.
 
 별도 지정이 없는 캐릭터는 책의 기본 설정을 따릅니다.<br />발언 캐릭터 제한을 켰는데 지정된 캐릭터가 없으면 그룹 발언에서 책이 제외됩니다. 1:1은 일반 설정을 따릅니다.
 
@@ -994,7 +994,7 @@ Jev 호출 → Jev 고급 설정 → <b>부분 주입 (실험)</b> 스위치 켜
 
 넥서스와 메모리, <b>두 가지 로어북으로 나눠 기억을 수집하는 확장</b>입니다.<br />게으른 사람에게 최적화되어 있습니다.
 
-<b>로어북 예산 관리기와 어떤 호환?</b><br />게으름뱅이 메모리북이 저장해 둔 기억 로어북에 책별 예산과 우선순위를 지정할 수 있습니다.<br />Jev까지 사용하면 지금 장면에 필요한 과거 사건을 골라 호출할 수 있습니다.
+<b>로어북 예산 관리기와 어떤 호환?</b><br />게으름뱅이 메모리북이 저장해 둔 기억 로어북에 책별 예산과 우선 점수를 지정할 수 있습니다.<br />Jev까지 사용하면 지금 장면에 필요한 과거 사건을 골라 호출할 수 있습니다.
 
 #### [게으름뱅이 월드인포인포 WorldInfo Info (Sloth)](https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo#korean)
 
@@ -1030,7 +1030,7 @@ Copyright © 2026 AmbasaS2<br />Licensed under the GNU Affero General Public Lic
 
 - Jev와 로어북별 예산 트리밍에는 `WORLDINFO_SCAN_DONE`이 필요합니다. 해당 이벤트가 없는 버전에서는 최종 프롬프트 문자열 제거를 대체 수단으로 사용하지 않습니다. 이벤트가 없는 구버전에는 안전하지 않은 사전 스캔 대체 제한을 적용하지 않고 기존 실리태번 동작을 유지합니다.
 - STLO 2.x부터 이전 버전의 '균등 정렬' 강제 확인은 제거되었습니다. 기존 가이드에는 이전 버전의 동작이 설명되어 있을 수 있습니다.
-- 로어북별 설정은 기존 로어북의 `stlo` 데이터에 저장하고, 상시 주입 우선 보호, 캐릭터별 Jev 사용 여부, Jev 전체 주입 예산과 연결 프로필 ID는 확장 설정에 저장합니다. 설정 저장 버튼을 눌러 변경 사항을 반영합니다. 전에 설정한 책이 기본값으로 열린다면 바로 저장하지 말고 월드 정보 편집기에서 책을 불러온 후 다시 확인하세요.
+- 로어북별 설정은 기존 로어북의 `stlo` 데이터에 저장하고, 캐릭터별 Jev 사용 여부, Jev 전체 주입 예산과 연결 프로필 ID는 확장 설정에 저장합니다. 설정 저장 버튼을 눌러 변경 사항을 반영합니다. 전에 설정한 책이 기본값으로 열린다면 바로 저장하지 말고 월드 정보 편집기에서 책을 불러온 후 다시 확인하세요.
 - 원본과 포크를 동시에 활성화하지 마세요. 전환 전 로어북 파일을 백업하세요.
 
 - 기존 `/stlo <로어북 이름>` 명령어도 사용할 수 있습니다. 캐릭터 연결 책 필터와 모든 로어북 보기는 추가 목록만 바꾸며 책의 연결은 변경하지 않습니다.

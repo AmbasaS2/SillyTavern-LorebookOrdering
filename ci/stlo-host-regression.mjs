@@ -405,6 +405,10 @@ try{
          assert.equal(await row.locator('.stlo-book-advanced-body > *').count(),0);
          await row.locator('.stlo-book-advanced > summary').click();
          await row.locator('.stlo-book-order-budget').waitFor();
+         assert.equal(await budget.locator('#stlo-manager-protect').count(),0);
+         assert.equal(await row.locator('[data-stlo-field="stlo-always-on-protect"]').isChecked(),true,'legacy protected default remains selected');
+         await row.locator('[data-stlo-field="stlo-always-on-normal"]').check();
+         assert.equal(await row.locator('[data-stlo-field="stlo-always-on-protect"]').isChecked(),false);
          assert.equal(await row.locator('.stlo-book-advanced-body > .stlo-book-callout').count(),5);
          assert.equal(await row.locator('.stlo-book-group-callout').evaluate(el=>el.open),false);
          assert.equal(await row.locator('.stlo-book-jev-settings .stlo-jev-radio').count(),0);

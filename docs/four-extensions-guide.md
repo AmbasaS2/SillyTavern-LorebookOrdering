@@ -46,7 +46,7 @@ No books yet? First successful collection can create them. Use chat-only assignm
 
 ### ③ ⚖️ Set book budgets
 
-**Extensions → Lorebook Budget Management → Budget → choose and add a lorebook → edit priority and maximum injection beneath the book name → Save Settings.**
+**Extensions → Lorebook Budget Management → Budget → choose and add a lorebook → edit priority score and maximum injection beneath the book name → Save Settings.**
 
 <img src="../assets/readme/final/en/ui-budget-manager.svg" width="440" alt="budget manager" />
 
@@ -384,7 +384,7 @@ https://github.com/AmbasaS2/lore-manager
 
 ## ③ 로어북 예산 설정하기
 
-<i>확장 메뉴 → </i><i><b>로어북 예산 관리기 → 예산 관리</b></i><i> → 로어북을 골라 추가 → 이름 아래의 우선순위와 최대 주입량 편집 → 설정 저장</i>
+<i>확장 메뉴 → </i><i><b>로어북 예산 관리기 → 예산 관리</b></i><i> → 로어북을 골라 추가 → 이름 아래의 우선 점수와 최대 주입량 편집 → 설정 저장</i>
 
 <img src="../assets/readme/final/ko/ko-medium-four-ui-budget-manager-440-blue.svg" width="440" alt="로어북 예산 관리" />
 
@@ -396,14 +396,14 @@ https://github.com/AmbasaS2/lore-manager
 
 중요한 책부터 고려하게 해 줍니다. 2,000은 꼭 채우는 양이 아니라 최대치!
 
-파란불(상시 주입 요소)부터 보호하고 싶다면 <b>상시 주입 우선 보호</b> 체크!
+파란불(상시 주입 요소)부터 보호하고 싶다면 해당 책의 세부 설정 → <b>상시 주입 항목 관리 → 우선 보호</b> 선택!
 
 전체 예산과 책별 예산은 그대로 지킵니다.
 
 <details>
 <summary>💡 책마다 예산이나 벡터 검색을 더 세밀하게 설정하고 싶다면</summary>
 
-- 예산 방식: 개별 제한 없음 / 전체 로어북 예산에서 n% / 최대 컨텍스트에서 n% / 토큰 / 예산 무시. 우선 점수는 5가 가장 높고 1이 가장 낮으며 기본값은 3, 전역 상시 주입 우선 보호 기본값은 꺼짐입니다.
+- 예산 방식: 개별 제한 없음 / 전체 로어북 예산에서 n% / 최대 컨텍스트에서 n% / 토큰 / 예산 무시. 우선 점수는 5가 가장 높고 1이 가장 낮으며 기본값은 3입니다. 상시 주입 항목은 책별로 관리합니다.
 - 책별 세부 설정에서 상시 주입 항목 관리 방식 하나를 선택합니다.
   - 우선 보호: 예산 안에서 파란불부터 넣습니다.
   - 주입 보장: 예산을 넘겨도 파란불을 넣고 토큰은 차감합니다.
@@ -413,7 +413,7 @@ https://github.com/AmbasaS2/lore-manager
 <img src="../assets/readme/stlo-guide/ko/always-on-settings.svg" width="440" alt="상시 주입 항목 관리" />
 - 기존 '예산 무시' 로어는 전체/책별 예산의 예외를 유지합니다. Jev 적용 책에서는 Jev 총예산에 포함되며 Outlet은 Jev 총예산에서 제외됩니다.
 - 해당 책 → 고급 설정 → 벡터 유사도 임계값(0\~1). 낮을수록 넓게, 높을수록 비슷한 기억만 검색합니다. 빈 칸은 실리태번 공통 설정을 따릅니다. 검색 최대 개수는 공유하며 책마다 다른 값은 추가 검색 비용이 발생할 수 있어요.
-- 고급 설정의 순서 조정, 책별 예산 초과 시 무작위 제외, 그룹 채팅의 발언 캐릭터별 우선순위/사용 제한도 선택할 수 있습니다. 세부 조건은 예산 관리기 설명서 ④\~⑤번을 참고하세요.
+- 고급 설정의 순서 조정, 책별 예산 초과 시 무작위 제외, 그룹 채팅의 발언 캐릭터별 우선 점수/사용 제한도 선택할 수 있습니다. 세부 조건은 예산 관리기 설명서 ④\~⑤번을 참고하세요.
 </details>
 
 ---
@@ -601,7 +601,7 @@ Jev가 지금 장면에 재미나 의외성을 더할 기억도 함께 찾습니
 
 <b>Jev ON 🔮:</b> 같은 키워드가 없어도 예전 약속이 필요한지 판단
 
-<b>Jev OFF:</b> 기존 상시/키워드/벡터 호출. 책별 예산과 우선순위는 Jev를 끄더라도 사용할 수 있습니다.
+<b>Jev OFF:</b> 기존 상시/키워드/벡터 호출. 책별 예산과 우선 점수는 Jev를 끄더라도 사용할 수 있습니다.
 
 어느 쪽이든 평소처럼 채팅을 보내시면 돼요!
 

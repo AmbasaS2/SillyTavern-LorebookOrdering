@@ -44,24 +44,18 @@ const DEFAULT_LOREBOOK_SETTINGS = {
     characterOverrides: {},  // Character-specific priority overrides for group chats
     onlyWhenSpeaking: false,  // Only activate in group chats when assigned characters are speaking
     randomTrim: false,
-    alwaysOnPolicy: 'inherit', // 'inherit' | 'protect' | 'guarantee' | 'exempt'
+    alwaysOnPolicy: 'inherit', // legacy inherited default; 'normal' | 'protect' | 'guarantee' | 'exempt'
     vectorThreshold: null,
     vectorThresholdEnabled: false, // opt-in: old saved thresholds must not silently reactivate paid calls
     jevRecall: false,
     jevExclude: false
 };
 
-// Global switch for prioritizing always-on World Info entries across lorebooks.
-// Explicit opt-in. An unset value must not change SillyTavern's behavior.
+// Keep the legacy default for books without an explicit per-book policy.
+// The manager no longer edits the global flag. An explicit normal policy
+// overrides it without rewriting any other lorebook or extension settings.
 function getProtectAlwaysOn() {
     return extension_settings[EXTENSION_NAME]?.protectAlwaysOn === true;
-}
-function setProtectAlwaysOn(value) {
-    extension_settings[EXTENSION_NAME] = {
-        ...(extension_settings[EXTENSION_NAME] || {}),
-        protectAlwaysOn: Boolean(value),
-    };
-    saveSettingsDebounced();
 }
 
 // Cleanup tracking
@@ -2928,9 +2922,9 @@ function bookField(root, id) {
 }
 
 function createBookAdvanced(root, currentSettings, characterAvatar, showBookJev, prefix) {
-    const policies = ['inherit', 'protect', 'guarantee', 'exempt'];
-    const policy = policies.includes(currentSettings.alwaysOnPolicy) ? currentSettings.alwaysOnPolicy : 'inherit';
-    const policyLabels = ['Follow global setting', '🔵 Protect first', '🔵 Guarantee injection', '🔵 Exclude from budget'];
+    const policies = ['normal', 'protect', 'guarantee', 'exempt'];
+    const policy = policies.includes(currentSettings.alwaysOnPolicy) ? currentSettings.alwaysOnPolicy : getProtectAlwaysOn() ? 'protect' : 'normal';
+    const policyLabels = ['Default (no extra protection)', '🔵 Protect first', '🔵 Guarantee injection', '🔵 Exclude from budget'];
     root.innerHTML = `
             <section class="stlo-book-callout stlo-book-order-budget">
                 <div class="stlo-book-callout-title stlo-field-heading"><i class="fa-solid fa-arrow-down-up-across-line" aria-hidden="true"></i><h4 data-i18n="stlo.manager.orderBudget">Order and budget</h4></div>
@@ -2988,8 +2982,8 @@ function createBookAdvanced(root, currentSettings, characterAvatar, showBookJev,
                 </div>
             </section>
                 <section class="stlo-book-callout stlo-always-on-policy">
-                    <div class="stlo-book-callout-title stlo-field-heading"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i><h4 data-i18n="stlo.alwaysOn.title">Always-on entries</h4>${infoHelp('stlo.alwaysOn.help', 'Global: follow the global protection switch. Protect: prioritize eligible blue entries, but trim them if necessary. Guarantee: retain eligible blue entries even beyond the World Info and book limits; their tokens still count. Exclude: retain them without charging either limit. Jev limits and native activation conditions still apply. Whole-book Ignore budget takes precedence.')}</div>
-                    ${policies.map((value, i) => `<label class="stlo-checkrow stlo-policy-radio" for="stlo-always-on-${value}"><input type="radio" id="stlo-always-on-${value}" name="${prefix}always-on-policy" value="${value}" ${policy === value ? 'checked' : ''} ${!showBookJev && value !== 'inherit' ? 'disabled' : ''}><span data-i18n="stlo.alwaysOn.${value}">${policyLabels[i]}</span></label>`).join('')}
+                    <div class="stlo-book-callout-title stlo-field-heading"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i><h4 data-i18n="stlo.alwaysOn.title">Always-on entries</h4>${infoHelp('stlo.alwaysOn.help', 'Default: no extra protection. Protect: prioritize eligible blue entries, but trim them if necessary. Guarantee: retain eligible blue entries even beyond the World Info and book limits; their tokens still count. Exclude: retain them without charging either limit. Existing legacy protection is shown as Protect until changed for this book. Jev limits and native activation conditions still apply. Whole-book Ignore budget takes precedence.')}</div>
+                    ${policies.map((value, i) => `<label class="stlo-checkrow stlo-policy-radio" for="stlo-always-on-${value}"><input type="radio" id="stlo-always-on-${value}" name="${prefix}always-on-policy" value="${value}" ${policy === value ? 'checked' : ''} ${!showBookJev ? 'disabled' : ''}><span data-i18n="stlo.alwaysOn.${value}">${policyLabels[i]}</span></label>`).join('')}
                 </section>
                 ${showBookJev ? `<section class="stlo-book-callout stlo-book-jev-settings">
                     <div class="stlo-book-callout-title stlo-field-heading"><i class="fa-solid fa-brain" aria-hidden="true"></i><h4 data-i18n="stlo.manager.bookJevSettings">Jev settings</h4></div>
@@ -3063,7 +3057,7 @@ function readBookAdvancedSettings(root, currentSettings, characterAvatar, showBo
     if (characterOverrides === null) return null;
     const policy = root.querySelector('input[data-stlo-field^="stlo-always-on-"]:checked')?.value;
     const result = {
-        alwaysOnPolicy: ['inherit', 'protect', 'guarantee', 'exempt'].includes(policy) ? policy : (currentSettings.alwaysOnPolicy ?? 'inherit'),
+        alwaysOnPolicy: showBookJev && ['normal', 'protect', 'guarantee', 'exempt'].includes(policy) ? policy : (currentSettings.alwaysOnPolicy ?? 'inherit'),
         orderAdjustment, characterOverrides,
         orderAdjustmentGroupOnly: field('lorebook-order-adjustment-group-only').checked,
         onlyWhenSpeaking: field('lorebook-only-when-speaking').checked,
@@ -3113,7 +3107,7 @@ function mountLorebookBudget(root, worldName = null) {
     const listeners = new AbortController();
     const cards = new Map();
     const byName = new Map();
-    let alive = true, saving = false, serial = 0, protectSaved = getProtectAlwaysOn();
+    let alive = true, saving = false, serial = 0;
     root.innerHTML = `
         <div class="stlo-section stlo-manager-top">
             <div class="stlo-manager-total-row">
@@ -3123,15 +3117,8 @@ function mountLorebookBudget(root, worldName = null) {
                     <small data-i18n="stlo.budget.totalHelp">Based on the current maximum context and World Info settings in SillyTavern.</small>
                     <small data-i18n="stlo.manager.limitHelp">Lorebook budget % is based on the total lorebook budget above. Each lorebook can use up to its limit. Unused capacity is shared.</small>
                     <small data-i18n="stlo.modal.priority.help">Higher scores are processed first: 5 is highest, 1 is lowest, and 3 is the default.</small>
-                    <small data-i18n="stlo.budget.protectHelp">Applies to all lorebooks. Prioritizes budget, not insertion order.</small>
                     <small data-i18n="stlo.manager.filterHelp">Only changes the list of books you can add.</small>
                 </div></details>
-            </div>
-            <div class="stlo-option-line">
-                <label class="checkbox_label stlo-checkrow" for="stlo-manager-protect">
-                    <input type="checkbox" id="stlo-manager-protect" ${protectSaved ? 'checked' : ''}>
-                    <span class="checkmark"></span><span data-i18n="stlo.budget.protect">Protect always-on entries first</span>
-                </label>
             </div>
             <div class="stlo-option-line">
                 <label class="checkbox_label stlo-checkrow" for="stlo-manager-all">
@@ -3163,7 +3150,6 @@ function mountLorebookBudget(root, worldName = null) {
     const addPicker = root.querySelector('.stlo-manager-add-select');
     const save = root.querySelector('.stlo-manager-save');
     const showAll = root.querySelector('#stlo-manager-all');
-    const protect = root.querySelector('#stlo-manager-protect');
     const status = root.querySelector('.stlo-manager-status');
     const empty = root.querySelector('.stlo-manager-empty');
     const formatTokens = value => value.toLocaleString(stloDisplayLocale()) + ' ' + tr('tokens', 'tokens');
@@ -3171,7 +3157,7 @@ function mountLorebookBudget(root, worldName = null) {
 
     const eligible = () => [...available()].filter(name => showAll.checked || linked === null || linked.has(name));
     let addNames;
-    const hasUnsavedChanges = () => protect.checked !== protectSaved || [...cards.values()].some(card => card.dirty);
+    const hasUnsavedChanges = () => [...cards.values()].some(card => card.dirty);
     const updateChanges = (message = '') => {
         const dirty = hasUnsavedChanges();
         save.disabled = saving || !dirty || [...cards.values()].some(card => card.loading);
@@ -3404,7 +3390,6 @@ function mountLorebookBudget(root, worldName = null) {
         }
         saving = true;
         list.inert = true;
-        protect.disabled = true;
         showAll.disabled = true;
         updateChoices();
         updateChanges(tr('Saving settings…', 'saving'));
@@ -3434,13 +3419,11 @@ function mountLorebookBudget(root, worldName = null) {
                 toastr.error(message, slothToastTitle());
                 return;
             }
-            if (protect.checked !== protectSaved) { setProtectAlwaysOn(protect.checked); protectSaved = protect.checked; }
             message = translate('Settings saved.', 'stlo.jev.settingsSaved');
             toastr.success(message, slothToastTitle());
         } finally {
             saving = false;
             list.inert = false;
-            protect.disabled = false;
             showAll.disabled = linked === null;
             updateChoices();
             updateChanges(message);
@@ -3450,7 +3433,6 @@ function mountLorebookBudget(root, worldName = null) {
     root.addEventListener('change', event => {
         const target = event.target;
         if (target === showAll) updateChoices();
-        else if (target === protect) updateChanges();
         else {
             const card = cardFor(target);
             if (!card) return;
@@ -3912,7 +3894,7 @@ async function applyPriorityOrdering(eventData, stillCurrent = () => true) {
         if (protect || managed.size) {
             for (const list of arrays) for (const entry of list) {
                 if (entry.constant === true && !entry.disable && !entry.ignoreBudget
-                    && (protect || managed.has(entry.world))) {
+                    && ((protect && settingsCache.get(entry.world)?.alwaysOnPolicy !== 'normal') || managed.has(entry.world))) {
                     entry.__stloReservedConstant = true;
                     entry.ignoreBudget = true;
                 }
@@ -4113,7 +4095,7 @@ function registerPerLoopBudgetTrimmer() {
                     const override = speaker && saved?.characterOverrides?.[speaker];
                     const effective = override?.budgetMode && override.budgetMode !== 'default' ? override : saved;
                     const item = { budgetMode: effective?.budgetMode ?? 'default', budget: effective?.budget ?? null,
-                        randomTrim: Boolean(saved?.randomTrim) };
+                        randomTrim: Boolean(saved?.randomTrim), alwaysOnPolicy: saved?.alwaysOnPolicy };
                     settings.set(world, item);
                     if (item.budgetMode !== 'default' && item.budgetMode !== 'ignore_budget' && Number(item.budget) > 0) worlds.add(world);
                 };
@@ -4279,7 +4261,7 @@ function registerPerLoopBudgetTrimmer() {
                 const sourceEntry = e => scanEntries.get(jevEntryKey(e)) ?? e;
                 const policy = e => sourceEntry(e).__stloAlwaysOnPolicy ?? e.__stloAlwaysOnPolicy;
                 const guaranteed = e => e.constant === true && policy(e) === 'guarantee';
-                const protectedConstant = e => e.constant === true && (protect || Boolean(policy(e)));
+                const protectedConstant = e => e.constant === true && ((protect && settingsCache.get(e.world)?.alwaysOnPolicy !== 'normal') || Boolean(policy(e)));
                 const originallyIgnored = e => {
                     const source = sourceEntry(e);
                     const reserved = x => x.__stloReservedConstant === true || x.__stloReservedJev === true || x.__stloReservedBudgetScan === true;
@@ -4304,7 +4286,7 @@ function registerPerLoopBudgetTrimmer() {
                             target.push(item);
                         }
                         let sorted;
-                        if (protect || jev?.worlds.has(world) || native.some(x => protectedConstant(x.entry))) {
+                        if ((protect && settings?.alwaysOnPolicy !== 'normal') || jev?.worlds.has(world) || native.some(x => protectedConstant(x.entry))) {
                             const always = native.filter(x => x.entry.constant === true).sort(orderDescending);
                             const optional = native.filter(x => x.entry.constant !== true);
                             if (settings.randomTrim) shuffleInPlace(optional);
