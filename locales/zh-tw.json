@@ -280,7 +280,7 @@
   "stlo.jev.modeDefault": "預設",
   "stlo.jev.requestMode": "Jev 請求方式",
   "stlo.jev.requestSplit": "自動分批",
-  "stlo.jev.requestSplitDescription": "依現有安全上限分批判定。（56K token）",
+  "stlo.jev.requestSplitDescription": "以 56K token 為閾值分批判定。",
   "stlo.jev.requestSingle": "優先單次請求",
   "stlo.jev.requestSingleDescription": "減少重複上下文，僅在需要時使用長上下文（預估 230K token）。長上下文可能降低速度與準確率。",
   "stlo.jev.requestUnavailable": "僅 TypeSafe 直接連線支援優先單次請求。NanoGPT 使用自動分批。",

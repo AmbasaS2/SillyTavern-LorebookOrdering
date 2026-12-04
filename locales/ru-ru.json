@@ -280,7 +280,7 @@
   "stlo.jev.modeDefault": "По умолчанию",
   "stlo.jev.requestMode": "Способ запроса Jev",
   "stlo.jev.requestSplit": "Автоматическое разделение",
-  "stlo.jev.requestSplitDescription": "Разделяет запросы по прежнему безопасному лимиту. (56K токенов)",
+  "stlo.jev.requestSplitDescription": "Разделяет запросы по порогу в 56K токенов.",
   "stlo.jev.requestSingle": "Предпочитать один запрос",
   "stlo.jev.requestSingleDescription": "Сокращает повторение контекста; длинный контекст используется только при необходимости (оценка 230K токенов). Скорость и точность могут снизиться.",
   "stlo.jev.requestUnavailable": "Этот режим доступен только при прямом подключении TypeSafe. NanoGPT использует автоматическое разделение.",

@@ -280,7 +280,7 @@
   "stlo.jev.modeDefault": "Par défaut",
   "stlo.jev.requestMode": "Mode de requête Jev",
   "stlo.jev.requestSplit": "Découpage automatique",
-  "stlo.jev.requestSplitDescription": "Découpe les requêtes selon la limite de sécurité existante. (56K tokens)",
+  "stlo.jev.requestSplitDescription": "Découpe les requêtes selon le seuil de 56K tokens.",
   "stlo.jev.requestSingle": "Privilégier une seule requête",
   "stlo.jev.requestSingleDescription": "Réduit le contexte répété ; utilise le contexte long uniquement si nécessaire (230K tokens estimés). Le contexte long peut être plus lent et moins précis.",
   "stlo.jev.requestUnavailable": "Cette préférence est réservée à TypeSafe direct. NanoGPT utilise le découpage automatique.",
