@@ -324,6 +324,16 @@ try{
        assert.equal(await jev.locator('#stlo-jev-shared').evaluate(el=>el.open),false);
        assert.equal(await jev.locator('#stlo-jev-advanced').evaluate(el=>el.open),false);
        assert.equal(await jev.locator('.stlo-jev-callout').count(),3);
+       await jev.locator('#stlo-jev-advanced > summary').click();
+       assert.equal(await jev.locator('#stlo-jev-request-split').isChecked(),true);
+       assert.equal(await jev.locator('#stlo-jev-request-single').isEnabled(),true);
+       assert.equal(await jev.locator('#stlo-jev-request-unavailable').isVisible(),false);
+       await jev.locator('#stlo-jev-request-single').check();
+       await jev.locator('#stlo-jev-save').click();
+       for(let n=0;n<30&&stlo().jevOptions.requestMode!=='single';n++)await pause(200);
+       assert.equal(stlo().jevOptions.requestMode,'single');
+       const savedDirectSettings=JSON.stringify(stlo());
+       await jev.locator('#stlo-jev-advanced > summary').click();
        await jev.locator('#stlo-jev-connection > summary').click();
        assert.equal(await jev.locator('#stlo-jev-budget').isVisible(),false);
        const key=jev.locator('#stlo-jev-direct-key');
@@ -353,7 +363,7 @@ try{
        assert.equal(result.decisions.length,1);
        assert.equal(result.rp.length,1);
        assert.deepEqual(new Set(result.rp[0].markers),new Set(harbor.map(e=>e.comment)));
-       assert.equal(JSON.stringify(stlo()),baseline,'connection test changed saved settings');
+       assert.equal(JSON.stringify(stlo()),savedDirectSettings,'connection test changed saved settings');
      }else if(caseId==='settings'){
        const dialog=page.locator('dialog[open]').filter({has:page.locator('#stlo-settings-title')});
        const budget=page.locator('#stlo-panel-budget');
@@ -423,6 +433,9 @@ try{
          await jev.locator('#stlo-jev-budget').fill('3210');
          await jev.locator('#stlo-jev-adaptive-threshold').fill('43210');
          await jev.locator('#stlo-jev-advanced > summary').click();
+         assert.equal(await jev.locator('#stlo-jev-request-split').isChecked(),true);
+         assert.equal(await jev.locator('#stlo-jev-request-single').isDisabled(),true);
+         assert.equal(await jev.locator('#stlo-jev-request-unavailable').isVisible(),true);
          await jev.locator('#stlo-jev-partial').check();
          await jev.locator('#stlo-jev-recent').fill('17');
          await page.locator('#stlo-tab-report').click();
@@ -528,10 +541,13 @@ try{
        assert.equal(await jev.locator('#stlo-jev-direct-key').inputValue(),'');
        assert.equal(await jev.locator('#stlo-jev-direct-key').getAttribute('placeholder'),'••••••••••••');
        assert.equal(await jev.locator('#stlo-jev-direct-test').isEnabled(),true);
+       await jev.locator('#stlo-jev-advanced > summary').click();
+       await jev.locator('#stlo-jev-request-single').check();
        await jev.locator('#stlo-jev-save').click();
        for(let n=0;n<30&&stlo().jevConnectionMode!=='direct';n++)await pause(200);
        const directSettings=stlo();
        assert.equal(directSettings.jevConnectionMode,'direct');
+       assert.equal(directSettings.jevOptions.requestMode,'single');
        assert.equal(directSettings.jevProfileId,fakeId);
        assert.ok(directSettings.jevDirectSecretId);
        assert.notEqual(directSettings.jevDirectSecretId,originalCustomId);
@@ -557,7 +573,11 @@ try{
        assert.equal(await jev.locator('#stlo-jev-direct-key').inputValue(),'');
        assert.equal(await jev.locator('#stlo-jev-direct-key').getAttribute('placeholder'),'••••••••••••');
        assert.equal(await jev.locator('#stlo-jev-direct-key-save').isDisabled(),true);
+       await jev.locator('#stlo-jev-advanced > summary').click();
+       assert.equal(await jev.locator('#stlo-jev-request-single').isChecked(),true);
        await jev.locator('#stlo-jev-connection-method').selectOption('profile');
+       assert.equal(await jev.locator('#stlo-jev-request-split').isChecked(),true);
+       assert.equal(await jev.locator('#stlo-jev-request-single').isDisabled(),true);
        assert.equal(await jev.locator('#stlo-jev-profile').inputValue(),fakeId);
        await jev.locator('#stlo-jev-save').click();
        for(let n=0;n<30&&stlo().jevConnectionMode!=='profile';n++)await pause(200);

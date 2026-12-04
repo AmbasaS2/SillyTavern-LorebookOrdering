@@ -16,7 +16,7 @@ import { readSecretState } from '../../../secrets.js';
 import { SlashCommand } from '../../../slash-commands/SlashCommand.js';
 import { SlashCommandParser } from '../../../slash-commands/SlashCommandParser.js';
 import { ARGUMENT_TYPE, SlashCommandArgument } from '../../../slash-commands/SlashCommandArgument.js';
-import { applyJevRecall, fitJevRecall, getJevProfileConnection, getStoredTypeSafeJevConnection, saveJevDirectKey, jevEntryKey, normalizeJevBudget, prepareJevRecall, requestJevRecall, getJevWorlds, normalizeJevOptions, planJevRequests, splitJevBatch, rankJevDecisions, JEV_PRESETS, isJevCandidate, selectAdaptiveJevMode, DEFAULT_JEV_ADAPTIVE_THRESHOLD, createAdaptiveCueCache, coverAdaptiveJevCandidates, applyJevExcerpts, createAdaptivePlanCache, estimateAdaptiveJevPlan, routeAdaptiveJevEstimate, withJevBookReadingModes, createJevDecisionCache, buildJevDecisionKey } from './jevRecall.mjs';
+import { applyJevRecall, fitJevRecall, getJevProfileConnection, getStoredTypeSafeJevConnection, saveJevDirectKey, jevEntryKey, normalizeJevBudget, prepareJevRecall, requestJevRecall, getJevWorlds, normalizeJevOptions, planJevRequests, planJevRequestsForConnection, splitJevBatch, rankJevDecisions, JEV_PRESETS, isJevCandidate, selectAdaptiveJevMode, DEFAULT_JEV_ADAPTIVE_THRESHOLD, createAdaptiveCueCache, coverAdaptiveJevCandidates, applyJevExcerpts, createAdaptivePlanCache, estimateAdaptiveJevPlan, routeAdaptiveJevEstimate, withJevBookReadingModes, createJevDecisionCache, buildJevDecisionKey } from './jevRecall.mjs';
 
 import { createJevPromptLibrary, mountJevPromptLibrary } from './jevPromptLibrary.mjs';
 import { markStloPopup, priorityGlyph } from './stloPopupLayout.mjs';
@@ -1946,6 +1946,14 @@ async function decideJevWithRetry(run, prepared, batches) {
     while (queue.length && isCurrentJev(run)) {
         const batch = queue[0];
         const connection = getJevConnection();
+        // If the user changes provider in the retry dialog, replan only the
+        // pending long batch. Never send long-context requests to NanoGPT.
+        if (batch.longContext===true && connection && connection.provider!=='typesafe') {
+            const normal=planJevRequests(batch.baseBatch??batch);
+            queue.splice(0,1,...normal);
+            updateJevReport(run,{plannedBatches:progress.completed+queue.length});
+            continue;
+        }
         try {
             if (!connection) throw Error(extension_settings[EXTENSION_NAME]?.jevConnectionMode === 'direct'
                 ? 'No saved TypeSafe key.' : 'Select a Jev connection profile.');
@@ -1957,7 +1965,7 @@ async function decideJevWithRetry(run, prepared, batches) {
             const start = performance.now();
             let result;
             try {
-                const signal = AbortSignal.any([run.controller.signal, AbortSignal.timeout(60000)]);
+                const signal = AbortSignal.any([run.controller.signal, AbortSignal.timeout(batch.longContext===true?120000:60000)]);
                 result = await requestJevRecall(batch, connection, getRequestHeaders(), signal);
             } finally {
                 updateJevReport(run, { requestMs: run.report.requestMs + Math.round(performance.now() - start) });
@@ -2128,7 +2136,7 @@ async function prepareJevGeneration(run, chat, contextSize, abort, type) {
         const cacheKey=buildJevDecisionKey(cacheInput);
         let decisions=jevDecisionCache.get(cacheKey);
         if(decisions===null){
-            const batches=planJevRequests(prepared);
+            const batches=planJevRequestsForConnection(prepared,options,cacheInput.connection);
             updateJevReport(run,{plannedBatches:batches.length});
             decisions=await decideJevWithRetry(run,prepared,batches);
             if(decisions===null||!isCurrentJev(run)){cancelJevReply(run,abort);return;}
@@ -2138,7 +2146,7 @@ async function prepareJevGeneration(run, chat, contextSize, abort, type) {
                 // Review only shortlisted summaries a second time.
                 const fullOptions={...options,readingMode:'full',bookReadingModes:new Map(),forceFullKeys:null};
                 const full=prepareJevRecall(entries,worlds,messages,fullOptions,recheck);
-                const next=planJevRequests(full);
+                const next=planJevRequestsForConnection(full,fullOptions,getJevConnection());
                 for(const key of recheck)run.jevProgress.assessed.delete(key);
                 updateJevReport(run,{plannedBatches:run.jevProgress.completed+next.length,assessed:run.jevProgress.assessed.size,unassessed:recheck.size});
                 const confirmed=await decideJevWithRetry(run,full,next);
@@ -2551,6 +2559,18 @@ With two-stage reading, only the first pass is estimated.</small>
                 </div>
                 </div>
                 <small id="stlo-jev-preset-brief"></small>
+                <fieldset class="stlo-jev-mode-options" id="stlo-jev-request-mode">
+                    <legend data-i18n="stlo.jev.requestMode">Jev request method</legend>
+                    <label class="stlo-jev-radio" for="stlo-jev-request-split">
+                        <input type="radio" id="stlo-jev-request-split" name="stlo-jev-request-mode" value="split" ${jevOptions.requestMode!=='single'?'checked':''}>
+                        <span><strong data-i18n="stlo.jev.requestSplit">Automatic splitting</strong><small class="stlo-jev-inline-note" data-i18n="stlo.jev.modeDefault">Default</small><small data-i18n="stlo.jev.requestSplitDescription">Split requests using the existing safe limit. (56K tokens)</small></span>
+                    </label>
+                    <label class="stlo-jev-radio" for="stlo-jev-request-single">
+                        <input type="radio" id="stlo-jev-request-single" name="stlo-jev-request-mode" value="single" ${jevOptions.requestMode==='single'?'checked':''}>
+                        <span><strong data-i18n="stlo.jev.requestSingle">Prefer a single request</strong><small data-i18n="stlo.jev.requestSingleDescription">Reduce repeated context; use long context only when needed (230K estimated tokens). Longer contexts may be slower or less accurate.</small></span>
+                    </label>
+                    <small id="stlo-jev-request-unavailable" data-i18n="stlo.jev.requestUnavailable" hidden>Single-request preference is available only through TypeSafe direct. NanoGPT uses automatic splitting.</small>
+                </fieldset>
                 <div class="stlo-jev-switch-row">
                     <div><strong><i class="fa-solid fa-gift" aria-hidden="true"></i> <span data-i18n="stlo.jev.bonus">Bonus</span></strong><small id="stlo-jev-bonus-brief" data-i18n="stlo.jev.bonusHelp">Jev also looks for memories that could make the current scene more entertaining or surprising.</small></div>
                     ${jevSwitch('stlo-jev-bonus', jevOptions.bonus, 'bonus', 'Bonus', 'stlo-jev-bonus-brief')}
@@ -2708,6 +2728,9 @@ With two-stage reading, only the first pass is estimated.</small>
     const readingStatus = field('reading-status');
     const preset = field('preset');
     const presetBrief = field('preset-brief');
+    const requestSplit = field('request-split');
+    const requestSingle = field('request-single');
+    const requestUnavailable = field('request-unavailable');
     const presetDescriptions = {
         strict: tr('Select memories directly relevant to the current scene.', 'presetBriefStrict'),
         balanced: tr('Select the memories that help the current scene.', 'presetBriefBalanced'),
@@ -2723,6 +2746,7 @@ With two-stage reading, only the first pass is estimated.</small>
         ...Object.fromEntries(Object.entries(controls).map(([key, input]) => [key, input.type === 'checkbox' ? input.checked : input.type === 'select-one' ? input.value : input.valueAsNumber])),
         mode: modeValue(),
         readingMode: panel.querySelector('input[name="stlo-jev-reading-mode"]:checked')?.value ?? 'full',
+        requestMode: requestSingle.checked ? 'single' : 'split',
         budget: budget.valueAsNumber,
         profile: profile.value,
         connectionMethod: connectionMethod.value,
@@ -2730,7 +2754,7 @@ With two-stage reading, only the first pass is estimated.</small>
     });
     saved = read();
 
-    const optionsChanged = draft => Object.keys(controls).concat('mode','readingMode').filter(key => !Object.is(saved[key], draft[key]));
+    const optionsChanged = draft => Object.keys(controls).concat('mode','readingMode','requestMode').filter(key => !Object.is(saved[key], draft[key]));
     const changeScopes = draft => ({
         character: draft.character !== saved.character,
         shared: draft.budget !== saved.budget || draft.profile !== saved.profile || draft.connectionMethod !== saved.connectionMethod || optionsChanged(draft).length > 0 || promptDirty,
@@ -2741,6 +2765,10 @@ With two-stage reading, only the first pass is estimated.</small>
         const busy = Boolean(jevDirectKeySaving) || directTestBusy;
         const keyStored = Boolean(storedDirect());
         const hideTest = !directMode && connections.get(profile.value)?.provider !== 'typesafe';
+        const longAvailable = directMode || connections.get(profile.value)?.provider==='typesafe';
+        if (requestSingle.disabled === longAvailable) requestSingle.disabled = !longAvailable;
+        if (!longAvailable && requestSingle.checked) requestSplit.checked = true;
+        if (requestUnavailable.hidden !== longAvailable) requestUnavailable.hidden = longAvailable;
         if (profileRow.hidden !== directMode) profileRow.hidden = directMode;
         if (directKeyRow.hidden === directMode) directKeyRow.hidden = !directMode;
         if (!directMode && directKey.value) directKey.value = '';
@@ -2813,6 +2841,7 @@ With two-stage reading, only the first pass is estimated.</small>
         if (!promptUi || promptUi.isBusy()) return;
         const defaults = normalizeJevOptions();
         field('reading-mode-full').checked = true;
+        requestSplit.checked = true;
         controls.recent.value = String(defaults.recent);
         controls.messageLength.value = String(defaults.messageLength);
         controls.loreLength.value = String(defaults.loreLength);

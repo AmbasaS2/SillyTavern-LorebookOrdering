@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
-import { applyJevRecall, fitJevRecall, getNanoJevConnection, getJevProfileConnection, getStoredTypeSafeJevConnection, saveJevDirectKey, jevEntryKey, normalizeJevBudget, prepareJevRecall, requestJevRecall, planJevRequests, splitJevBatch, rankJevDecisions, estimateJevTokens, JEV_REQUEST_TARGET, JEV_QUESTION_TARGET } from './jevRecall.mjs';
+import { applyJevRecall, fitJevRecall, getNanoJevConnection, getJevProfileConnection, getStoredTypeSafeJevConnection, saveJevDirectKey, jevEntryKey, normalizeJevBudget, prepareJevRecall, requestJevRecall, planJevRequests, planJevRequestsForConnection, JEV_LONG_CONTEXT_TARGET, splitJevBatch, rankJevDecisions, estimateJevTokens, JEV_REQUEST_TARGET, JEV_QUESTION_TARGET } from './jevRecall.mjs';
 
 const lore = (world, uid, text, flags = {}) => ({
     world, uid, comment: world+' '+uid, key: ['lantern'], content: text, vectorized: true, constant: false, ...flags,
@@ -438,6 +438,62 @@ test('small requests stay single; splitting preserves question ids, scores and c
     assert.deepEqual(rankJevDecisions(prepared,[{key:jevEntryKey(lore('A',3,'three')),score:.9},{key:jevEntryKey(lore('A',2,'two')),score:.7},{key:jevEntryKey(lore('A',1,'one')),score:.7}]), ['["A",3]','["A",1]','["A",2]']);
     assert.throws(()=>planJevRequests(prepared,56000,100),{name:'JevInputLimitError'});
     assert.equal(splitJevBatch(b).length,0);
+});
+
+test('single-request preference is TypeSafe-only, keeps small requests regular and reduces repeated context', async()=>{
+    const direct=getStoredTypeSafeJevConnection('fixture-key');
+    const options={requestMode:'single'};
+    const worlds=new Set(['A']),messages=[{mes:'Recent scene. '.repeat(1200)}];
+    const entries=Array.from({length:10},(_,i)=>lore('A',i+1,'memory '.repeat(5000)));
+    const prepared=prepareJevRecall(entries,worlds,messages);
+    const normal=planJevRequests(prepared);
+    assert.ok(normal.length>1);
+    assert.deepEqual(planJevRequestsForConnection(prepared,{},direct),normal);
+    assert.deepEqual(planJevRequestsForConnection(prepared,options,connection),normal);
+    const long=planJevRequestsForConnection(prepared,options,direct);
+    assert.equal(long.length,1);
+    assert.equal(long[0].longContext,true);
+    assert.ok(long[0].estimatedTokens<=JEV_LONG_CONTEXT_TARGET);
+    assert.deepEqual([...long[0].candidates],[...prepared.candidates]);
+    assert.ok(long[0].estimatedTokens<normal.reduce((sum,b)=>sum+b.estimatedTokens,0));
+    const small=prepareJevRecall([lore('A',1,'Memory')],worlds,[{mes:'scene'}],{bonus:true});
+    assert.deepEqual(planJevRequestsForConnection(small,options,direct),planJevRequests(small));
+    let calls=0;
+    await requestJevRecall(long[0],direct,{},undefined,async(route,req)=>{
+        calls++;
+        assert.equal(JSON.parse(JSON.parse(req.body).custom_include_headers)['TypeSafe-Danger-Zone-Long-Context'],'true');
+        const answers=Object.fromEntries([...long[0].candidates.keys()].map(id=>[id,{choice:'include'}]));
+        return {ok:true,json:async()=>({answers})};
+    });
+    assert.equal(calls,1);
+    await assert.rejects(requestJevRecall(long[0],connection,{},undefined,async()=>assert.fail('Never send long context to NanoGPT')),{name:'JevInputLimitError'});
+    const [smallDirect]=planJevRequestsForConnection(small,options,direct);
+    await requestJevRecall(smallDirect,direct,{},undefined,async(route,req)=>{
+        assert.deepEqual(JSON.parse(JSON.parse(req.body).custom_include_headers),{Accept:'application/json'});
+        return {ok:true,json:async()=>({answers:{e1:{choice:'include'}}})};
+    });
+    const recursivelySplit=b=>b.longContext?splitJevBatch(b).flatMap(recursivelySplit):[b];
+    const regular=recursivelySplit(long[0]);
+    assert.ok(regular.length>1);
+    assert.ok(regular.every(b=>!b.longContext && b.estimatedTokens<=JEV_REQUEST_TARGET && b.body.state===long[0].body.state));
+    assert.deepEqual(regular.flatMap(b=>[...b.candidates]),[...prepared.candidates]);
+});
+
+test('long context accepts a question above the standard target and refuses questions above 230K',()=>{
+    const direct=getStoredTypeSafeJevConnection('fixture-key');
+    const worlds=new Set(['A']),messages=[{mes:'scene'}],options={requestMode:'single'};
+    const large=prepareJevRecall([lore('A',1,'memory '.repeat(20000))],worlds,messages);
+    assert.throws(()=>planJevRequests(large),{name:'JevInputLimitError'});
+    const [batch]=planJevRequestsForConnection(large,options,direct);
+    assert.equal(batch.longContext,true);
+    assert.equal(splitJevBatch(batch).length,0);
+    const tooLarge=prepareJevRecall([lore('A',1,'x'.repeat(940000))],worlds,messages);
+    assert.throws(()=>planJevRequestsForConnection(tooLarge,options,direct),{name:'JevInputLimitError'});
+    const huge=prepareJevRecall(Array.from({length:28},(_,i)=>lore('A',i+1,'memory '.repeat(5000))),worlds,messages);
+    const batches=planJevRequestsForConnection(huge,options,direct);
+    assert.ok(batches.length>1);
+    assert.ok(batches.every(b=>b.estimatedTokens<=JEV_LONG_CONTEXT_TARGET));
+    assert.deepEqual(batches.flatMap(b=>[...b.candidates]),[...huge.candidates]);
 });
 
 test('oversized single question fails before dispatch without silently removing lore', ()=>{
