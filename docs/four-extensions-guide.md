@@ -50,13 +50,15 @@ No books yet? First successful collection can create them. Use chat-only assignm
 
 <img src="../assets/readme/final/en/ui-budget-manager.svg" width="440" alt="budget manager" />
 
+The current character's primary and additional linked lorebooks, plus previously saved managed books, appear automatically. Show all lorebooks only filters the bottom add picker. X removes a book from this list, not its file, links or saved settings; add it again and save to restore it. Priority score: 5 highest, 1 lowest, default 3 (i for help).
+
 Example: total World Info budget 8,000 tokens; Nexus priority score 5/shared, world lore 4/shared, Memory 3/max 2,000.<br />
 A maximum is not a promise to fill it.<br />
 Choose Ignore budget for a whole operating book.
 
 <img src="../assets/readme/stlo-guide/en/always-on-settings.svg" width="440" alt="Always-on entries" />
 
-Under each book's Advanced settings, choose one always-on policy.
+Under each book's Advanced settings, choose one always-on policy. Default means no extra protection; old inherited protection remains until changed per book.
 
 - **Protect first:** Prioritize always-on entries within the budget.
 - **Guarantee injection:** Keep them even over budget, but charge their tokens.
@@ -388,6 +390,8 @@ https://github.com/AmbasaS2/lore-manager
 
 <img src="../assets/readme/final/ko/ko-medium-four-ui-budget-manager-440-blue.svg" width="440" alt="로어북 예산 관리" />
 
+현재 캐릭터의 기본·추가 연결 로어북과 기존 설정을 저장한 책은 자동 표시됩니다. 모든 로어북 보기는 하단 추가 후보만 바꿉니다. X로 관리 목록에서 제외해도 원본·연결·저장 설정은 보존되며, 다시 추가하고 저장하면 복원됩니다.
+
 <b>예시: 전체 로어북 예산 8,000토큰</b>
 
 - Nexus: 우선 점수 5 / 전체 예산 공유
@@ -404,7 +408,7 @@ https://github.com/AmbasaS2/lore-manager
 <summary>💡 책마다 예산이나 벡터 검색을 더 세밀하게 설정하고 싶다면</summary>
 
 - 예산 방식: 개별 제한 없음 / 전체 로어북 예산에서 n% / 최대 컨텍스트에서 n% / 토큰 / 예산 무시. 우선 점수는 5가 가장 높고 1이 가장 낮으며 기본값은 3입니다. 상시 주입 항목은 책별로 관리합니다.
-- 책별 세부 설정에서 상시 주입 항목 관리 방식 하나를 선택합니다.
+- 책별 세부 설정에서 상시 주입 항목 관리 방식 하나를 선택합니다. 기본(별도 보호 없음)은 별도 보호를 적용하지 않으며 기존 보호를 상속하던 책은 개별 변경 전까지 유지됩니다.
   - 우선 보호: 예산 안에서 파란불부터 넣습니다.
   - 주입 보장: 예산을 넘겨도 파란불을 넣고 토큰은 차감합니다.
   - 예산 제외: 파란불을 넣되 예산에서는 차감하지 않습니다.
@@ -412,8 +416,8 @@ https://github.com/AmbasaS2/lore-manager
 
 <img src="../assets/readme/stlo-guide/ko/always-on-settings.svg" width="440" alt="상시 주입 항목 관리" />
 - 기존 '예산 무시' 로어는 전체/책별 예산의 예외를 유지합니다. Jev 적용 책에서는 Jev 총예산에 포함되며 Outlet은 Jev 총예산에서 제외됩니다.
-- 해당 책 → 고급 설정 → 벡터 유사도 임계값(0\~1). 낮을수록 넓게, 높을수록 비슷한 기억만 검색합니다. 빈 칸은 실리태번 공통 설정을 따릅니다. 검색 최대 개수는 공유하며 책마다 다른 값은 추가 검색 비용이 발생할 수 있어요.
-- 고급 설정의 순서 조정, 책별 예산 초과 시 무작위 제외, 그룹 채팅의 발언 캐릭터별 우선 점수/사용 제한도 선택할 수 있습니다. 세부 조건은 예산 관리기 설명서 ④\~⑤번을 참고하세요.
+- 해당 책 → 세부 설정 → 벡터 유사도 임계값(0\~1). 낮을수록 넓게, 높을수록 비슷한 기억만 검색합니다. 빈 칸은 실리태번 공통 설정을 따릅니다. 검색 최대 개수는 공유하며 책마다 다른 값은 추가 검색 비용이 발생할 수 있어요.
+- 세부 설정 → 순서 및 예산의 순서 조정, 책별 예산 초과 시 무작위 제외, 그룹 채팅의 발언 캐릭터별 우선 점수/사용 제한도 선택할 수 있습니다. 세부 조건은 예산 관리기 설명서 ④\~⑤번을 참고하세요.
 </details>
 
 ---

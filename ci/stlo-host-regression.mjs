@@ -960,7 +960,10 @@ try{
          await budget.locator('.stlo-manager-add').click();
          await budget.locator('.stlo-book-priority input').nth(1).waitFor();
          const two=await metrics(budget);checkBase(two);
-         if(width<=430)assert.ok(two.height-one.height<=155,JSON.stringify({one,two}));
+         if(width<=430){
+           const details=await budget.evaluate(el=>({cards:[...el.querySelectorAll('.stlo-book-card')].map(card=>({height:card.getBoundingClientRect().height,title:card.querySelector('.stlo-book-title').getBoundingClientRect().height,priorityLabel:card.querySelector('.stlo-book-priority > .stlo-row-label').getBoundingClientRect().height,state:card.querySelector('.stlo-book-state').getBoundingClientRect().height})),status:el.querySelector('.stlo-manager-status').getBoundingClientRect().height}));
+           assert.ok(two.height-one.height<=155,JSON.stringify({width,delta:two.height-one.height,one:one.height,two:two.height,...details}));
+         }
          await page.screenshot({path:path.join(evidence,'compact-two-books-'+width+'.png'),animations:'disabled'});
          await budget.locator('.stlo-book-card').nth(1).locator('.stlo-book-remove').click();
          await page.locator('#stlo-tab-jev').click();
