@@ -196,6 +196,10 @@ Start with all lorebook entries.<br />Consider automatic switching in ⑥ only w
 
 Original text remains the basis for injection and budgets. Summary modes may miss details; the automatic switching estimate covers the first pass, and a second pass may add requests.
 
+**Jev request method** (in Jev injection settings):
+- **Automatic splitting (default):** Split requests at the 56K-token threshold.
+- **Prefer a single request:** Reduce repeated context; use long context only when needed (230K estimated tokens). Longer contexts may be slower or less accurate. TypeSafe direct only; NanoGPT uses automatic splitting.
+
 > [!IMPORTANT]
 > **The Jev total injection budget limits the tokens of the selected lore that can be injected, not how much lore Jev reads.**<br />It includes always-on entries in Jev-managed books, and the total World Info and per-book budgets still apply.
 
@@ -718,6 +722,10 @@ STLO의 프로필 목록에 주소 유형이 표시되며 연결 주소를 자�
 - <b>요약 선별 후 전문 검토:</b> 요약으로 넓게 선별한 뒤 통과한 원문을 검토합니다. 기존 검색 후보와 요약이 없는 항목은 바로 전문을 판정합니다.
 
 주입 및 예산은 원문 기준입니다. 요약에서 세부 단서를 놓칠 수 있으며, 자동 전환은 1차 입력량을 예상하므로 2차 검토 요청이 추가될 수 있습니다.
+
+<b>Jev 요청 방식</b> (Jev 주입 설정)
+- <b>자동 분할 (기본값):</b> 56K 토큰 기준으로 요청을 나누어 판정합니다.
+- <b>단일 요청 우선:</b> 공통 맥락의 중복 전송을 줄이고, 필요할 때만 장문 모드를 사용합니다. (예상 230K 토큰) 장문에서는 속도와 정확도가 저하될 수 있습니다. TypeSafe 직접 연결에서만 지원하며 나노GPT는 자동 분할을 사용합니다.
 
 > [!IMPORTANT]
 > <b>Jev가 읽을 로어의 양이 아니라, 골라낸 로어를 주입할 최대 토큰 수입니다.</b><br />Jev 적용 책의 상시 주입 로어도 포함하며 전체 월드 인포 예산과 책별 예산도 함께 적용합니다.
