@@ -33,7 +33,7 @@ function harness({mode='all',enabled=true,vectors=true,responses=[1],decisions,f
     let chatId='chat1';
     const ctx={groupId:group?'group-one':null,chatMetadata:{timedWorldInfo:{sticky:{a:1}}},extensionPrompts:{'3_vectors':{value:'old'},'4_vectors_data_bank':{value:'old'},note:{value:'original'}},chat:[{name:'User',mes:chatText}]};
     const force=new Map();
-    const batches=[], vectorKeys=[], receipts=[];
+    const batches=[], vectorKeys=[], receipts=[], connections=[];
     let activated=[];
     eventSource.on(events.WORLDINFO_FORCE_ACTIVATE,entries=>{for(const e of entries)force.set(recall.jevEntryKey(e),e);});
     const elements=new Map();
@@ -86,8 +86,9 @@ function harness({mode='all',enabled=true,vectors=true,responses=[1],decisions,f
             await eventSource.emit(events.WORLDINFO_SCAN_DONE,{new:{all:matches},activated:{entries:new Map()},state:{next:0}});
             force.clear();
         },
-        requestJevRecall:async(prepared)=>{
+        requestJevRecall:async(prepared,connection)=>{
             counters.jev++;
+            connections.push(connection);
             batches.push([...prepared.candidates.keys()]);
             if (endDuringJev) await eventSource.emit(events.GENERATION_ENDED);
             if (stopDuringJev) await eventSource.emit(events.GENERATION_STOPPED);
@@ -158,7 +159,7 @@ function harness({mode='all',enabled=true,vectors=true,responses=[1],decisions,f
         await eventSource.emit(events.WORLD_INFO_ACTIVATED,activated);
         return entries;
     }
-    return {makeNode,generate,counters,ctx,force,settings,books,batches,vectorKeys,receipts,companionStats:()=>({calls:companionCalls,tokenizations:companionTokenizations}),companionCount:text=>sandbox.STWII?.loreTokenCountV1?.count(text),setSpeaker:id=>eventSource.emit(events.GROUP_MEMBER_DRAFTED,id),changeChat:async id=>{chatId=id;await eventSource.emit(events.CHAT_CHANGED,id);},bridge:()=>sandbox.STLOMemoryMetrics,end:()=>eventSource.emit(events.GENERATION_ENDED),stop:()=>eventSource.emit(events.GENERATION_STOPPED),hostActivation:entries=>eventSource.emit(events.WORLD_INFO_ACTIVATED,entries),setTokenizer:model=>{sandbox.stloTokenizers.getTokenizerModel=()=>model;},activated:()=>activated,setChoice:(avatar,choice)=>sandbox.testApi.setCharacterJevRecall(settings.stlo,avatar,choice),report:()=>sandbox.testApi.currentJevReport(),openReport:()=>{const node=sandbox.testApi.reportNode(null,'div','stlo-jev-report');sandbox.testApi.renderJevReport(node);return node;},elements};
+    return {makeNode,generate,counters,ctx,force,settings,books,batches,vectorKeys,receipts,connections,companionStats:()=>({calls:companionCalls,tokenizations:companionTokenizations}),companionCount:text=>sandbox.STWII?.loreTokenCountV1?.count(text),setSpeaker:id=>eventSource.emit(events.GROUP_MEMBER_DRAFTED,id),changeChat:async id=>{chatId=id;await eventSource.emit(events.CHAT_CHANGED,id);},bridge:()=>sandbox.STLOMemoryMetrics,end:()=>eventSource.emit(events.GENERATION_ENDED),stop:()=>eventSource.emit(events.GENERATION_STOPPED),hostActivation:entries=>eventSource.emit(events.WORLD_INFO_ACTIVATED,entries),setTokenizer:model=>{sandbox.stloTokenizers.getTokenizerModel=()=>model;},activated:()=>activated,setChoice:(avatar,choice)=>sandbox.testApi.setCharacterJevRecall(settings.stlo,avatar,choice),report:()=>sandbox.testApi.currentJevReport(),openReport:()=>{const node=sandbox.testApi.reportNode(null,'div','stlo-jev-report');sandbox.testApi.renderJevReport(node);return node;},elements};
 }
 
 test('all-mode replaces managed world-vector collections while preserving native vector pass',async()=>{
@@ -174,6 +175,27 @@ test('all-mode replaces managed world-vector collections while preserving native
     assert.equal(h.ctx.extensionPrompts['3_vectors'].value,'old');
     assert.equal(h.report().injected,3);
     assert.equal(h.elements.has('stlo-jev-topbar'),true);
+});
+
+test('direct profile uses the same generation path without extra requests and is isolated from NanoGPT cache',async()=>{
+    const h=harness();
+    await h.generate();
+    assert.equal(h.counters.jev,1);
+    await h.end();
+    const direct={id:'direct',api:'custom','api-url':'https://api.typesafe.ai/v1/systemone','secret-id':'direct-vault'};
+    h.settings.connectionManager.profiles.push(direct);
+    h.settings.stlo.jevProfileId=direct.id;
+    await h.generate();
+    assert.equal(h.counters.jev,2);
+    assert.equal(h.connections[1].provider,'typesafe');
+    assert.equal(h.connections[1].secretId,'direct-vault');
+    assert.equal(h.report().injected,3);
+    await h.end();
+    h.settings.stlo.jevProfileId='nano';
+    await h.generate();
+    assert.equal(h.counters.abort,0);
+    assert.equal(h.report().injected,3);
+    assert.ok(h.connections.every(c=>c?.provider==='typesafe' ? c.secretId==='direct-vault' : c.endpoint===endpoint));
 });
 
 test('report shortcut uses the scale immediately after Memory Books and before the fallback close icon',async()=>{

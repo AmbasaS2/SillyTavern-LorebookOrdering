@@ -139,7 +139,7 @@ Percentages range from 1 to 100%; fixed token amounts must be positive integers.
 Even without an exact keyword match, Jev can judge whether that promise matters in the current scene.
 
 > [!NOTE]
-> **Why NanoGPT only? Why can't I connect a Jev key directly?**<br />This fork supports Jev only through NanoGPT.<br />Connecting a Jev key directly would require installing another server plugin... and I was lazyyy...<br />Hopefully SillyTavern will someday make that possible without a plugin... 🦥
+> **Direct TypeSafe Jev (experimental, unreleased)**<br />No separate server plugin! Save a separate Custom profile with base URL `https://api.typesafe.ai/v1/systemone`, model `jev-1.14.0` and a dedicated stored Custom TypeSafe key (Bearer). Restore your RP connection, then select the direct profile in STLO and use its synthetic connection test (one potentially billable request, no RP data). This relies on legacy Custom transport; live compatibility is not yet verified. Existing NanoGPT profiles are unchanged. 🦥
 
 #### 1. Enable Jev for the current character
 
@@ -662,7 +662,7 @@ Outlet은 Jev 총예산에서 제외됩니다.<br />
 정확히 같은 키워드가 없어도 Jev가 그 약속이 지금 장면에 필요한지 판단합니다.
 
 > [!NOTE]
-> <b>왜 Jev 키는 직접 연동할 수 없고 나노GPT만 되나요?</b><br />이 포크에서는 Jev를 나노GPT 경로로만 사용할 수 있습니다.<br />Jev 키를 직접 연동하려면 별도 서버 플러그인까지 설치해야 하는데요… 제가 귀찮았습니다ㅏ…<br />실리가 언젠가… 플러그인 없어도 되도록 업데이트해주길… 🦥
+> <b>TypeSafe Jev 직접 연결 (실험, 미배포)</b><br />별도 서버 플러그인 없이 실험 중입니다! `https://api.typesafe.ai/v1/systemone`, 모델 `jev-1.14.0`, 전용 Custom TypeSafe 키(Bearer)로 별도 연결 프로필을 저장하세요. 롤플 연결을 원래대로 돌린 뒤 STLO에서 직접 연결 프로필을 선택하고 연결 테스트(합성 질문 1회, 비용 발생 가능, 롤플 데이터 미전송)를 실행하세요. 기존 Custom 전송 경로를 활용하며 실제 API 검증은 아직 필요합니다. 기존 나노GPT 연결은 그대로입니다. 🦥
 
 #### 1. 현재 캐릭터에서 Jev 켜기
 
