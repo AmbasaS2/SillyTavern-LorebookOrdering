@@ -280,7 +280,7 @@
   "stlo.jev.modeDefault": "Bawaan",
   "stlo.jev.requestMode": "Metode permintaan Jev",
   "stlo.jev.requestSplit": "Pembagian otomatis",
-  "stlo.jev.requestSplitDescription": "Bagi permintaan berdasarkan batas aman yang ada. (56K token)",
+  "stlo.jev.requestSplitDescription": "Bagi permintaan berdasarkan ambang 56K token.",
   "stlo.jev.requestSingle": "Utamakan satu permintaan",
   "stlo.jev.requestSingleDescription": "Kurangi konteks berulang; gunakan konteks panjang hanya saat diperlukan (perkiraan 230K token). Konteks panjang dapat lebih lambat dan kurang akurat.",
   "stlo.jev.requestUnavailable": "Preferensi ini hanya tersedia untuk TypeSafe langsung. NanoGPT menggunakan pembagian otomatis.",

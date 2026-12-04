@@ -178,7 +178,7 @@
   "stlo.jev.modeDefault": "Default",
   "stlo.jev.requestMode": "Jev request method",
   "stlo.jev.requestSplit": "Automatic splitting",
-  "stlo.jev.requestSplitDescription": "Split requests using the existing safe limit. (56K tokens)",
+  "stlo.jev.requestSplitDescription": "Split requests at the 56K-token threshold.",
   "stlo.jev.requestSingle": "Prefer a single request",
   "stlo.jev.requestSingleDescription": "Reduce repeated context; use long context only when needed (230K estimated tokens). Longer contexts may be slower or less accurate.",
   "stlo.jev.requestUnavailable": "Single-request preference is available only through TypeSafe direct. NanoGPT uses automatic splitting.",

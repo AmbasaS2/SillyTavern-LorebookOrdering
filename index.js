@@ -2547,6 +2547,18 @@ function mountJevSettings(panel, listeners, isOpen) {
 With two-stage reading, only the first pass is estimated.</small>
                 </div>
                 ${jevReadingOptions(jevOptions.readingMode)}
+                <fieldset class="stlo-jev-mode-options" id="stlo-jev-request-mode">
+                    <legend data-i18n="stlo.jev.requestMode">Jev request method</legend>
+                    <label class="stlo-jev-radio" for="stlo-jev-request-split">
+                        <input type="radio" id="stlo-jev-request-split" name="stlo-jev-request-mode" value="split" ${jevOptions.requestMode!=='single'?'checked':''}>
+                        <span><strong data-i18n="stlo.jev.requestSplit">Automatic splitting</strong><small class="stlo-jev-inline-note" data-i18n="stlo.jev.modeDefault">Default</small><small data-i18n="stlo.jev.requestSplitDescription">Split requests at the 56K-token threshold.</small></span>
+                    </label>
+                    <label class="stlo-jev-radio" for="stlo-jev-request-single">
+                        <input type="radio" id="stlo-jev-request-single" name="stlo-jev-request-mode" value="single" ${jevOptions.requestMode==='single'?'checked':''}>
+                        <span><strong data-i18n="stlo.jev.requestSingle">Prefer a single request</strong><small data-i18n="stlo.jev.requestSingleDescription">Reduce repeated context; use long context only when needed (230K estimated tokens). Longer contexts may be slower or less accurate.</small></span>
+                    </label>
+                    <small id="stlo-jev-request-unavailable" data-i18n="stlo.jev.requestUnavailable" hidden>Single-request preference is available only through TypeSafe direct. NanoGPT uses automatic splitting.</small>
+                </fieldset>
                     </div></details>
                 </div>
                 <div class="world_entry_form_control stlo-section stlo-jev-advanced-section">
@@ -2559,18 +2571,6 @@ With two-stage reading, only the first pass is estimated.</small>
                 </div>
                 </div>
                 <small id="stlo-jev-preset-brief"></small>
-                <fieldset class="stlo-jev-mode-options" id="stlo-jev-request-mode">
-                    <legend data-i18n="stlo.jev.requestMode">Jev request method</legend>
-                    <label class="stlo-jev-radio" for="stlo-jev-request-split">
-                        <input type="radio" id="stlo-jev-request-split" name="stlo-jev-request-mode" value="split" ${jevOptions.requestMode!=='single'?'checked':''}>
-                        <span><strong data-i18n="stlo.jev.requestSplit">Automatic splitting</strong><small class="stlo-jev-inline-note" data-i18n="stlo.jev.modeDefault">Default</small><small data-i18n="stlo.jev.requestSplitDescription">Split requests using the existing safe limit. (56K tokens)</small></span>
-                    </label>
-                    <label class="stlo-jev-radio" for="stlo-jev-request-single">
-                        <input type="radio" id="stlo-jev-request-single" name="stlo-jev-request-mode" value="single" ${jevOptions.requestMode==='single'?'checked':''}>
-                        <span><strong data-i18n="stlo.jev.requestSingle">Prefer a single request</strong><small data-i18n="stlo.jev.requestSingleDescription">Reduce repeated context; use long context only when needed (230K estimated tokens). Longer contexts may be slower or less accurate.</small></span>
-                    </label>
-                    <small id="stlo-jev-request-unavailable" data-i18n="stlo.jev.requestUnavailable" hidden>Single-request preference is available only through TypeSafe direct. NanoGPT uses automatic splitting.</small>
-                </fieldset>
                 <div class="stlo-jev-switch-row">
                     <div><strong><i class="fa-solid fa-gift" aria-hidden="true"></i> <span data-i18n="stlo.jev.bonus">Bonus</span></strong><small id="stlo-jev-bonus-brief" data-i18n="stlo.jev.bonusHelp">Jev also looks for memories that could make the current scene more entertaining or surprising.</small></div>
                     ${jevSwitch('stlo-jev-bonus', jevOptions.bonus, 'bonus', 'Bonus', 'stlo-jev-bonus-brief')}

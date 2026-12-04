@@ -179,7 +179,7 @@
   "stlo.jev.modeDefault": "기본값",
   "stlo.jev.requestMode": "Jev 요청 방식",
   "stlo.jev.requestSplit": "자동 분할",
-  "stlo.jev.requestSplitDescription": "기존 안전 기준에 따라 요청을 나누어 판정합니다. (56K 토큰)",
+  "stlo.jev.requestSplitDescription": "56K 토큰 기준으로 요청을 나누어 판정합니다.",
   "stlo.jev.requestSingle": "단일 요청 우선",
   "stlo.jev.requestSingleDescription": "공통 맥락의 중복 전송을 줄이고, 필요할 때만 장문 모드를 사용합니다. (예상 230K 토큰) 장문에서는 속도와 정확도가 저하될 수 있습니다.",
   "stlo.jev.requestUnavailable": "단일 요청 우선은 TypeSafe 직접 연결에서만 지원합니다. 나노GPT는 자동 분할을 사용합니다.",
