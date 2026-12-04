@@ -41,7 +41,7 @@ Use Budget, Jev recall and Search results in one manager!
 
 Extensions menu → **Lorebook Budget Management → Budget** → Linked and saved books appear automatically; add others if needed
 
-The current character's primary and additional linked lorebooks, plus previously saved managed books, appear automatically. Show all lorebooks only filters the bottom add picker. X removes a book from this list, not its file, links or saved settings; add it again and save to restore it.
+The current character's primary and additional linked lorebooks, plus previously saved managed books, appear automatically. Show all lorebooks only filters the bottom add picker. X removes a book from this list, not its file, links or saved settings; add it again and save to restore it. Drag the ≡ handle on each book to save its display order; this does not change priority scores or injection order.
 
 <p align="left"><img src="assets/readme/stlo-guide/en/budget-manager.svg" alt="Lorebook budget management" width="560" /></p>
 
@@ -572,7 +572,7 @@ https://github.com/AmbasaS2/SillyTavern-LorebookOrdering
 
 확장 메뉴 → <b>로어북 예산 관리기 → 예산 관리</b> → 연결·저장 책 자동 표시, 필요한 책 추가
 
-현재 캐릭터의 기본·추가 연결 로어북과 기존 설정을 저장한 책은 자동 표시됩니다. 모든 로어북 보기는 하단 추가 후보만 바꿉니다. X로 관리 목록에서 제외해도 원본·연결·저장 설정은 보존되며, 다시 추가하고 저장하면 복원됩니다.
+현재 캐릭터의 기본·추가 연결 로어북과 기존 설정을 저장한 책은 자동 표시됩니다. 모든 로어북 보기는 하단 추가 후보만 바꿉니다. X로 관리 목록에서 제외해도 원본·연결·저장 설정은 보존되며, 다시 추가하고 저장하면 복원됩니다. 각 책 왼쪽 ≡ 핸들을 드래그하면 관리 목록의 표시 순서만 저장되며, 우선 점수와 실제 주입 순서는 바뀌지 않습니다.
 
 <p align="left"><img src="assets/readme/stlo-guide/ko/budget-manager.svg" alt="로어북 예산 관리" width="560" /></p>
 

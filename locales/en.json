@@ -437,5 +437,6 @@
   "stlo.jev.readingModeBookHelp": "Override the shared reading method for this lorebook only.",
   "stlo.jev.readingModeFullDescription": "Read the entire entry to decide.",
   "stlo.jev.readingModeSummaryDescription": "Decide from the title and Summary/Result.",
-  "stlo.jev.readingModeTwoStageDescription": "Shortlist from summaries, then review the original entries."
+  "stlo.jev.readingModeTwoStageDescription": "Shortlist from summaries, then review the original entries.",
+  "stlo.manager.reorder": "Reorder books by dragging or using the up/down arrow keys (display order only)"
 }

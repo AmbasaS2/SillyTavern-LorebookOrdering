@@ -437,5 +437,6 @@
   "stlo.jev.readingModeBookHelp": "이 로어북에만 공통 읽기 방식 대신 별도 방식을 적용합니다.",
   "stlo.jev.readingModeFullDescription": "로어 전체를 읽고 선택합니다.",
   "stlo.jev.readingModeSummaryDescription": "제목과 요약(Summary/Result)으로 선택합니다.",
-  "stlo.jev.readingModeTwoStageDescription": "요약으로 후보를 고른 뒤 전문을 읽고 최종 선택합니다."
+  "stlo.jev.readingModeTwoStageDescription": "요약으로 후보를 고른 뒤 전문을 읽고 최종 선택합니다.",
+  "stlo.manager.reorder": "드래그하거나 위·아래 방향키로 로어북 순서 변경 (표시 순서만)"
 }

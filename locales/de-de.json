@@ -437,5 +437,6 @@
   "stlo.jev.readingModeBookHelp": "Lesemethode nur für dieses Lorebook überschreiben.",
   "stlo.jev.readingModeFullDescription": "Den gesamten Eintrag lesen und auswählen.",
   "stlo.jev.readingModeSummaryDescription": "Anhand von Titel und Summary/Result auswählen.",
-  "stlo.jev.readingModeTwoStageDescription": "Mit Zusammenfassungen vorauswählen, dann die Originale prüfen."
+  "stlo.jev.readingModeTwoStageDescription": "Mit Zusammenfassungen vorauswählen, dann die Originale prüfen.",
+  "stlo.manager.reorder": "Bücher ziehen oder mit Pfeiltasten verschieben (nur Anzeigereihenfolge)"
 }

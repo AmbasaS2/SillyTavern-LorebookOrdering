@@ -189,3 +189,21 @@ test('managed names are the union of linked and saved books, minus removed and u
     assert.ok(!JSON.stringify(reopened.snapshot()).includes('budget'));
     assert.equal(reopened.remember('Memory'),false);
 });
+
+test('display order persists independently from membership, preserves hidden characters and does not register unsaved books',()=>{
+    const available=new Set(['Core','Memory','Saved','Other','Draft']);
+    const index=createManagerBookIndex({saved:['Saved'],order:['Core','Other','Saved','Memory']});
+    const linked=new Set(['Core','Memory']);
+    assert.deepEqual(index.initial(available,linked),['Core','Saved','Memory']);
+    assert.equal(index.reorder(['Memory','Core','Saved','Draft']),true);
+    assert.equal(index.reorder(['Memory','Core','Saved','Draft']),false);
+    const reopened=createManagerBookIndex(index.snapshot());
+    assert.deepEqual(reopened.initial(available,linked),['Memory','Core','Saved']);
+    assert.deepEqual(reopened.initial(available,new Set(['Other','Core'])),['Other','Core','Saved']);
+    assert.equal(reopened.contains('Draft'),false);
+    assert.equal(reopened.remove('Core'),true);
+    assert.deepEqual(reopened.initial(available,linked),['Memory','Saved']);
+    assert.equal(reopened.remember('Core'),true);
+    assert.deepEqual(reopened.initial(available,linked),['Memory','Saved','Core']);
+    assert.deepEqual(reopened.snapshot().saved,['Saved','Core']);
+});

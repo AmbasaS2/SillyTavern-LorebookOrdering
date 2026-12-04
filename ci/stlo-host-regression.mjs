@@ -411,6 +411,50 @@ try{
        for(let n=0;n<30&&!stlo().managerBookIndex?.inspected.includes(unconfigured);n++)await pause(200);
        assert.ok(stlo().managerBookIndex?.saved.includes(oldSaved));
        assert.ok(stlo().managerBookIndex?.inspected.includes(unconfigured));
+       // Real mouse movement: no DOM reorder until pointerup, then persist only display order.
+       const beforeDrag=await titles();
+       const drag=async (from,to,after=false,touch=false)=>{
+         const handle=row(from).locator('.stlo-book-drag');
+         await handle.scrollIntoViewIfNeeded();
+         const target=row(to);
+         await target.scrollIntoViewIfNeeded();
+         const a=await handle.boundingBox(),b=await target.boundingBox();
+         const x=a.x+a.width/2,y=a.y+a.height/2,tx=b.x+b.width/2,ty=b.y+b.height*(after?.75:.25);
+         const prior=await titles();
+         if(touch){
+           const cdp=await context.newCDPSession(page);
+           await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+           await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:tx,y:ty}]});
+           assert.deepEqual(await titles(),prior);
+           await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+           await cdp.detach();
+         }else{
+           await page.mouse.move(x,y);
+           await page.mouse.down();
+           await page.mouse.move(tx,ty,{steps:5});
+           assert.deepEqual(await titles(),prior);
+           await page.mouse.up();
+         }
+       };
+       await drag(oldSaved,beforeDrag[0]);
+       assert.equal((await titles())[0],oldSaved);
+       assert.equal(await books.locator('[data-stlo-drop]').count(),0);
+       assert.equal(await row(oldSaved).locator('.stlo-budget-number').inputValue(),'3456');
+       for(let n=0;n<30&&stlo().managerBookIndex?.order?.[0]!==oldSaved;n++)await pause(200);
+       assert.equal(stlo().managerBookIndex.order[0],oldSaved);
+       const mouseOrder=await titles();
+       await close();
+       await openPage();
+       await open(4);
+       assert.deepEqual(await titles(),mouseOrder);
+       // Touch uses the same handle and does not require native HTML drag/drop.
+       await page.setViewportSize({width:390,height:900});
+       await drag(mouseOrder[0],mouseOrder[1],true,true);
+       assert.equal((await titles())[1],oldSaved);
+       await row(oldSaved).locator('.stlo-book-drag').focus();
+       await page.keyboard.press('ArrowUp');
+       assert.deepEqual(await titles(),mouseOrder);
+       await page.setViewportSize({width:1280,height:900});
        await row(bBook).locator('.stlo-book-remove').click();
        await row(oldSaved).locator('.stlo-book-remove').click();
        for(let n=0;n<30&&stlo().managerBookIndex?.excluded.length!==2;n++)await pause(200);
@@ -928,9 +972,9 @@ try{
            const r=s=>el.querySelector(s).getBoundingClientRect();
            const f=s=>parseFloat(getComputedStyle(el.querySelector(s)).fontSize);
            const name=r('.stlo-book-title'),row=r('.stlo-book-row:not(.stlo-book-list-heading)'),priority=r('.stlo-book-priority input'),unit=r('.stlo-budget-mode-select');
-           return {nameWidth:name.width,rowWidth:row.width,titleBottom:name.bottom,inputTop:priority.top,heights:[priority.height,unit.height,r('.stlo-manager-add-select').height,r('.stlo-manager-add').height,r('.stlo-manager-save').height],fonts:[f('.stlo-book-title'),f('.stlo-book-priority input'),f('.stlo-budget-mode-select'),f('.stlo-manager-add-select'),f('.stlo-manager-add'),f('.stlo-manager-save')]};
+           return {nameWidth:name.width,headingWidth:r('.stlo-book-heading').width,handleWidth:r('.stlo-book-drag').width,rowWidth:row.width,titleBottom:name.bottom,inputTop:priority.top,heights:[priority.height,unit.height,r('.stlo-manager-add-select').height,r('.stlo-manager-add').height,r('.stlo-manager-save').height],fonts:[f('.stlo-book-title'),f('.stlo-book-priority input'),f('.stlo-budget-mode-select'),f('.stlo-manager-add-select'),f('.stlo-manager-add'),f('.stlo-manager-save')]};
          });
-         assert.ok(geometry.nameWidth>=geometry.rowWidth-48&&geometry.titleBottom<=geometry.inputTop,JSON.stringify(geometry));
+         assert.ok(geometry.headingWidth>=geometry.rowWidth-48&&geometry.nameWidth>=geometry.headingWidth-geometry.handleWidth-5&&geometry.handleWidth>=24&&geometry.titleBottom<=geometry.inputTop,JSON.stringify(geometry));
          assert.ok(Math.max(...geometry.heights)-Math.min(...geometry.heights)<1,JSON.stringify(geometry));
          assert.ok(Math.max(...geometry.fonts)-Math.min(...geometry.fonts)<.25,JSON.stringify(geometry));
          for(const k of ['priorityFont','unitFont','saveFont'])assert.ok(Math.abs(one[k]-one.font)<.25,JSON.stringify(one));
