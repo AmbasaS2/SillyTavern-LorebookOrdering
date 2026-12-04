@@ -51,7 +51,7 @@ No books yet? First successful collection can create them. Use chat-only assignm
 <img src="../assets/readme/final/en/ui-budget-manager.svg" width="440" alt="budget manager" />
 
 Example: total World Info budget 8,000 tokens; Nexus priority score 5/shared, world lore 4/shared, Memory 3/max 2,000.<br />
-A maximum is not a promise to fill it.<br />
+A maximum is not a promise to fill it. If older unlinked saved books are missing after upgrading, use Import previously saved books once.<br />
 Choose Ignore budget for a whole operating book.
 
 <img src="../assets/readme/stlo-guide/en/always-on-settings.svg" width="440" alt="Always-on entries" />
@@ -394,7 +394,7 @@ https://github.com/AmbasaS2/lore-manager
 - 세계관: 우선 점수 4 / 전체 예산 공유
 - Memory: 우선 점수 3 / 최대 2,000
 
-중요한 책부터 고려하게 해 줍니다. 2,000은 꼭 채우는 양이 아니라 최대치!
+중요한 책부터 고려하게 해 줍니다. 2,000은 꼭 채우는 양이 아니라 최대치! 업데이트 후 예전에 저장한 미연동 책이 빠져 있다면 하단의 이전 저장 로어북 가져오기를 한 번 누르세요.
 
 파란불(상시 주입 요소)부터 보호하고 싶다면 해당 책의 세부 설정 → <b>상시 주입 항목 관리 → 우선 보호</b> 선택!
 

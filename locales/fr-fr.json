@@ -351,6 +351,7 @@
   "stlo.manager.discard": "Ignorer les modifications non enregistrées et retirer ce livre de la liste ? Le livre et ses réglages enregistrés sont conservés.",
   "stlo.manager.empty": "Aucun livre dans cette liste. Activez Afficher tous les lorebooks pour voir les autres.",
   "stlo.manager.loadFailed": "Impossible de charger les réglages du lorebook.",
+  "stlo.manager.importSaved": "Importer les livres enregistrés",
   "stlo.manager.discovering": "Vérification des anciens réglages de lorebooks…",
   "stlo.manager.discoveryFailed": "Certains réglages n’ont pas pu être vérifiés. Rouvrez le gestionnaire.",
   "stlo.manager.saving": "Enregistrement des réglages…",

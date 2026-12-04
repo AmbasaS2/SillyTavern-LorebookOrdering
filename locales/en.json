@@ -250,6 +250,7 @@
   "stlo.manager.discard": "Discard unsaved edits and remove this book from the list? The lorebook and its saved settings remain.",
   "stlo.manager.empty": "No lorebooks in this list. Enable Show all lorebooks to see other books.",
   "stlo.manager.loadFailed": "Could not load lorebook settings.",
+  "stlo.manager.importSaved": "Import previously saved books",
   "stlo.manager.discovering": "Checking previously saved lorebook settings…",
   "stlo.manager.discoveryFailed": "Some saved lorebook settings could not be checked. Reopen the manager to retry.",
   "stlo.manager.saving": "Saving settings…",

@@ -5,7 +5,7 @@
 ## Unreleased — Persistent book manager list
 
 - Open every primary/additional character-linked book plus previously saved managed books, without depending on the World Info editor selection. Move Show all lorebooks directly above the add picker; it continues to filter the picker only.
-- Persist a names-only managed index. X excludes a book from automatic listing without changing its content, activation, or saved settings. Re-add and Save restores it. No bulk file writes. Older saved settings are discovered once using serial, cancelable metadata reads (cold host responses contain the full book, but only metadata is retained). Subsequent opens read visible books only; new or previously failed names can be inspected.
+- Persist a names-only managed index. X excludes a book from automatic listing without changing its content, activation, or saved settings. Re-add and Save restores it. No bulk file writes. Normal opens read only visible books and existing cached metadata. A one-time user-triggered import recovers cold legacy saved books with serial, cancelable reads; only their STLO metadata is retained. No automatic full-library reads.
 
 ## Unreleased — Per-book always-on controls
 

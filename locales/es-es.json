@@ -351,6 +351,7 @@
   "stlo.manager.discard": "¿Descartar cambios sin guardar y quitar este libro de la lista? Se conservan el libro y sus ajustes guardados.",
   "stlo.manager.empty": "No hay libros en esta lista. Activa Mostrar todos los lorebooks para ver otros.",
   "stlo.manager.loadFailed": "No se pudieron cargar los ajustes del lorebook.",
+  "stlo.manager.importSaved": "Importar libros guardados",
   "stlo.manager.discovering": "Comprobando ajustes guardados anteriormente…",
   "stlo.manager.discoveryFailed": "No se pudieron comprobar algunos ajustes. Vuelve a abrir el gestor.",
   "stlo.manager.saving": "Guardando ajustes…",

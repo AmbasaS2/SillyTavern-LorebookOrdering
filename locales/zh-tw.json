@@ -351,6 +351,7 @@
   "stlo.manager.discard": "捨棄未儲存的修改並從管理清單移除此書？世界書與已儲存的設定會保留。",
   "stlo.manager.empty": "清單中沒有世界書。啟用顯示所有世界書可查看其他書。",
   "stlo.manager.loadFailed": "無法載入世界書設定。",
+  "stlo.manager.importSaved": "匯入先前儲存的世界書",
   "stlo.manager.discovering": "正在檢查先前儲存的世界書設定…",
   "stlo.manager.discoveryFailed": "部分設定無法檢查，請重新開啟管理器。",
   "stlo.manager.saving": "儲存設定中…",

@@ -401,9 +401,16 @@ try{
        const titles=()=>books.locator('.stlo-book-title').allTextContents();
        const allFiles=[aBook,bBook,linkedThird,oldSaved,unconfigured];
        const original=allFiles.map(name=>digest(path.join(home,'worlds',name+'.json')));
-       await open(4);
+       await open(3);
+       assert.deepEqual(new Set(await titles()),new Set([aBook,bBook,linkedThird]));
+       assert.equal(await budget.locator('.stlo-manager-import').isVisible(),true);
+       assert.equal(stlo().managerBookIndex?.inspected?.includes(unconfigured)??false,false,'opening scanned unrelated books');
+       await budget.locator('.stlo-manager-import').click();
+       await page.waitForFunction(()=>document.querySelectorAll('#stlo-panel-budget .stlo-book-card .stlo-book-priority:not([hidden]) input').length===4);
+       await budget.locator('.stlo-manager-discovery').waitFor({state:'hidden'});
        assert.deepEqual(new Set(await titles()),new Set([aBook,bBook,linkedThird,oldSaved]));
        assert.equal(await books.count(),4,'duplicate linked or saved book');
+       assert.equal(await budget.locator('.stlo-manager-import').isVisible(),false);
        assert.equal(await budget.locator('#stlo-manager-protect').count(),0);
        assert.equal(await budget.locator('#stlo-manager-all').evaluate(input=>input.closest('.stlo-manager-filter').nextElementSibling.classList.contains('stlo-manager-actions')),true);
        assert.equal(await row(oldSaved).locator('.stlo-budget-number').inputValue(),'3456');

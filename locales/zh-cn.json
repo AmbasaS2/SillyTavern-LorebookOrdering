@@ -351,6 +351,7 @@
   "stlo.manager.discard": "放弃未保存的修改并从管理列表移除此书？世界书和已保存的设置会保留。",
   "stlo.manager.empty": "列表中没有世界书。启用显示所有世界书可查看其他书。",
   "stlo.manager.loadFailed": "无法加载世界书设置。",
+  "stlo.manager.importSaved": "导入以前保存的世界书",
   "stlo.manager.discovering": "正在检查之前保存的世界书设置…",
   "stlo.manager.discoveryFailed": "部分设置无法检查，请重新打开管理器。",
   "stlo.manager.saving": "正在保存设置…",
