@@ -3,6 +3,7 @@ import { extractJevUsage } from './jevMetrics.mjs';
 export const DEFAULT_JEV_BUDGET = 10000;
 export const DEFAULT_JEV_ADAPTIVE_THRESHOLD = 56000;
 const NANO_JEV_SUBSCRIPTION_ENDPOINT = 'https://nano-gpt.com/api/subscription/v1';
+const NANO_JEV_NATIVE_ENDPOINT = 'https://nano-gpt.com/api/v1';
 const NANO_JEV_ENDPOINTS = new Set([
     NANO_JEV_SUBSCRIPTION_ENDPOINT,
     'https://nano-gpt.com/api/v1',
@@ -14,8 +15,29 @@ export function normalizeJevBudget(value) {
     return Number.isSafeInteger(tokens) && tokens > 0 ? tokens : DEFAULT_JEV_BUDGET;
 }
 
-export function getNanoJevConnection(profile) {
-    if (profile?.api !== 'custom' || typeof profile.id !== 'string' || !profile.id) return null;
+export function getNanoJevConnection(profile, nativeAuthSupported = false) {
+    if (typeof profile?.id !== 'string' || !profile.id) return null;
+    if (profile.api === 'nanogpt') {
+        // Preserve Jev's questions envelope; only hosts with managed Custom credentials
+        // can safely resolve a saved native NanoGPT key through this request route.
+        const id = profile['secret-id'];
+        if (nativeAuthSupported !== true || (profile.mode && profile.mode !== 'cc') ||
+            typeof id !== 'string' || !id.trim() ||
+            (Array.isArray(profile.exclude) && (profile.exclude.includes('secret-id') || profile.exclude.includes('api')))) return null;
+        const endpoint = NANO_JEV_NATIVE_ENDPOINT;
+        return {
+            id: profile.id,
+            name: profile.name,
+            endpoint,
+            subscriptionOnly: false,
+            customAuth: {
+                version: 1,
+                auth: { mode: 'bearer', required: true },
+                credential: { mode: 'reference', key: 'api_key_nanogpt', id, endpoint },
+            },
+        };
+    }
+    if (profile.api !== 'custom') return null;
     const snapshot = profile['custom-connection'] ?? {
         version: 1,
         settings: { custom_url: profile['api-url'] },
@@ -813,7 +835,7 @@ function providerSizeError(status, data) {
 }
 
 export async function requestJevRecall(prepared, connection, headers, signal, fetchImpl = fetch) {
-    if (!connection) throw Error('Select a NanoGPT Custom connection profile.');
+    if (!connection) throw Error('Select a NanoGPT connection profile.');
     const { model, state, questions } = prepared.body;
     const body = {
         chat_completion_source: 'custom',

@@ -29,7 +29,7 @@ This fork uses the same internal identifier as upstream STLO.<br />Please remove
 
 **Just using budget management?**<br />Extensions menu to the left of the input box → Lorebook Budget Management → Budget → Choose and add a lorebook → Edit priority and maximum injection → Save Settings → RP!
 
-**Want to use Jev too?**<br />Prepare a NanoGPT Custom connection profile → Lorebook Budget Management → Jev recall → Turn on the current character's switch → Set the connection profile and total budget → Save Settings → RP!
+**Want to use Jev too?**<br />Prepare a NanoGPT connection profile → Lorebook Budget Management → Jev recall → Turn on the current character's switch → Set the connection profile and total budget → Save Settings → RP!
 
 <p align="left"><img src="assets/readme/stlo-guide/en/menu.svg" alt="Extensions menu" width="440" /><br /><sub>Select <b>Lorebook Budget Management</b> from the Extensions menu</sub></p>
 
@@ -156,7 +156,7 @@ Extensions menu → **Lorebook Budget Management → Jev recall**
 <details>
 <summary>💡 Prepare a NanoGPT connection profile (skip if you already have one)</summary>
 
-If you already use a supported NanoGPT Custom connection profile, just select it.
+If you already use a supported NanoGPT Custom profile or a native NanoGPT profile with a saved key on a compatible SillyTavern build, just select it.
 
 - SillyTavern API connection → Chat Completion → Custom (OpenAI-compatible)
 - Choose one of the following base URLs and use the corresponding NanoGPT API key → Save the connection profile
@@ -168,7 +168,7 @@ If you already use a supported NanoGPT Custom connection profile, just select it
 
 STLO shows which endpoint type each profile uses and does not switch endpoints automatically. Standard API billing depends on NanoGPT key and account settings; set a spending limit if needed.
 
-Use a Custom connection profile, not SillyTavern's dedicated NanoGPT connection profile.<br />There is no need to change your main RP model.
+Native NanoGPT profiles use the standard API and their own saved key; RP provider and forced pay-as-you-go settings are not inherited. On older SillyTavern builds without managed Custom credentials, use a Custom profile.<br />There is no need to change your main RP model.
 
 </details>
 
@@ -550,7 +550,7 @@ https://github.com/AmbasaS2/SillyTavern-LorebookOrdering
 
 <b>예산 관리만 사용한다면?</b><br />입력창 왼쪽 확장 메뉴 → 로어북 예산 관리기 → 예산 관리 → 로어북 선택 및 추가 → 우선순위와 최대 주입량 수정 → 설정 저장 → 롤플!
 
-<b>Jev도 쓰고 싶다면?</b><br />나노GPT Custom 연결 프로필 준비 → 로어북 예산 관리기 → Jev 호출 → 현재 캐릭터 스위치 켜기 → 연결 프로필 및 총예산 설정 → 설정 저장 → 롤플!
+<b>Jev도 쓰고 싶다면?</b><br />나노GPT 연결 프로필 준비 → 로어북 예산 관리기 → Jev 호출 → 현재 캐릭터 스위치 켜기 → 연결 프로필 및 총예산 설정 → 설정 저장 → 롤플!
 
 <p align="left"><img src="assets/readme/stlo-guide/ko/menu.svg" alt="확장 메뉴" width="440" /><br /><sub>확장 메뉴에서 <b>로어북 예산 관리기</b></sub></p>
 
@@ -679,7 +679,7 @@ Outlet은 Jev 총예산에서 제외됩니다.<br />
 <details>
 <summary>💡 나노GPT 연결 프로필 준비하기 (이미 있다면 패스)</summary>
 
-기존에 지원되는 나노GPT Custom 연결 프로필이 있다면 그대로 선택하시면 됩니다.
+기존에 지원되는 나노GPT Custom 연결 프로필이나 호환되는 실리태번에서 키를 저장한 내장 NanoGPT 프로필이 있다면 그대로 선택하시면 됩니다.
 
 - 실리태번 API 연결 → Chat Completion → Custom (OpenAI-compatible) 선택
 - 아래 중 원하는 주소와 해당 나노GPT API 키 입력 → 연결 프로필 저장
@@ -691,7 +691,7 @@ Outlet은 Jev 총예산에서 제외됩니다.<br />
 
 STLO의 프로필 목록에 주소 유형이 표시되며 연결 주소를 자동으로 전환하지 않습니다. 일반 API의 실제 결제 방식은 나노GPT 키 및 계정 설정에 따라 달라집니다. 필요하면 사용 한도를 설정하세요.
 
-실리태번의 기본 NanoGPT 연결 프로필이 아닌 Custom 연결 프로필을 사용하세요.<br />메인 롤플 모델을 변경할 필요는 없습니다.
+내장 NanoGPT 프로필은 저장된 해당 키로 일반 API를 사용하며 롤플의 제공자 및 종량제 강제 설정은 가져오지 않습니다. 관리형 Custom 인증을 지원하지 않는 구형 실리태번에서는 Custom 연결 프로필을 사용하세요.<br />메인 롤플 모델을 변경할 필요는 없습니다.
 </details>
 
 <details>

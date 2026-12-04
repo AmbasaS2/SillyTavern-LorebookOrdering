@@ -66,7 +66,7 @@ Jev's independent cap and activation conditions remain.
 
 ### ④ 🔮 Want Jev? (Optional)
 
-Save a NanoGPT Custom Chat Completion connection profile with either base URL:
+Select an existing native NanoGPT profile with a saved key on a compatible SillyTavern build (standard API), or save a NanoGPT Custom Chat Completion connection profile with either base URL:
 
 - Subscription only: `https://nano-gpt.com/api/subscription/v1` (Billing: Subscription only).
 - Standard API: `https://api.nano-gpt.com/api/v1` (legacy: `https://nano-gpt.com/api/v1`); use a key that allows balance spending for pay-as-you-go.
@@ -416,7 +416,7 @@ https://github.com/AmbasaS2/lore-manager
 
 ## ④ Jev 연결하기 (안 쓸 거라면 패스! 나노GPT Jev만 지원합니다.)
 
-실리태번 Chat Completion → Custom → 원하는 나노GPT 주소와 키로 연결 프로필 저장
+호환되는 실리태번에서는 키가 저장된 내장 NanoGPT 프로필(일반 API)을 선택하거나, Chat Completion → Custom → 원하는 나노GPT 주소와 키로 연결 프로필 저장
 
 - 구독 전용: `https://nano-gpt.com/api/subscription/v1` (Billing: Subscription only).
 - 일반 API: `https://api.nano-gpt.com/api/v1` (기존 주소: `https://nano-gpt.com/api/v1`); 종량제 사용 시 잔액 결제를 허용하는 키.
