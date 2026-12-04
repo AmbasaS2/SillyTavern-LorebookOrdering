@@ -50,7 +50,7 @@ No books yet? First successful collection can create them. Use chat-only assignm
 
 <img src="../assets/readme/final/en/ui-budget-manager.svg" width="440" alt="budget manager" />
 
-Example: total World Info budget 8,000 tokens; Nexus priority 5/shared, world lore 4/shared, Memory 3/max 2,000.<br />
+Example: total World Info budget 8,000 tokens; Nexus priority score 5/shared, world lore 4/shared, Memory 3/max 2,000.<br />
 A maximum is not a promise to fill it.<br />
 Choose Ignore budget for a whole operating book.
 
@@ -390,9 +390,9 @@ https://github.com/AmbasaS2/lore-manager
 
 <b>예시: 전체 로어북 예산 8,000토큰</b>
 
-- Nexus: 우선순위 5 / 전체 예산 공유
-- 세계관: 우선순위 4 / 전체 예산 공유
-- Memory: 우선순위 3 / 최대 2,000
+- Nexus: 우선 점수 5 / 전체 예산 공유
+- 세계관: 우선 점수 4 / 전체 예산 공유
+- Memory: 우선 점수 3 / 최대 2,000
 
 중요한 책부터 고려하게 해 줍니다. 2,000은 꼭 채우는 양이 아니라 최대치!
 
@@ -403,7 +403,7 @@ https://github.com/AmbasaS2/lore-manager
 <details>
 <summary>💡 책마다 예산이나 벡터 검색을 더 세밀하게 설정하고 싶다면</summary>
 
-- 예산 방식: 개별 제한 없음 / 전체 로어북 예산에서 n% / 최대 컨텍스트에서 n% / 토큰 / 예산 무시. 우선순위 기본값은 3, 전역 상시 주입 우선 보호 기본값은 꺼짐입니다.
+- 예산 방식: 개별 제한 없음 / 전체 로어북 예산에서 n% / 최대 컨텍스트에서 n% / 토큰 / 예산 무시. 우선 점수는 5가 가장 높고 1이 가장 낮으며 기본값은 3, 전역 상시 주입 우선 보호 기본값은 꺼짐입니다.
 - 책별 세부 설정에서 상시 주입 항목 관리 방식 하나를 선택합니다.
   - 우선 보호: 예산 안에서 파란불부터 넣습니다.
   - 주입 보장: 예산을 넘겨도 파란불을 넣고 토큰은 차감합니다.

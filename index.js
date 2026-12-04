@@ -2469,9 +2469,9 @@ function jevReadingOptions(value, { book = false, prefix = '' } = {}) {
     const selected = choices.some(([mode]) => mode === value) ? value : book ? 'inherit' : 'full';
     return `<fieldset id="${base}" class="stlo-jev-reading-options${book ? ' stlo-jev-reading-book' : ''}">
         <legend><span class="stlo-reading-legend"><span data-i18n="stlo.jev.readingMode">Reading method</span>${help}</span></legend>
-        ${choices.map(([mode,label,key,description]) => `<label class="stlo-jev-radio" for="${base}-${mode}">
+        ${choices.map(([mode,label,key,description]) => `<label class="${book ? 'stlo-checkrow stlo-policy-radio' : 'stlo-jev-radio'}" for="${base}-${mode}">
             <input type="radio" id="${base}-${mode}" name="${prefix}${base}" value="${mode}" ${mode === selected ? 'checked' : ''}>
-            <span><strong data-i18n="stlo.jev.${key}">${label}</strong>${!book && description ? `<small data-i18n="stlo.jev.${key}Description">${description}</small>` : ''}</span>
+            ${book ? `<span data-i18n="stlo.jev.${key}">${label}</span>` : `<span><strong data-i18n="stlo.jev.${key}">${label}</strong>${description ? `<small data-i18n="stlo.jev.${key}Description">${description}</small>` : ''}</span>`}
         </label>`).join('')}
     </fieldset>`;
 }
@@ -2932,7 +2932,8 @@ function createBookAdvanced(root, currentSettings, characterAvatar, showBookJev,
     const policy = policies.includes(currentSettings.alwaysOnPolicy) ? currentSettings.alwaysOnPolicy : 'inherit';
     const policyLabels = ['Follow global setting', '🔵 Protect first', '🔵 Guarantee injection', '🔵 Exclude from budget'];
     root.innerHTML = `
-            <div class="world_entry_form_control stlo-section">
+            <section class="stlo-book-callout stlo-book-order-budget">
+                <div class="stlo-book-callout-title stlo-field-heading"><i class="fa-solid fa-arrow-down-up-across-line" aria-hidden="true"></i><h4 data-i18n="stlo.manager.orderBudget">Order and budget</h4></div>
                 <div class="stlo-toggle-block">
                     <div class="stlo-option-line">
                         <label class="checkbox_label stlo-checkrow" for="lorebook-order-adjustment-enabled">
@@ -2978,10 +2979,6 @@ function createBookAdvanced(root, currentSettings, characterAvatar, showBookJev,
                         </div>
                     </div>
                 </div>
-                <div class="stlo-toggle-block stlo-always-on-policy">
-                    <div class="stlo-field-heading"><h4 data-i18n="stlo.alwaysOn.title">Always-on entries</h4>${infoHelp('stlo.alwaysOn.help', 'Global: follow the global protection switch. Protect: prioritize eligible blue entries, but trim them if necessary. Guarantee: retain eligible blue entries even beyond the World Info and book limits; their tokens still count. Exclude: retain them without charging either limit. Jev limits and native activation conditions still apply. Whole-book Ignore budget takes precedence.')}</div>
-                    ${policies.map((value, i) => `<label class="stlo-checkrow stlo-policy-radio" for="stlo-always-on-${value}"><input type="radio" id="stlo-always-on-${value}" name="${prefix}always-on-policy" value="${value}" ${policy === value ? 'checked' : ''} ${!showBookJev && value !== 'inherit' ? 'disabled' : ''}><span data-i18n="stlo.alwaysOn.${value}">${policyLabels[i]}</span></label>`).join('')}
-                </div>
                 <div class="stlo-toggle-block">
                     <label class="checkbox_label stlo-checkrow" for="${SELECTORS.LOREBOOK_RANDOM_TRIM}">
                         <input type="checkbox" id="${SELECTORS.LOREBOOK_RANDOM_TRIM}" ${currentSettings.randomTrim ? 'checked' : ''}>
@@ -2989,16 +2986,22 @@ function createBookAdvanced(root, currentSettings, characterAvatar, showBookJev,
                         <span data-i18n="stlo.budget.randomTrim">Random trim (drop random entries when over budget)</span>
                     </label>
                 </div>
-                        ${showBookJev ? `<div class="stlo-toggle-block">
+            </section>
+                <section class="stlo-book-callout stlo-always-on-policy">
+                    <div class="stlo-book-callout-title stlo-field-heading"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i><h4 data-i18n="stlo.alwaysOn.title">Always-on entries</h4>${infoHelp('stlo.alwaysOn.help', 'Global: follow the global protection switch. Protect: prioritize eligible blue entries, but trim them if necessary. Guarantee: retain eligible blue entries even beyond the World Info and book limits; their tokens still count. Exclude: retain them without charging either limit. Jev limits and native activation conditions still apply. Whole-book Ignore budget takes precedence.')}</div>
+                    ${policies.map((value, i) => `<label class="stlo-checkrow stlo-policy-radio" for="stlo-always-on-${value}"><input type="radio" id="stlo-always-on-${value}" name="${prefix}always-on-policy" value="${value}" ${policy === value ? 'checked' : ''} ${!showBookJev && value !== 'inherit' ? 'disabled' : ''}><span data-i18n="stlo.alwaysOn.${value}">${policyLabels[i]}</span></label>`).join('')}
+                </section>
+                ${showBookJev ? `<section class="stlo-book-callout stlo-book-jev-settings">
+                    <div class="stlo-book-callout-title stlo-field-heading"><i class="fa-solid fa-brain" aria-hidden="true"></i><h4 data-i18n="stlo.manager.bookJevSettings">Jev settings</h4></div>
                             <div class="stlo-option-line"><label class="checkbox_label stlo-checkrow" for="stlo-jev-exclude"><input type="checkbox" id="stlo-jev-exclude" ${currentSettings.jevExclude === true ? "checked" : ""}><span class="checkmark"></span><span data-i18n="stlo.jev.exclude">Exclude this lorebook from Jev</span></label>${infoHelp('stlo.jev.excludeHelp', 'This book keeps native activation, including configured vector retrieval.')}</div>
                             ${jevReadingOptions(currentSettings.jevReadingMode, { book: true, prefix })}
                             <div class="stlo-legacy-book" ${characterAvatar ? "hidden" : ""}>
                             <div class="stlo-option-line"><label class="checkbox_label stlo-checkrow" for="stlo-jev-recall"><input type="checkbox" id="stlo-jev-recall" ${currentSettings.jevRecall === true ? "checked" : ""}><span class="checkmark"></span><span data-i18n="stlo.jev.legacyBook">Use Jev for this book in group chats</span></label>${infoHelp('stlo.jev.legacyBookHelp', 'Applies when using this book in a group chat.')}</div>
                             </div>
-                        </div>` : ''}
-                    <div class="stlo-book-vector">
-                <div class="stlo-field-heading">
-                    <h4 data-i18n="stlo.vector.threshold.title">Vector similarity threshold</h4>
+                </section>` : ''}
+                <section class="stlo-book-callout stlo-book-vector">
+                <div class="stlo-book-callout-title stlo-field-heading">
+                    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><h4 data-i18n="stlo.vector.threshold.title">Vector similarity threshold</h4>
                     <details class="stlo-info">
                         <summary aria-label="Show help" data-i18n="[aria-label]stlo.ui.showHelp">i</summary>
                         <div class="stlo-info-body"><small data-i18n="stlo.vector.threshold.help">Enter a value from 0 to 1. Leave blank to use the global setting. Different thresholds can require additional requests, time and cost.</small></div>
@@ -3009,11 +3012,9 @@ function createBookAdvanced(root, currentSettings, characterAvatar, showBookJev,
                        value="${currentSettings.vectorThresholdEnabled === true
                            && typeof currentSettings.vectorThreshold === 'number'
                            ? currentSettings.vectorThreshold : ''}">
-            </div>
-            </div>
-            <div class="world_entry_form_control stlo-section stlo-group-section">
-                <details class="stlo-advanced-drawer">
-                    <summary data-i18n="stlo.modal.groupOverrides.title">Group Chat Overrides</summary>
+                </section>
+            <details class="stlo-advanced-drawer stlo-book-callout stlo-book-group-callout">
+                    <summary><i class="fa-solid fa-users" aria-hidden="true"></i> <span data-i18n="stlo.modal.groupOverrides.title">Group Chat Overrides</span></summary>
                     <div class="stlo-group-body">
                         <div class="stlo-toggle-block">
                             <div class="stlo-option-line">
@@ -3029,7 +3030,6 @@ function createBookAdvanced(root, currentSettings, characterAvatar, showBookJev,
                         <button type="button" class="menu_button stlo-group-add" id="stlo-group-add-character"><i class="fa-solid fa-plus" aria-hidden="true"></i><span data-i18n="stlo.modal.groupOverrides.add">Add character</span></button>
                     </div>
                 </details>
-            </div>
         `;
     for (const node of root.querySelectorAll('[id]')) {
         const original = node.id;
@@ -3122,7 +3122,7 @@ function mountLorebookBudget(root, worldName = null) {
                 <details class="stlo-info"><summary aria-label="Show help" data-i18n="[aria-label]stlo.ui.showHelp">i</summary><div class="stlo-info-body">
                     <small data-i18n="stlo.budget.totalHelp">Based on the current maximum context and World Info settings in SillyTavern.</small>
                     <small data-i18n="stlo.manager.limitHelp">Lorebook budget % is based on the total lorebook budget above. Each lorebook can use up to its limit. Unused capacity is shared.</small>
-                    <small data-i18n="stlo.modal.priority.help">Higher priorities process first.</small>
+                    <small data-i18n="stlo.modal.priority.help">Higher scores are processed first: 5 is highest, 1 is lowest, and 3 is the default.</small>
                     <small data-i18n="stlo.budget.protectHelp">Applies to all lorebooks. Prioritizes budget, not insertion order.</small>
                     <small data-i18n="stlo.manager.filterHelp">Only changes the list of books you can add.</small>
                 </div></details>
@@ -3140,9 +3140,9 @@ function mountLorebookBudget(root, worldName = null) {
                 </label>
             </div>
         </div>
-        <div class="stlo-book-list-heading stlo-book-row" aria-hidden="true">
+        <div class="stlo-book-list-heading stlo-book-row">
             <span data-i18n="stlo.manager.columnBook">Lorebook</span>
-            <span data-i18n="stlo.priority.label">Priority</span>
+            <div class="stlo-priority-heading"><span data-i18n="stlo.priority.label">Priority score</span>${infoHelp('stlo.modal.priority.help', 'Higher scores are processed first: 5 is highest, 1 is lowest, and 3 is the default.')}</div>
             <span data-i18n="stlo.manager.columnLimit">Maximum injection</span>
             <span></span>
         </div>
@@ -3320,10 +3320,10 @@ function mountLorebookBudget(root, worldName = null) {
                     <small class="stlo-book-state"></small>
                     <select class="text_pole textarea_compact stlo-book-picker" aria-label="Choose a lorebook" data-i18n="[aria-label]stlo.manager.choose"></select>
                 </div>
-                <label class="stlo-book-priority" hidden>
-                    <span class="stlo-row-label" aria-hidden="true" data-i18n="stlo.priority.label">Priority</span>
-                    <input class="text_pole textarea_compact" id="${prefix}priority" data-stlo-field="${SELECTORS.LOREBOOK_PRIORITY_SELECT}" type="number" min="1" max="5" step="1" inputmode="numeric" required aria-label="Priority" data-i18n="[aria-label]stlo.priority.label">
-                </label>
+                <div class="stlo-book-priority" hidden>
+                    <div class="stlo-row-label stlo-priority-heading"><label for="${prefix}priority" data-i18n="stlo.priority.label">Priority score</label>${infoHelp('stlo.modal.priority.help', 'Higher scores are processed first: 5 is highest, 1 is lowest, and 3 is the default.')}</div>
+                    <input class="text_pole textarea_compact" id="${prefix}priority" data-stlo-field="${SELECTORS.LOREBOOK_PRIORITY_SELECT}" type="number" min="1" max="5" step="1" inputmode="numeric" required aria-label="Priority score" data-i18n="[aria-label]stlo.priority.label">
+                </div>
                 <div class="stlo-book-limit" hidden>
                     <span class="stlo-row-label" aria-hidden="true" data-i18n="stlo.manager.columnLimit">Maximum injection</span>
                     <div class="stlo-budget-unit">
@@ -3670,7 +3670,7 @@ function setupAdvancedBehavior(modalEventListeners = [], currentSettings = {}, r
             </div>
             <select id="${id}-character" class="text_pole textarea_compact stlo-group-character"></select>
             <div class="stlo-group-priority">
-                <label for="${id}-priority" data-i18n="stlo.modal.groupOverrides.priority">Priority</label>
+                <div class="stlo-priority-heading"><label for="${id}-priority" data-i18n="stlo.modal.groupOverrides.priority">Priority score</label>${infoHelp('stlo.modal.priority.help', 'Higher scores are processed first: 5 is highest, 1 is lowest, and 3 is the default.')}</div>
                 <select id="${id}-priority" class="text_pole textarea_compact stlo-group-priority-select stlo-choice-select stlo-priority-select"></select>
             </div>
             <div class="stlo-group-adjust-row">
