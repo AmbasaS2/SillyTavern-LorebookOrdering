@@ -251,6 +251,7 @@
   "stlo.manager.discard": "저장하지 않은 변경 사항을 버리고 관리 목록에서 제외할까요? 로어북과 저장된 설정은 유지됩니다.",
   "stlo.manager.empty": "표시할 로어북이 없습니다. 모든 로어북 보기를 켜서 다른 책을 선택하세요.",
   "stlo.manager.loadFailed": "로어북 설정을 불러오지 못했습니다.",
+  "stlo.manager.importSaved": "이전 저장 로어북 가져오기",
   "stlo.manager.discovering": "이전에 저장한 로어북 설정 확인 중…",
   "stlo.manager.discoveryFailed": "확인하지 못한 로어북이 있습니다. 관리기를 다시 열어 확인하세요.",
   "stlo.manager.saving": "설정 저장 중…",

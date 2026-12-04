@@ -96,7 +96,7 @@ Switching policies can cause sticky/cooldown effects to be re-evaluated once.
 
 </details>
 
-Linked and previously saved managed books appear automatically. Choose an additional book from the picker, click Add lorebook, then Save Settings. X removes only its managed-list membership; the original book and settings remain.<br />Expand Advanced settings in that row to edit other settings, and click Save Settings!
+Linked and previously saved managed books appear automatically. After upgrading, use **Import previously saved books** once if older unlinked saved books are missing; normal opening never scans unrelated books. Choose an additional book from the picker, click Add lorebook, then Save Settings. X removes only its managed-list membership; the original book and settings remain.<br />Expand Advanced settings in that row to edit other settings, and click Save Settings!
 
 **What if the total World Info budget is 8,000 tokens?**
 
@@ -626,7 +626,7 @@ Outlet은 Jev 총예산에서 제외됩니다.<br />
 
 </details>
 
-연동된 책과 기존 관리 책은 자동 표시됩니다. 다른 책은 하단 선택란에서 로어북 추가를 누른 뒤 설정 저장을 누르세요. X는 관리 목록에서만 제거하며 원본과 설정은 유지합니다.<br />세부 설정은 해당 행에서 펼쳐 수정하고 설정 저장을 누르세요!
+연동된 책과 기존 관리 책은 자동 표시됩니다. 업데이트 후 예전에 저장한 미연동 책이 빠져 있다면 **이전 저장 로어북 가져오기**를 한 번 누르세요. 평소에는 다른 책 전체를 읽지 않습니다. 다른 책은 하단 선택란에서 로어북 추가를 누른 뒤 설정 저장을 누르세요. X는 관리 목록에서만 제거하며 원본과 설정은 유지합니다.<br />세부 설정은 해당 행에서 펼쳐 수정하고 설정 저장을 누르세요!
 
 <b>예를 들어 전체 월드 인포 예산이 8,000토큰이라면?</b>
 
