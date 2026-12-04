@@ -437,5 +437,6 @@
   "stlo.jev.readingModeBookHelp": "このロアブックのみ共通の読み取り方式を上書きします。",
   "stlo.jev.readingModeFullDescription": "項目の全文を読んで選択します。",
   "stlo.jev.readingModeSummaryDescription": "タイトルとSummary/Resultから選択します。",
-  "stlo.jev.readingModeTwoStageDescription": "要約で候補を絞り、原文を読んで最終判断します。"
+  "stlo.jev.readingModeTwoStageDescription": "要約で候補を絞り、原文を読んで最終判断します。",
+  "stlo.manager.reorder": "ドラッグまたは上下キーで並べ替え（表示順のみ）"
 }

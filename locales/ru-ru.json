@@ -437,5 +437,6 @@
   "stlo.jev.readingModeBookHelp": "Переопределить способ чтения только для этой книги.",
   "stlo.jev.readingModeFullDescription": "Прочитать всю запись и выбрать подходящую.",
   "stlo.jev.readingModeSummaryDescription": "Выбирать по заголовку и Summary/Result.",
-  "stlo.jev.readingModeTwoStageDescription": "Отобрать записи по краткому содержанию, затем проверить оригиналы."
+  "stlo.jev.readingModeTwoStageDescription": "Отобрать записи по краткому содержанию, затем проверить оригиналы.",
+  "stlo.manager.reorder": "Перетащите книгу или используйте стрелки вверх/вниз (только порядок отображения)"
 }

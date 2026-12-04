@@ -437,5 +437,6 @@
   "stlo.jev.readingModeBookHelp": "Ubah metode hanya untuk lorebook ini.",
   "stlo.jev.readingModeFullDescription": "Baca seluruh entri sebelum memilih.",
   "stlo.jev.readingModeSummaryDescription": "Pilih berdasarkan judul dan Summary/Result.",
-  "stlo.jev.readingModeTwoStageDescription": "Saring dari ringkasan, lalu tinjau teks asli."
+  "stlo.jev.readingModeTwoStageDescription": "Saring dari ringkasan, lalu tinjau teks asli.",
+  "stlo.manager.reorder": "Seret atau gunakan panah atas/bawah untuk mengurutkan buku (tampilan saja)"
 }

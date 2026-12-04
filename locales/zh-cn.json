@@ -437,5 +437,6 @@
   "stlo.jev.readingModeBookHelp": "仅对本世界书覆盖共享阅读方式。",
   "stlo.jev.readingModeFullDescription": "阅读整条记录后进行选择。",
   "stlo.jev.readingModeSummaryDescription": "根据标题和 Summary/Result 进行选择。",
-  "stlo.jev.readingModeTwoStageDescription": "先用摘要筛选候选，再阅读原文作最终选择。"
+  "stlo.jev.readingModeTwoStageDescription": "先用摘要筛选候选，再阅读原文作最终选择。",
+  "stlo.manager.reorder": "拖动或使用上下方向键调整书籍顺序（仅显示顺序）"
 }

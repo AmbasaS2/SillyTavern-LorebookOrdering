@@ -384,10 +384,20 @@ export const popupStyles = `
         .stlo-book-manager .stlo-priority-heading { display:flex; align-items:center; gap:2px; min-width:0; }
         .stlo-book-manager .stlo-priority-heading > :is(span,label) { min-width:0; overflow-wrap:anywhere; }
         .stlo-book-manager .stlo-priority-heading .stlo-info > summary { width:16px; height:18px; justify-content:center; }
-        .stlo-book-manager .stlo-book-cards { display:grid; min-width:0; }
+        .stlo-book-manager .stlo-book-cards { display:grid; min-width:0; gap:5px; }
         .stlo-book-manager .stlo-book-cards:empty { display:none; }
-        .stlo-book-manager .stlo-book-card { min-width:0; padding:5px 0; border-bottom:1px solid var(--SmartThemeBorderColor); }
-        .stlo-book-manager .stlo-book-heading { display:grid; min-width:0; align-self:center; overflow-wrap:anywhere; }
+        .stlo-book-manager .stlo-book-card { position:relative; min-width:0; padding:5px 7px; border-radius:8px; box-shadow:inset 0 0 0 1px var(--stlo-settings-rule); background:color-mix(in srgb,var(--stlo-settings-accent) 3%,transparent); }
+        .stlo-book-manager .stlo-book-card[data-stlo-drop]::after { content:''; position:absolute; inset-inline:3px; height:2px; background:var(--stlo-settings-accent); border-radius:2px; pointer-events:none; }
+        .stlo-book-manager .stlo-book-card[data-stlo-drop="before"]::after { top:0; }
+        .stlo-book-manager .stlo-book-card[data-stlo-drop="after"]::after { bottom:0; }
+        .stlo-book-manager .stlo-book-dragging { opacity:.55; }
+        .stlo-book-manager .stlo-book-heading { display:grid; grid-template-columns:24px minmax(0,1fr); column-gap:4px; min-width:0; align-self:center; align-items:center; overflow-wrap:anywhere; }
+        .stlo-book-manager .stlo-book-drag { display:inline-grid; place-items:center; width:24px; height:28px; padding:0; margin:0; border:0; box-shadow:none; background:transparent; color:inherit; opacity:.65; cursor:grab; touch-action:none; user-select:none; }
+        .stlo-book-manager .stlo-book-drag:active { cursor:grabbing; }
+        .stlo-book-manager .stlo-book-drag:is(:hover,:focus-visible) { opacity:1; }
+        .stlo-book-manager .stlo-book-drag:disabled { opacity:.35; cursor:default; }
+        .stlo-book-manager .stlo-book-state { grid-column:2/-1; }
+        .stlo-book-manager .stlo-book-picker { grid-column:2/-1; }
         .stlo-book-manager .stlo-book-title { font-size:1em; font-weight:600; line-height:1.32; }
         .stlo-book-manager :is(.stlo-book-state,.stlo-budget-preview):empty { display:none; }
         .stlo-book-manager .stlo-book-row .stlo-book-remove.menu_button {
@@ -450,14 +460,15 @@ export const popupStyles = `
         .stlo-book-manager :is(summary,button,input,select):focus-visible { outline:2px solid currentColor; outline-offset:2px; }
         .stlo-book-manager .stlo-manager-status:empty { display:none; }
         @container (max-width: 480px) {
-            .stlo-book-manager .stlo-book-card { padding-block:3px; }
+            .stlo-book-manager .stlo-book-card { padding:3px 5px; }
+            .stlo-book-manager .stlo-book-cards { gap:4px; }
             .stlo-book-manager .stlo-book-list-heading { display:none; }
             .stlo-book-manager .stlo-book-row { grid-template-columns:minmax(82px,22%) minmax(0,1fr) 30px; gap:3px 7px; }
             .stlo-book-manager .stlo-book-heading { grid-column:1 / 3; grid-row:1; }
             /* Keep the transient per-book status beside the title, rather than on a separate row. */
-            .stlo-book-manager .stlo-book-heading:has(.stlo-book-state:not(:empty)) { grid-template-columns:minmax(0,1fr) auto; column-gap:4px; align-items:center; }
-            .stlo-book-manager .stlo-book-heading .stlo-book-state { max-width:7em; overflow-wrap:anywhere; }
-            .stlo-book-manager .stlo-book-heading .stlo-book-picker { grid-column:1/-1; }
+            .stlo-book-manager .stlo-book-heading:has(.stlo-book-state:not(:empty)) { grid-template-columns:24px minmax(0,1fr) auto; column-gap:4px; align-items:center; }
+            .stlo-book-manager .stlo-book-heading .stlo-book-state { grid-column:3; max-width:5em; overflow-wrap:anywhere; }
+            .stlo-book-manager .stlo-book-heading .stlo-book-picker { grid-column:2/-1; }
             .stlo-book-manager .stlo-book-row .stlo-book-remove.menu_button { grid-column:3; width:32px !important; min-width:32px; min-height:30px; }
             .stlo-book-manager :is(.stlo-book-priority,.stlo-book-limit) { display:contents; }
             .stlo-book-manager .stlo-book-priority > .stlo-row-label { display:flex; grid-column:1; grid-row:2; }
@@ -469,6 +480,8 @@ export const popupStyles = `
             .stlo-book-manager .stlo-book-advanced > summary { min-height:28px; box-sizing:border-box; padding-block:4px; }
         }
         @container (max-width: 255px) {
+            .stlo-book-manager .stlo-book-cards { gap:2px; }
+            .stlo-book-manager .stlo-book-card { padding-block:2px; }
             .stlo-book-manager .stlo-book-limit:has(option:is([value="percentage_budget"],[value="percentage_context"]):checked) > .stlo-row-label { grid-column:1/-1; grid-row:4; }
             .stlo-book-manager .stlo-book-limit:has(option:is([value="percentage_budget"],[value="percentage_context"]):checked) > .stlo-budget-unit { grid-column:1/-1; grid-row:5; }
             .stlo-book-manager .stlo-book-limit:has(option:is([value="percentage_budget"],[value="percentage_context"]):checked) > .stlo-budget-preview { grid-column:1/-1; grid-row:6; }

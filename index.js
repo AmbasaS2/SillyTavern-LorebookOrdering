@@ -20,7 +20,7 @@ import { applyJevRecall, fitJevRecall, getJevProfileConnection, getStoredTypeSaf
 
 import { createJevPromptLibrary, mountJevPromptLibrary } from './jevPromptLibrary.mjs';
 import { markStloPopup, priorityGlyph } from './stloPopupLayout.mjs';
-import { createManagerBookIndex } from './stloManagerBookIndex.mjs';
+import { createManagerBookIndex, installManagerBookReorder } from './stloManagerBookIndex.mjs';
 import { METRICS_VERSION, createUsageTracker, createTokenLedger, summarizeBookBudgets, summarizeFunnel, summarizeScanTrims, summarizeInjection, historyRow } from './jevMetrics.mjs';
 
 function slothToastTitle() {
@@ -3334,6 +3334,7 @@ function mountLorebookBudget(root, worldName = null) {
             if (alive && cards.has(card.element)) {
                 card.loading = false;
                 card.remove.disabled = false;
+                card.drag.disabled = !card.initial;
                 updateChoices();
                 updateChanges(loadError);
             }
@@ -3347,6 +3348,7 @@ function mountLorebookBudget(root, worldName = null) {
         element.innerHTML = `
             <div class="stlo-book-row">
                 <div class="stlo-book-heading">
+                    <button type="button" class="stlo-book-drag" disabled><i class="fa-solid fa-bars" aria-hidden="true"></i></button>
                     <strong class="stlo-book-title"></strong>
                     <small class="stlo-book-state"></small>
                     <select class="text_pole textarea_compact stlo-book-picker" aria-label="Choose a lorebook" data-i18n="[aria-label]stlo.manager.choose"></select>
@@ -3377,7 +3379,7 @@ function mountLorebookBudget(root, worldName = null) {
             </details>`;
         const card = {
             element, prefix, picker: element.querySelector('.stlo-book-picker'), title: element.querySelector('.stlo-book-title'),
-            state: element.querySelector('.stlo-book-state'), remove: element.querySelector('.stlo-book-remove'),
+            state: element.querySelector('.stlo-book-state'), remove: element.querySelector('.stlo-book-remove'), drag: element.querySelector('.stlo-book-drag'),
             priority: element.querySelector('.stlo-book-priority input'), mode: element.querySelector('.stlo-budget-mode-select'),
             budget: element.querySelector('.stlo-budget-number'), preview: element.querySelector('.stlo-budget-preview'),
             advanced: element.querySelector('.stlo-book-advanced'), editorListeners: [], name: '', loading: false,
@@ -3385,6 +3387,8 @@ function mountLorebookBudget(root, worldName = null) {
         };
         card.remove.title = tr('Remove from the managed list (keeps the lorebook and its settings)', 'remove');
         card.remove.setAttribute('aria-label', card.remove.title);
+        card.drag.title = tr('Reorder books by dragging or using the up/down arrow keys (display order only)', 'reorder');
+        card.drag.setAttribute('aria-label', card.drag.title);
         applyStloLocale(element);
         cards.set(element, card);
         list.appendChild(element);
@@ -3479,6 +3483,14 @@ function mountLorebookBudget(root, worldName = null) {
         }
     };
     const cardFor = target => cards.get(target.closest?.('.stlo-book-card'));
+    installManagerBookReorder(list, {
+        signal: listeners.signal,
+        canMove: element => alive && !saving && !!cards.get(element)?.initial && !cards.get(element)?.loading,
+        onMove: () => {
+            markIndex(index.reorder([...list.children].map(element => cards.get(element)?.name).filter(Boolean)));
+            persistIndex();
+        },
+    });
     root.addEventListener('change', event => {
         const target = event.target;
         if (target === showAll) updateChoices();

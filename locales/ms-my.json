@@ -437,5 +437,6 @@
   "stlo.jev.readingModeBookHelp": "Ubah kaedah hanya untuk buku lore ini.",
   "stlo.jev.readingModeFullDescription": "Baca keseluruhan entri sebelum memilih.",
   "stlo.jev.readingModeSummaryDescription": "Pilih berdasarkan tajuk dan Summary/Result.",
-  "stlo.jev.readingModeTwoStageDescription": "Saring daripada ringkasan, kemudian semak teks asal."
+  "stlo.jev.readingModeTwoStageDescription": "Saring daripada ringkasan, kemudian semak teks asal.",
+  "stlo.manager.reorder": "Seret atau gunakan kekunci atas/bawah untuk menyusun buku (paparan sahaja)"
 }

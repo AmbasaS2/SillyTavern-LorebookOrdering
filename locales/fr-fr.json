@@ -437,5 +437,6 @@
   "stlo.jev.readingModeBookHelp": "Remplacer le réglage commun pour ce livre uniquement.",
   "stlo.jev.readingModeFullDescription": "Lire l’entrée entière avant de choisir.",
   "stlo.jev.readingModeSummaryDescription": "Choisir à partir du titre et de Summary/Result.",
-  "stlo.jev.readingModeTwoStageDescription": "Présélectionner par résumé, puis examiner les originaux."
+  "stlo.jev.readingModeTwoStageDescription": "Présélectionner par résumé, puis examiner les originaux.",
+  "stlo.manager.reorder": "Réorganiser par glisser-déposer ou avec les flèches haut/bas (affichage uniquement)"
 }

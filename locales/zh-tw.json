@@ -437,5 +437,6 @@
   "stlo.jev.readingModeBookHelp": "僅對此世界書覆寫共用閱讀方式。",
   "stlo.jev.readingModeFullDescription": "閱讀完整條目後進行選擇。",
   "stlo.jev.readingModeSummaryDescription": "根據標題和 Summary/Result 進行選擇。",
-  "stlo.jev.readingModeTwoStageDescription": "先用摘要篩選候選，再閱讀原文作最終選擇。"
+  "stlo.jev.readingModeTwoStageDescription": "先用摘要篩選候選，再閱讀原文作最終選擇。",
+  "stlo.manager.reorder": "拖曳或使用上下方向鍵調整書籍順序（僅顯示順序）"
 }
