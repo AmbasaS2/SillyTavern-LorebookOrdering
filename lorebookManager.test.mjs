@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { withSlothLorebookWriteLane } from './slothWriteLane.js';
 import { selectedNativeWorld, rebindNativeWorldAfterWrite } from './native-editor-sync.js';
+import { createManagerBookIndex } from './stloManagerBookIndex.mjs';
 
 const source = readFileSync(new URL('./index.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 function extract(start, end) {
@@ -164,4 +165,27 @@ test('selected-native helper refuses a newer cache and never loads placeholder b
     await assert.rejects(rebindNativeWorldAfterWrite('Book',persisted,{cache,selectedBook:()=> 'Book',showEditor:async()=>calls++,equal:(a,b)=>JSON.stringify(a)===JSON.stringify(b)}),/changed while saving/);
     assert.equal(calls,0);
     assert.equal(cache.get('Book').entries[1].content,'newer');
+});
+
+test('managed names are the union of linked and saved books, minus removed and unavailable names',()=>{
+    const available=new Set(['Core','Memory','Chatcity','Saved','Other']);
+    const index=createManagerBookIndex({saved:['Memory','Saved','Missing'],excluded:['Chatcity'],inspected:['Other']});
+    assert.deepEqual(index.initial(available,new Set(['Core','Memory','Chatcity'])),['Core','Memory','Saved']);
+    assert.deepEqual(index.initial(available,null),['Memory','Saved']);
+    assert.equal(index.needsInspection('Other'),false);
+    assert.equal(index.needsInspection('Core'),true);
+    assert.equal(index.observe('Core',{}),true);
+    assert.equal(index.observe('Other',{budget:2000}),true);
+    assert.equal(index.observe('Chatcity',{budget:9000}),false);
+    assert.equal(index.contains('Other'),true);
+    assert.equal(index.remove('Memory'),true);
+    assert.equal(index.observe('Memory',{budget:1000}),false);
+    const reopened=createManagerBookIndex(index.snapshot());
+    assert.deepEqual(reopened.initial(available,new Set(['Core','Memory','Chatcity'])),['Core','Saved','Other']);
+    assert.equal(reopened.remember('Memory'),true);
+    assert.equal(reopened.contains('Memory'),true);
+    assert.equal(reopened.hidden('Memory'),false);
+    assert.deepEqual(reopened.initial(available,new Set(['Core','Memory','Chatcity'])),['Core','Memory','Saved','Other']);
+    assert.ok(!JSON.stringify(reopened.snapshot()).includes('budget'));
+    assert.equal(reopened.remember('Memory'),false);
 });

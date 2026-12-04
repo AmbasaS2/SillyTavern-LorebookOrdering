@@ -2,6 +2,16 @@
 
 **← [Back to README](README.md)**
 
+## Unreleased — Persistent book manager list
+
+- Open every primary/additional character-linked book plus previously saved managed books, without depending on the World Info editor selection. Move Show all lorebooks directly above the add picker; it continues to filter the picker only.
+- Persist a names-only managed index. X excludes a book from automatic listing without changing its content, activation, or saved settings. Re-add and Save restores it. No bulk file writes. Older saved settings are discovered once using serial, cancelable metadata reads (cold host responses contain the full book, but only metadata is retained). Subsequent opens read visible books only; new or previously failed names can be inspected.
+
+## Unreleased — Per-book always-on controls
+
+- Remove the redundant top-level protection checkbox. The four per-book policies now expose a real default/no-extra-protection choice. Legacy global protection remains effective for unmodified inherited books and is shown as Protect; an explicit normal policy overrides it for that book only. No bulk lorebook migration, no change to Jev's own always-on accounting.
+- Reuse the existing settings save and scan hooks; no new listeners, requests or observers.
+
 ## Unreleased — Per-book settings layout
 
 - Group book settings into compact theme-aware callouts for order/budget, always-on policy, Jev, vector threshold and the existing lazy group drawer. Use plain regular-weight radio rows for book-level reading and always-on choices; preserve shared Jev reading cards.

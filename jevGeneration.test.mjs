@@ -454,6 +454,22 @@ test('oversized external constant is trimmed and does not block an accepted Jev 
     assert.equal(h.report().accepted,1);
 });
 
+test('per-book normal overrides legacy global protection without changing other books',async()=>{
+    const entries=[entry('A',1,'x'.repeat(80),{order:900}),entry('C',2,'p'.repeat(40),{order:1,constant:true}),entry('C',3,'z'.repeat(80),{order:800})];
+    const legacy=harness({entries,enabled:false,vectors:false,wiBudget:100});
+    legacy.settings.stlo.protectAlwaysOn=true;
+    await legacy.generate();
+    assert.deepEqual(legacy.activated().map(e=>[e.world,e.uid]),[['C',2]]);
+    const normal=harness({entries,enabled:false,vectors:false,wiBudget:100});
+    normal.settings.stlo.protectAlwaysOn=true;
+    normal.books.get('C').stlo.alwaysOnPolicy='normal';
+    await normal.generate();
+    // The offline native scanner only activates C keyword entries with Jev off.
+    assert.deepEqual(normal.activated().map(e=>[e.world,e.uid]),[['C',3]]);
+    assert.equal(normal.settings.stlo.protectAlwaysOn,true);
+    assert.equal(normal.books.get('C').stlo.alwaysOnPolicy,'normal');
+});
+
 test('explicit original budget exemption remains intact for native books',async()=>{
     const entries=[entry('C',1,'x'.repeat(149),{constant:true,ignoreBudget:true,order:10})];
     const h=harness({entries,enabled:false,vectors:false,wiBudget:100});
