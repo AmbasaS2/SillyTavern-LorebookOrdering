@@ -2,6 +2,11 @@
 
 **← [Back to README](README.md)**
 
+## Unreleased — Per-book settings layout
+
+- Group book settings into compact theme-aware callouts for order/budget, always-on policy, Jev, vector threshold and the existing lazy group drawer. Use plain regular-weight radio rows for book-level reading and always-on choices; preserve shared Jev reading cards.
+- Rename the visible priority setting to priority score (5 highest, 1 lowest, default 3) and add its existing help popup to desktop, mobile and group priority controls. Stored priority values, ordering, budget rules and event wiring are unchanged.
+
 ## Unreleased — Jev request mode
 
 - Add opt-in single-request preference in Jev injection settings, available only for TypeSafe direct (including saved direct Custom profiles). Automatic splitting remains the default (56K/28K estimates); NanoGPT never receives the long-context header.

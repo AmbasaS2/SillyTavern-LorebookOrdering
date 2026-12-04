@@ -43,7 +43,7 @@ Extensions menu → **Lorebook Budget Management → Budget** → Choose and add
 
 <p align="left"><img src="assets/readme/stlo-guide/en/budget-manager.svg" alt="Lorebook budget management" width="560" /></p>
 
-**Priority:** Higher numbers are considered first. (Default: 3)<br />Edit priority and maximum injection directly below the lorebook name.
+**Priority score:** Higher scores are processed first (5 highest, 1 lowest; default 3).<br />Edit priority and maximum injection directly below the lorebook name.
 
 **Injection budget:** The maximum number of tokens allowed for one book.<br />Choose No individual limit or Ignore budget to hide the number field.<br />Percentage modes show the converted token amount.
 
@@ -100,9 +100,9 @@ Choose a book from the picker, then click Add lorebook.<br />Expand Advanced set
 
 **What if the total World Info budget is 8,000 tokens?**
 
-- **👤 Character settings:** Priority 5 / shared total budget
-- **🌍 World lore:** Priority 4 / shared total budget
-- **📕 Memory book:** Priority 3 / maximum 2,000
+- **👤 Character settings:** Priority score 5 / shared total budget
+- **🌍 World lore:** Priority score 4 / shared total budget
+- **📕 Memory book:** Priority score 3 / maximum 2,000
 
 These settings consider the important books first.<br />The 2,000 tokens are a **maximum**, not a guaranteed allocation.
 
@@ -570,7 +570,7 @@ https://github.com/AmbasaS2/SillyTavern-LorebookOrdering
 
 <p align="left"><img src="assets/readme/stlo-guide/ko/budget-manager.svg" alt="로어북 예산 관리" width="560" /></p>
 
-<b>우선순위:</b> 숫자가 높을수록 먼저 고려합니다. (기본 3)<br />로어북 이름 아래에서 우선순위와 최대 주입량을 바로 수정할 수 있습니다.
+<b>우선 점수:</b> 숫자가 클수록 먼저 처리합니다. (5 최고, 1 최저, 기본 3)<br />로어북 이름 아래에서 우선 점수와 최대 주입량을 바로 수정할 수 있습니다.
 
 <b>주입 예산:</b> 책 한 권에 허용할 최대 토큰 수입니다.<br />개별 제한 없음 또는 예산 무시를 선택하면 수치 입력란이 숨겨집니다.<br />비율 방식에서는 환산 토큰 수를 확인할 수 있습니다.
 
@@ -630,9 +630,9 @@ Outlet은 Jev 총예산에서 제외됩니다.<br />
 
 <b>예를 들어 전체 월드 인포 예산이 8,000토큰이라면?</b>
 
-- <b>👤 캐릭터 설정:</b> 우선순위 5 / 전체 예산 공유
-- <b>🌍 세계관:</b> 우선순위 4 / 전체 예산 공유
-- <b>📕 메모리북:</b> 우선순위 3 / 최대 2,000
+- <b>👤 캐릭터 설정:</b> 우선 점수 5 / 전체 예산 공유
+- <b>🌍 세계관:</b> 우선 점수 4 / 전체 예산 공유
+- <b>📕 메모리북:</b> 우선 점수 3 / 최대 2,000
 
 이렇게 설정하면 중요한 책부터 고려합니다.<br />2,000토큰은 무조건 채워 주겠다는 뜻이 아니라 <b>최대치</b>예요.
 
