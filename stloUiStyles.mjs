@@ -396,7 +396,10 @@ export const popupStyles = `
         .stlo-book-manager .stlo-book-drag:active { cursor:grabbing; }
         .stlo-book-manager .stlo-book-drag:is(:hover,:focus-visible) { opacity:1; }
         .stlo-book-manager .stlo-book-drag:disabled { opacity:.35; cursor:default; }
-        .stlo-book-manager .stlo-book-state { grid-column:2/-1; }
+        .stlo-book-manager .stlo-book-footer { position:relative; min-width:0; }
+        .stlo-book-manager .stlo-book-footer > .stlo-book-state { display:block; text-align:end; overflow-wrap:anywhere; }
+        .stlo-book-manager .stlo-book-footer:has(> .stlo-book-advanced:not([hidden])) > .stlo-book-state:not(:empty) { position:absolute; inset-inline-end:0; inset-block-start:4px; max-width:40%; }
+        .stlo-book-manager .stlo-book-footer:has(> .stlo-book-state:not(:empty)) > .stlo-book-advanced > summary { max-width:58%; }
         .stlo-book-manager .stlo-book-picker { grid-column:2/-1; }
         .stlo-book-manager .stlo-book-title { font-size:1em; font-weight:600; line-height:1.32; }
         .stlo-book-manager :is(.stlo-book-state,.stlo-budget-preview):empty { display:none; }
@@ -460,14 +463,11 @@ export const popupStyles = `
         .stlo-book-manager :is(summary,button,input,select):focus-visible { outline:2px solid currentColor; outline-offset:2px; }
         .stlo-book-manager .stlo-manager-status:empty { display:none; }
         @container (max-width: 480px) {
-            .stlo-book-manager .stlo-book-card { padding:3px 5px; }
-            .stlo-book-manager .stlo-book-cards { gap:4px; }
+            .stlo-book-manager .stlo-book-card { padding:2px 5px; }
+            .stlo-book-manager .stlo-book-cards { gap:3px; }
             .stlo-book-manager .stlo-book-list-heading { display:none; }
             .stlo-book-manager .stlo-book-row { grid-template-columns:minmax(82px,22%) minmax(0,1fr) 30px; gap:3px 7px; }
             .stlo-book-manager .stlo-book-heading { grid-column:1 / 3; grid-row:1; }
-            /* Keep the transient per-book status beside the title, rather than on a separate row. */
-            .stlo-book-manager .stlo-book-heading:has(.stlo-book-state:not(:empty)) { grid-template-columns:24px minmax(0,1fr) auto; column-gap:4px; align-items:center; }
-            .stlo-book-manager .stlo-book-heading .stlo-book-state { grid-column:3; max-width:5em; overflow-wrap:anywhere; }
             .stlo-book-manager .stlo-book-heading .stlo-book-picker { grid-column:2/-1; }
             .stlo-book-manager .stlo-book-row .stlo-book-remove.menu_button { grid-column:3; width:32px !important; min-width:32px; min-height:30px; }
             .stlo-book-manager :is(.stlo-book-priority,.stlo-book-limit) { display:contents; }

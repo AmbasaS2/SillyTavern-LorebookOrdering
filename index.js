@@ -3350,7 +3350,6 @@ function mountLorebookBudget(root, worldName = null) {
                 <div class="stlo-book-heading">
                     <button type="button" class="stlo-book-drag" disabled><i class="fa-solid fa-bars" aria-hidden="true"></i></button>
                     <strong class="stlo-book-title"></strong>
-                    <small class="stlo-book-state"></small>
                     <select class="text_pole textarea_compact stlo-book-picker" aria-label="Choose a lorebook" data-i18n="[aria-label]stlo.manager.choose"></select>
                 </div>
                 <div class="stlo-book-priority" hidden>
@@ -3373,10 +3372,13 @@ function mountLorebookBudget(root, worldName = null) {
                 </div>
                 <button type="button" class="menu_button stlo-book-remove"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
             </div>
-            <details class="stlo-book-advanced" hidden>
-                <summary data-i18n="stlo.manager.advanced">Advanced settings</summary>
-                <div class="stlo-book-advanced-body"></div>
-            </details>`;
+            <div class="stlo-book-footer">
+                <details class="stlo-book-advanced" hidden>
+                    <summary data-i18n="stlo.manager.advanced">Advanced settings</summary>
+                    <div class="stlo-book-advanced-body"></div>
+                </details>
+                <small class="stlo-book-state"></small>
+            </div>`;
         const card = {
             element, prefix, picker: element.querySelector('.stlo-book-picker'), title: element.querySelector('.stlo-book-title'),
             state: element.querySelector('.stlo-book-state'), remove: element.querySelector('.stlo-book-remove'), drag: element.querySelector('.stlo-book-drag'),
