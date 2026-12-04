@@ -59,6 +59,7 @@ function configure(caseId,home){
  Object.assign(s.oai_settings,{chat_completion_source:'nanogpt',nanogpt_model:model,stream_openai:false,openai_max_context:8192,openai_max_tokens:128});
  Object.assign(s.power_user,{persona_description_lorebook:'',auto_continue:{enabled:false,allow_chat_completions:false,target_length:400}});
  s.extension_settings={...seed.extension_settings,autoConnect:false,disabledExtensions:[],regex:[],connectionManager:{selectedProfile:fakeId,profiles:[profile]},vectors:{enabled_world_info:false,enabled_chats:false,enabled_files:false},stlo:{jevBudget:2000,protectAlwaysOn:true,jevProfileId:fakeId,jevOptions:{inputVersion:2,mode:'all',recent:20,messageLength:0,loreLength:0,preset:'balanced',prompt:''},jevPromptLibrary:{presets:[],selectedId:'builtin'},jevByCharacter:{[avatar]:true,[other]:true}}};
+ if(caseId==='direct')Object.assign(s.extension_settings.stlo,{jevConnectionMode:'direct',jevDirectSecretId:'direct-fixture-secret'});
  s.world_info_settings={...s.world_info_settings,world_info_budget:50,world_info_recursive:false,world_info:{globalSelect:caseId==='group'?[aBook]:[],charLore:caseId==='group'||caseId==='au'?[]:[{name:'Mara',extraBooks:[aBook]}]}};
  const a={stlo:{jevRecall:true,budgetMode:'fixed',budget:500},entries:Object.fromEntries(harbor.map(e=>[e.uid,e]))};
  if(caseId==='group')a.stlo.characterOverrides={Mara:{budgetMode:'fixed',budget:45},Nora:{budgetMode:'fixed',budget:500}};
@@ -76,7 +77,7 @@ function configure(caseId,home){
  }
  write(path.join(home,'settings.json'),s);
 }
-const cases=process.argv.slice(2).length?process.argv.slice(2):['group','au','cancel','stop','settings','ui','report','menu','density'];
+const cases=process.argv.slice(2).length?process.argv.slice(2):['group','au','cancel','stop','settings','ui','report','menu','density','direct'];
 const cfg=path.join(root,'config.yaml');
 const fixtureConfig=fs.readFileSync(path.join(host,'default/config.yaml'),'utf8');
 // Fixtures populate the needed content below the disposable data root.
@@ -125,13 +126,33 @@ try{
              generationSample.firstJevMs??=Math.round(performance.now()-generationSample.started);
              generationSample.decisionBodyBytes+=Buffer.byteLength(route.request().postData()??'');
            }
-           const questions=JSON.parse(body.custom_include_body).response_format.questions;
-           const state=JSON.parse(body.messages[0].content);
+           const direct=body.custom_url==='https://api.typesafe.ai/v1/systemone?via=';
+           const included=JSON.parse(body.custom_include_body);
+           if(direct){
+             assert.equal(body.model,'jev-1.14.0');
+             assert.equal(body.secret_id,'direct-fixture-secret');
+             assert.equal(body.custom_auth,undefined);
+             assert.deepEqual(JSON.parse(body.custom_include_headers),{Accept:'application/json'});
+             assert.ok(JSON.parse(body.custom_exclude_body).includes('messages'));
+             if(included.questions?.test){
+               assert.equal(caseId,'direct');
+               assert.equal(included.state,'The lantern is red.');
+               assert.deepEqual(Object.keys(included.questions),['test']);
+               result.directTests=(result.directTests??0)+1;
+               return route.fulfill({json:{answers:{test:{choice:'include',probabilities:{include:1,skip:0}}}}});
+             }
+           }
+           const questions=direct?included.questions:included.response_format.questions;
+           const state=JSON.parse(direct?included.state:body.messages[0].content);
            const candidates=Object.entries(questions).filter(([key])=>key.startsWith('e')).map(([key,q])=>[key,state.excerptSources?.[key]??JSON.parse(q.instructions.slice(q.instructions.indexOf('{')))]);
            result.decisions.push({books:[...new Set(candidates.map(([,e])=>e.book))],titles:candidates.map(([,e])=>e.title),failed:fail});
            if(fail){fail=false;return route.fulfill({status:503,json:{error:{message:'Synthetic unavailable'}}});}
            if(delay){delay=false;pending=true;await pause(2500);}
            const answers=Object.fromEntries(candidates.map(([key])=>[key,{choice:'include',probabilities:{include:.95,skip:.05}}]));
+           if(direct){
+             result.directRecall=(result.directRecall??0)+1;
+             return route.fulfill({json:{answers,usage:{input_tokens:123,output_tokens:8}}});
+           }
            try{return await route.fulfill({json:{choices:[{message:{content:JSON.stringify({answers})},finish_reason:'stop'}],
              ...(caseId==='report'?{usage:{prompt_tokens:123,completion_tokens:8}}:{})}});}catch{return;}
          }
@@ -293,6 +314,36 @@ try{
        await done({allowRejection:true});result.cancel={rp:result.rp.length,handle:await handle(),decisions:result.decisions.length};
        assert.equal(result.cancel.rp,0);assert.equal(result.cancel.handle,null);
        await send();await done();assert.equal(result.rp.length,1);assert.equal(result.decisions.length,2);assert.ok(await handle());
+     }else if(caseId==='direct'){
+       const dialog=page.locator('dialog[open]').filter({has:page.locator('#stlo-settings-title')});
+       const jev=page.locator('#stlo-panel-jev');
+       await page.locator('#stlo_budget_menu_item').evaluate(button=>button.click());
+       await page.locator('#stlo-tab-jev').click();
+       assert.equal(await jev.locator('#stlo-jev-shared').evaluate(el=>el.open),false);
+       assert.equal(await jev.locator('#stlo-jev-direct-key').isVisible(),false);
+       await jev.locator('#stlo-jev-shared > summary').click();
+       const key=jev.locator('#stlo-jev-direct-key');
+       assert.equal(await key.inputValue(),'');
+       assert.equal(await key.getAttribute('placeholder'),'••••••••••••');
+       assert.equal(await jev.locator('#stlo-jev-direct-key-save').isDisabled(),true);
+       assert.deepEqual(await jev.locator('#stlo-jev-direct-test-row > *').evaluateAll(nodes=>nodes.map(el=>el.id)),['stlo-jev-direct-key-save','stlo-jev-direct-test','stlo-jev-direct-key-status']);
+       assert.equal(await jev.locator('#stlo-jev-direct-key-status').textContent(),'Key saved');
+       assert.equal(await jev.locator('[data-i18n="stlo.jev.directTestHelp"]').count(),0);
+       await jev.locator('#stlo-jev-direct-test').click();
+       await page.getByText('Direct Jev connection succeeded.',{exact:true}).waitFor();
+       assert.equal(result.directTests,1);
+       assert.equal(result.decisions.length,0);
+       assert.equal(result.rp.length,0);
+       await jev.locator('#stlo-jev-shared > summary').click();
+       assert.equal(await key.isVisible(),false);
+       await dialog.locator('.popup-button-ok').click();
+       await dialog.waitFor({state:'hidden'});
+       await send();await done();
+       assert.equal(result.directRecall,1);
+       assert.equal(result.decisions.length,1);
+       assert.equal(result.rp.length,1);
+       assert.deepEqual(new Set(result.rp[0].markers),new Set(harbor.map(e=>e.comment)));
+       assert.equal(JSON.stringify(stlo()),baseline,'connection test changed saved settings');
      }else if(caseId==='settings'){
        const dialog=page.locator('dialog[open]').filter({has:page.locator('#stlo-settings-title')});
        const budget=page.locator('#stlo-panel-budget');
@@ -335,6 +386,8 @@ try{
          assert.equal(await row.locator('.stlo-group-card').count(),0);
          await page.locator('#stlo-tab-jev').click();
          assert.equal(await jev.locator('#stlo-jev-character-name').textContent(),'Mara');
+         assert.equal(await jev.locator('#stlo-jev-shared').evaluate(el=>el.open),false);
+         await jev.locator('#stlo-jev-shared > summary').click();
          assert.equal(await jev.locator('#stlo-jev-connection-method').inputValue(),'profile');
          assert.equal(await jev.locator('#stlo-jev-direct-key-row').isVisible(),false);
          await jev.locator('#stlo-jev-connection-method').selectOption('direct');
@@ -454,11 +507,13 @@ try{
        });
        await open();
        await page.locator('#stlo-tab-jev').click();
+       await jev.locator('#stlo-jev-shared > summary').click();
        await jev.locator('#stlo-jev-connection-method').selectOption('direct');
        await jev.locator('#stlo-jev-direct-key').fill('synthetic-typesafe-key');
        await jev.locator('#stlo-jev-direct-key-save').click();
        await page.waitForFunction(()=>document.querySelector('#stlo-jev-direct-key-status')?.textContent==='Key saved');
        assert.equal(await jev.locator('#stlo-jev-direct-key').inputValue(),'');
+       assert.equal(await jev.locator('#stlo-jev-direct-key').getAttribute('placeholder'),'••••••••••••');
        assert.equal(await jev.locator('#stlo-jev-direct-test').isEnabled(),true);
        await jev.locator('#stlo-jev-save').click();
        for(let n=0;n<30&&stlo().jevConnectionMode!=='direct';n++)await pause(200);
@@ -482,9 +537,13 @@ try{
        await openPage();
        await open();
        await page.locator('#stlo-tab-jev').click();
+       assert.equal(await jev.locator('#stlo-jev-shared').evaluate(el=>el.open),false);
+       await jev.locator('#stlo-jev-shared > summary').click();
        assert.equal(await jev.locator('#stlo-jev-connection-method').inputValue(),'direct');
        assert.equal(await jev.locator('#stlo-jev-direct-key-status').textContent(),'Key saved');
        assert.equal(await jev.locator('#stlo-jev-direct-key').inputValue(),'');
+       assert.equal(await jev.locator('#stlo-jev-direct-key').getAttribute('placeholder'),'••••••••••••');
+       assert.equal(await jev.locator('#stlo-jev-direct-key-save').isDisabled(),true);
        await jev.locator('#stlo-jev-connection-method').selectOption('profile');
        assert.equal(await jev.locator('#stlo-jev-profile').inputValue(),fakeId);
        await jev.locator('#stlo-jev-save').click();
@@ -549,6 +608,7 @@ try{
            return [style.borderTopWidth,style.borderBottomWidth];
          });
          assert.deepEqual(tabBorder,['0px','2px'],'selected tab uses the approved underline');
+         await jev.locator('#stlo-jev-shared > summary').click();
          const jevGeometry=await jev.evaluate(panel=>{
            const rect=selector=>panel.querySelector(selector).getBoundingClientRect();
            const avatar=rect('#stlo-jev-character-name'),toggle=rect('#stlo-jev-character-choice');
@@ -760,6 +820,7 @@ try{
          if(width<=430)assert.ok(two.height-one.height<=155,JSON.stringify({one,two}));
          await page.screenshot({path:path.join(evidence,'compact-two-books-'+width+'.png'),animations:'disabled'});
          await page.locator('#stlo-tab-jev').click();
+         await jev.locator('#stlo-jev-shared > summary').click();
          const j=await metrics(jev);checkBase(j);
          const heights=await jev.evaluate(el=>['#stlo-jev-profile','#stlo-jev-budget','#stlo-jev-save'].map(s=>el.querySelector(s).getBoundingClientRect().height));
          assert.ok(Math.max(...heights)-Math.min(...heights)<1,JSON.stringify(heights));

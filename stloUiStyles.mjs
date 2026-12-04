@@ -227,6 +227,12 @@ export const popupStyles = `
         .stlo-jev-settings { gap:0; }
         .stlo-jev-settings > .stlo-section { gap:6px; padding:0; border:0; }
         .stlo-jev-settings .stlo-jev-shared { margin-block-start:6px; padding-block-start:6px; border-block-start:1px solid var(--stlo-settings-rule); }
+        .stlo-jev-settings #stlo-jev-shared { border-block-end:0; }
+        .stlo-jev-settings .stlo-jev-shared-body { display:flex; flex-direction:column; gap:6px; width:100%; min-width:0; box-sizing:border-box; padding-block:3px 5px; }
+        .stlo-jev-settings #stlo-jev-shared > summary { overflow-wrap:anywhere; }
+        .stlo-modal-ui .stlo-jev-key-actions[hidden], .stlo-modal-ui .stlo-jev-key-actions > [hidden] { display:none !important; }
+        .stlo-modal-ui .stlo-jev-key-actions > small { min-width:0; overflow-wrap:anywhere; }
+        .stlo-jev-settings #stlo-jev-direct-key::placeholder { color:inherit; opacity:.75; letter-spacing:.08em; }
         .stlo-jev-settings .stlo-jev-help-line { display:flex; align-items:center; gap:5px; width:100%; min-width:0; }
         .stlo-jev-settings .stlo-jev-inline-note { display:inline; font-weight:400; }
         .stlo-jev-settings .stlo-jev-inline-note::before { content:" · "; }

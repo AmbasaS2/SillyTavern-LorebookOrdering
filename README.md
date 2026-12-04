@@ -29,7 +29,7 @@ This fork uses the same internal identifier as upstream STLO.<br />Please remove
 
 **Just using budget management?**<br />Extensions menu to the left of the input box → Lorebook Budget Management → Budget → Choose and add a lorebook → Edit priority and maximum injection → Save Settings → RP!
 
-**Want to use Jev too?**<br />Prepare a NanoGPT connection profile → Lorebook Budget Management → Jev recall → Turn on the current character's switch → Set the connection profile and total budget → Save Settings → RP!
+**Want to use Jev too?**<br />Lorebook Budget Management → Jev recall → Turn on the current character's switch → Set the connection method and total budget → Save Settings → RP!
 
 <p align="left"><img src="assets/readme/stlo-guide/en/menu.svg" alt="Extensions menu" width="440" /><br /><sub>Select <b>Lorebook Budget Management</b> from the Extensions menu</sub></p>
 
@@ -139,7 +139,7 @@ Percentages range from 1 to 100%; fixed token amounts must be positive integers.
 Even without an exact keyword match, Jev can judge whether that promise matters in the current scene.
 
 > [!NOTE]
-> **Direct TypeSafe Jev (experimental, unreleased)**<br />No separate server plugin! In STLO choose **TypeSafe direct (experimental)** → enter your key → Save key → optionally test (one potentially billable request, no RP data) → Save settings. A separate TypeSafe Custom profile remains optional (`https://api.typesafe.ai/v1/systemone`, `jev-1.14.0`, Bearer). The key is stored in SillyTavern; STLO saves its ID only. This relies on legacy Custom transport; live compatibility is not yet verified. Existing NanoGPT profiles are unchanged. 🦥
+> **Direct TypeSafe Jev**<br />No separate server plugin! Choose **TypeSafe direct** in Jev connection and injection settings → enter your key → Save key → Test direct connection (optional) → Save settings. A saved Custom profile is also supported. The key is kept in SillyTavern's secret store. 🦥
 
 #### 1. Enable Jev for the current character
 
@@ -148,7 +148,7 @@ Extensions menu → **Lorebook Budget Management → Jev recall**
 <p align="left"><img src="assets/readme/stlo-guide/en/jev-settings.svg" alt="Jev recall settings" width="560" /></p>
 
 - Turn on the Jev switch to the right of the current character's name. (Off by default for new characters)
-- Select the connection profile
+- Open Jev connection and injection settings and select the connection method
 - Set the total Jev injection budget (tokens) → Save Settings
 
 **You can leave everything else at its default to start!**
@@ -510,7 +510,7 @@ Copyright © 2026 AmbasaS2<br />Licensed under the GNU Affero General Public Lic
 - Do not enable upstream and this fork simultaneously. Back up your lorebook files before switching. To return to upstream, disable/remove this fork and enable only upstream.
 
 - The original `/stlo <lorebook name>` command remains available. The character-linked picker and Show all lorebooks only change the add list, not book connections.
-- Jev is opt-in and does not create or save memories. Recent dialogue, eligible background and candidate text are sent to NanoGPT; subscription allowance or balance charges and provider limits still apply ([NanoGPT support](https://nano-gpt.com/support)).
+- Jev is opt-in and does not create or save memories. Recent dialogue, eligible background and candidate text are sent to the selected provider (NanoGPT or TypeSafe); its usage charges and limits apply ([NanoGPT support](https://nano-gpt.com/support)).
 - Request planning uses 56K estimated tokens per batch and 28K per shared context + question. The provider may reject an oversized request; ordinary errors need user-approved retry.
 - Additional technical references: [adaptive coverage](docs/jev-adaptive-coverage.md), [partial injection](docs/jev-partial-injection.md), [measurement contract](docs/memory-metrics-contract-v1.md), [original guides](guides/).
 - [Historical comparison: upstream and fork snapshot](https://github.com/AmbasaS2/SillyTavern-LorebookOrdering/compare/c593986c315c60292f8f4b888d1fdda65517ba6c...3ca62a5f98168cad03a6080104cb9f3a45345958).
@@ -550,7 +550,7 @@ https://github.com/AmbasaS2/SillyTavern-LorebookOrdering
 
 <b>예산 관리만 사용한다면?</b><br />입력창 왼쪽 확장 메뉴 → 로어북 예산 관리기 → 예산 관리 → 로어북 선택 및 추가 → 우선순위와 최대 주입량 수정 → 설정 저장 → 롤플!
 
-<b>Jev도 쓰고 싶다면?</b><br />나노GPT 연결 프로필 준비 → 로어북 예산 관리기 → Jev 호출 → 현재 캐릭터 스위치 켜기 → 연결 프로필 및 총예산 설정 → 설정 저장 → 롤플!
+<b>Jev도 쓰고 싶다면?</b><br />로어북 예산 관리기 → Jev 호출 → 현재 캐릭터 스위치 켜기 → 연결 방식 및 총예산 설정 → 설정 저장 → 롤플!
 
 <p align="left"><img src="assets/readme/stlo-guide/ko/menu.svg" alt="확장 메뉴" width="440" /><br /><sub>확장 메뉴에서 <b>로어북 예산 관리기</b></sub></p>
 
@@ -662,7 +662,7 @@ Outlet은 Jev 총예산에서 제외됩니다.<br />
 정확히 같은 키워드가 없어도 Jev가 그 약속이 지금 장면에 필요한지 판단합니다.
 
 > [!NOTE]
-> <b>TypeSafe Jev 직접 연결 (실험, 미배포)</b><br />별도 서버 플러그인 없이 실험 중입니다! STLO에서 **TypeSafe 직접 연결 (실험)** 선택 → 키 입력 → 키 저장 → 필요하면 연결 테스트(합성 질문 1회, 비용 발생 가능) → 설정 저장. 기존 TypeSafe Custom 프로필(`https://api.typesafe.ai/v1/systemone`, `jev-1.14.0`, Bearer)도 선택할 수 있습니다. 키는 실리태번 저장소에 보관하며 STLO는 ID만 저장합니다. 실제 API 검증은 아직 필요합니다. 기존 나노GPT 연결은 그대로입니다. 🦥
+> <b>TypeSafe Jev 직접 연결</b><br />별도 서버 플러그인 없이 사용할 수 있습니다! Jev 연결 및 주입 설정 → **TypeSafe 직접 연결** → 키 입력 → 키 저장 → 직접 연결 테스트(선택) → 설정 저장. 기존 Custom 연결 프로필도 지원합니다. 키는 실리태번의 키 저장소에 보관됩니다. 🦥
 
 #### 1. 현재 캐릭터에서 Jev 켜기
 
@@ -671,7 +671,7 @@ Outlet은 Jev 총예산에서 제외됩니다.<br />
 <p align="left"><img src="assets/readme/stlo-guide/ko/jev-settings.svg" alt="Jev 호출 설정" width="560" /></p>
 
 - 현재 캐릭터 이름 오른쪽 Jev 스위치를 켭니다. (새 캐릭터는 기본 꺼짐)
-- 연결 프로필 선택
+- Jev 연결 및 주입 설정을 펼치고 연결 방식 선택
 - Jev 전체 주입 예산 (토큰) 지정 → 설정 저장
 
 <b>처음엔 나머지 설정을 그대로 두셔도 됩니다!</b>
@@ -1022,7 +1022,7 @@ Copyright © 2026 AmbasaS2<br />Licensed under the GNU Affero General Public Lic
 - 원본과 포크를 동시에 활성화하지 마세요. 전환 전 로어북 파일을 백업하세요.
 
 - 기존 `/stlo <로어북 이름>` 명령어도 사용할 수 있습니다. 캐릭터 연결 책 필터와 모든 로어북 보기는 추가 목록만 바꾸며 책의 연결은 변경하지 않습니다.
-- Jev는 선택 기능이며 기억을 새로 만들거나 저장하지 않습니다. 최근 대화, 적격 배경 및 후보 원문은 나노GPT에 전달되며, 구독 사용량 또는 잔액 결제와 공급자 한도가 적용됩니다. [나노GPT 지원 안내](https://nano-gpt.com/support)
+- Jev는 선택 기능이며 기억을 새로 만들거나 저장하지 않습니다. 최근 대화, 적격 배경 및 후보 원문은 선택한 공급자(나노GPT 또는 TypeSafe)에 전달되며, 해당 사용량과 결제 및 공급자 한도가 적용됩니다. [나노GPT 지원 안내](https://nano-gpt.com/support)
 - 요청 계획은 묶음당 56K, 공통 맥락 + 질문 하나당 28K 추정 토큰을 사용합니다. 실제 공급자 한도를 초과할 수 있으며 일반 오류의 재시도에는 사용자 선택이 필요합니다.
 - 더 자세한 기술 기록: [자동 전환](docs/jev-adaptive-coverage.md), [부분 주입](docs/jev-partial-injection.md), [계측 규칙](docs/memory-metrics-contract-v1.md), [원작 가이드](guides/)
 - [원본과 포크의 과거 코드 비교](https://github.com/AmbasaS2/SillyTavern-LorebookOrdering/compare/c593986c315c60292f8f4b888d1fdda65517ba6c...3ca62a5f98168cad03a6080104cb9f3a45345958)
