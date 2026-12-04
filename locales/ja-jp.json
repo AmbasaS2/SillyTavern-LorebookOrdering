@@ -341,7 +341,7 @@
   "stlo.modal.groupOverrides.duplicate": "各キャラクターは1回だけ選択してください。",
   "stlo.modal.groupOverrides.priority": "優先スコア",
   "stlo.manager.all": "すべてのロアブックを表示",
-  "stlo.manager.filterHelp": "追加可能な本の一覧だけを変更します。キャラクターとのリンクは変わりません。",
+  "stlo.manager.filterHelp": "既定では有効なグローバル・チャット・ペルソナの本が追加候補です。全表示は候補だけを広げます。",
   "stlo.manager.add": "ロアブックを追加",
   "stlo.manager.choose": "ロアブックを選択",
   "stlo.manager.new": "新規ロアブック",
@@ -365,7 +365,7 @@
   "stlo.manager.contextPercent": "コンテキストの",
   "stlo.manager.thresholdRange": "0～1のベクトルしきい値を入力してください。",
   "stlo.manager.allAdded": "利用可能な本はすべて一覧にあります。",
-  "stlo.manager.linkedAdded": "関連する本はすべて一覧にあります。他の本はすべてのロアブックを表示してください。",
+  "stlo.manager.linkedAdded": "追加できる有効な本がありません。すべて表示して他の本を追加してください。",
   "stlo.report.title": "Jev 検索結果",
   "stlo.report.activated": "件発動",
   "stlo.report.candidates": "件の候補",
@@ -438,5 +438,6 @@
   "stlo.jev.readingModeFullDescription": "項目の全文を読んで選択します。",
   "stlo.jev.readingModeSummaryDescription": "タイトルとSummary/Resultから選択します。",
   "stlo.jev.readingModeTwoStageDescription": "要約で候補を絞り、原文を読んで最終判断します。",
-  "stlo.manager.reorder": "ドラッグまたは上下キーで並べ替え（表示順のみ）"
+  "stlo.manager.reorder": "ドラッグまたは上下キーで並べ替え（表示順のみ）",
+  "stlo.manager.linkedLocked": "現在のキャラクター・グループに関連付け済み：削除・初期化不可"
 }

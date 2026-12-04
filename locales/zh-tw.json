@@ -341,7 +341,7 @@
   "stlo.modal.groupOverrides.duplicate": "每個角色只能選擇一次。",
   "stlo.modal.groupOverrides.priority": "優先分數",
   "stlo.manager.all": "顯示所有世界書",
-  "stlo.manager.filterHelp": "僅更改可新增的世界書清單，不更改角色關聯。",
+  "stlo.manager.filterHelp": "預設候選為已啟用的全域、聊天和使用者角色書籍。顯示全部僅擴大新增候選範圍。",
   "stlo.manager.add": "新增世界書",
   "stlo.manager.choose": "選擇世界書",
   "stlo.manager.new": "新建世界書",
@@ -365,7 +365,7 @@
   "stlo.manager.contextPercent": "占上下文",
   "stlo.manager.thresholdRange": "請輸入0至1之間的向量門檻。",
   "stlo.manager.allAdded": "所有可用世界書均已列出。",
-  "stlo.manager.linkedAdded": "所有關聯世界書均已列出。啟用顯示所有世界書可查看其他書。",
+  "stlo.manager.linkedAdded": "沒有其他啟用的非角色書籍。請開啟顯示全部來新增其他書籍。",
   "stlo.report.title": "Jev 搜尋結果",
   "stlo.report.activated": "筆已啟用",
   "stlo.report.candidates": "個候選",
@@ -438,5 +438,6 @@
   "stlo.jev.readingModeFullDescription": "閱讀完整條目後進行選擇。",
   "stlo.jev.readingModeSummaryDescription": "根據標題和 Summary/Result 進行選擇。",
   "stlo.jev.readingModeTwoStageDescription": "先用摘要篩選候選，再閱讀原文作最終選擇。",
-  "stlo.manager.reorder": "拖曳或使用上下方向鍵調整書籍順序（僅顯示順序）"
+  "stlo.manager.reorder": "拖曳或使用上下方向鍵調整書籍順序（僅顯示順序）",
+  "stlo.manager.linkedLocked": "已連結目前角色或群組：不可移除或重設"
 }

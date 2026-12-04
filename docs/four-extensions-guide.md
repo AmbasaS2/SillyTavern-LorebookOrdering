@@ -46,11 +46,11 @@ No books yet? First successful collection can create them. Use chat-only assignm
 
 ### ③ ⚖️ Set book budgets
 
-**Extensions → Lorebook Budget Management → Budget → linked and saved books appear automatically; add other books from the bottom picker → edit priority score and maximum injection → Save Settings.**
+**Extensions → Lorebook Budget Management → Budget → current linked books appear automatically; add other books from the bottom picker → edit priority score and maximum injection → Save Settings.**
 
 <img src="../assets/readme/final/en/ui-budget-manager.svg" width="440" alt="budget manager" />
 
-The current character's primary and additional linked lorebooks, plus previously saved managed books, appear automatically. Show all lorebooks only filters the bottom add picker. X resets this book's STLO settings to defaults and removes it from the list. Its lorebook and links remain; re-add it to start with defaults. Drag the ≡ handle on each book to save its display order; this does not change priority scores or injection order. Priority score: 5 highest, 1 lowest, default 3 (i for help).
+Only the current character's primary and additional linked lorebooks appear automatically (all member-linked books in group chats). Previously saved books from other characters do not appear. Add other books manually and save to keep them in this character's or group's list. The unchecked picker offers active global, chat and persona books; Show all lorebooks expands only the add picker. Linked books are locked against removal and reset. X resets a manually added non-linked book's STLO settings to defaults and removes it from the current list; its lore and links remain. Drag the ≡ handle on each book to save its display order; this does not change priority scores or injection order. Priority score: 5 highest, 1 lowest, default 3 (i for help).
 
 Example: total World Info budget 8,000 tokens; Nexus priority score 5/shared, world lore 4/shared, Memory 3/max 2,000.<br />
 A maximum is not a promise to fill it.<br />
@@ -386,11 +386,11 @@ https://github.com/AmbasaS2/lore-manager
 
 ## ③ 로어북 예산 설정하기
 
-<i>확장 메뉴 → </i><i><b>로어북 예산 관리기 → 예산 관리</b></i><i> → 연동·관리 책 자동 표시, 필요한 책은 하단에서 추가 → 우선 점수와 최대 주입량 편집 → 설정 저장</i>
+<i>확장 메뉴 → </i><i><b>로어북 예산 관리기 → 예산 관리</b></i><i> → 현재 연동 책 자동 표시, 필요한 책은 하단에서 추가 → 우선 점수와 최대 주입량 편집 → 설정 저장</i>
 
 <img src="../assets/readme/final/ko/ko-medium-four-ui-budget-manager-440-blue.svg" width="440" alt="로어북 예산 관리" />
 
-현재 캐릭터의 기본·추가 연결 로어북과 기존 설정을 저장한 책은 자동 표시됩니다. 모든 로어북 보기는 하단 추가 후보만 바꿉니다. X는 해당 책의 STLO 설정을 기본값으로 초기화하고 관리 목록에서 제외합니다. 원본·연결은 유지되며, 다시 추가하면 기본값부터 설정합니다. 각 책 왼쪽 ≡ 핸들을 드래그하면 관리 목록의 표시 순서만 저장되며, 우선 점수와 실제 주입 순서는 바뀌지 않습니다.
+현재 캐릭터의 기본·추가 연결 로어북만 자동 표시합니다(그룹 채팅은 모든 멤버의 연결 책). 다른 캐릭터에서 저장한 책은 따라오지 않습니다. 그 외 책은 직접 추가하고 저장하면 현재 캐릭터·그룹의 목록에만 남습니다. 기본 추가 후보는 활성 전역·채팅·페르소나 로어북이며, 모든 로어북 보기는 추가 후보만 넓힙니다. 연결 책은 제거·초기화할 수 없습니다. X는 현재 캐릭터·그룹에 연결되지 않은 수동 추가 책의 STLO 설정을 초기화하고 목록에서 제외하며 원본과 연결은 유지합니다. 각 책 왼쪽 ≡ 핸들을 드래그하면 관리 목록의 표시 순서만 저장되며, 우선 점수와 실제 주입 순서는 바뀌지 않습니다.
 
 <b>예시: 전체 로어북 예산 8,000토큰</b>
 

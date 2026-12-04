@@ -341,7 +341,7 @@
   "stlo.modal.groupOverrides.duplicate": "Выбирайте каждого персонажа только один раз.",
   "stlo.modal.groupOverrides.priority": "Балл приоритета",
   "stlo.manager.all": "Показать все лорбуки",
-  "stlo.manager.filterHelp": "Меняет только список добавляемых книг, не связи с персонажами.",
+  "stlo.manager.filterHelp": "По умолчанию доступны активные глобальные книги, книги чата и персоны. Показ всех расширяет только список добавления.",
   "stlo.manager.add": "Добавить лорбук",
   "stlo.manager.choose": "Выбрать лорбук",
   "stlo.manager.new": "Новый лорбук",
@@ -365,7 +365,7 @@
   "stlo.manager.contextPercent": "от контекста",
   "stlo.manager.thresholdRange": "Введите векторный порог от 0 до 1.",
   "stlo.manager.allAdded": "Все доступные книги уже в списке.",
-  "stlo.manager.linkedAdded": "Все связанные книги уже в списке. Включите «Показать все лорбуки», чтобы увидеть другие.",
+  "stlo.manager.linkedAdded": "Нет других активных книг. Покажите все книги, чтобы добавить другие.",
   "stlo.report.title": "Результат поиска Jev",
   "stlo.report.activated": "воспоминаний активировано",
   "stlo.report.candidates": "кандидатов",
@@ -438,5 +438,6 @@
   "stlo.jev.readingModeFullDescription": "Прочитать всю запись и выбрать подходящую.",
   "stlo.jev.readingModeSummaryDescription": "Выбирать по заголовку и Summary/Result.",
   "stlo.jev.readingModeTwoStageDescription": "Отобрать записи по краткому содержанию, затем проверить оригиналы.",
-  "stlo.manager.reorder": "Перетащите книгу или используйте стрелки вверх/вниз (только порядок отображения)"
+  "stlo.manager.reorder": "Перетащите книгу или используйте стрелки вверх/вниз (только порядок отображения)",
+  "stlo.manager.linkedLocked": "Связана с этим персонажем или группой: удаление и сброс недоступны"
 }

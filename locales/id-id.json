@@ -341,7 +341,7 @@
   "stlo.modal.groupOverrides.duplicate": "Pilih setiap karakter hanya sekali.",
   "stlo.modal.groupOverrides.priority": "Skor prioritas",
   "stlo.manager.all": "Tampilkan semua lorebook",
-  "stlo.manager.filterHelp": "Hanya mengubah daftar buku yang dapat ditambahkan, bukan tautan karakter.",
+  "stlo.manager.filterHelp": "Pilihan awal mencakup buku global, chat, dan persona yang aktif. Tampilkan semua hanya memperluas pilihan.",
   "stlo.manager.add": "Tambah lorebook",
   "stlo.manager.choose": "Pilih lorebook",
   "stlo.manager.new": "Lorebook baru",
@@ -365,7 +365,7 @@
   "stlo.manager.contextPercent": "dari konteks",
   "stlo.manager.thresholdRange": "Masukkan ambang vektor antara 0 dan 1.",
   "stlo.manager.allAdded": "Semua buku tersedia sudah terdaftar.",
-  "stlo.manager.linkedAdded": "Semua buku terkait sudah terdaftar. Aktifkan Tampilkan semua lorebook untuk buku lain.",
+  "stlo.manager.linkedAdded": "Tidak ada buku aktif lain. Tampilkan semua buku untuk menambah lainnya.",
   "stlo.report.title": "Hasil pencarian Jev",
   "stlo.report.activated": "memori diaktifkan",
   "stlo.report.candidates": "kandidat",
@@ -438,5 +438,6 @@
   "stlo.jev.readingModeFullDescription": "Baca seluruh entri sebelum memilih.",
   "stlo.jev.readingModeSummaryDescription": "Pilih berdasarkan judul dan Summary/Result.",
   "stlo.jev.readingModeTwoStageDescription": "Saring dari ringkasan, lalu tinjau teks asli.",
-  "stlo.manager.reorder": "Seret atau gunakan panah atas/bawah untuk mengurutkan buku (tampilan saja)"
+  "stlo.manager.reorder": "Seret atau gunakan panah atas/bawah untuk mengurutkan buku (tampilan saja)",
+  "stlo.manager.linkedLocked": "Terhubung ke karakter atau grup ini: tidak dapat dihapus atau diatur ulang"
 }
