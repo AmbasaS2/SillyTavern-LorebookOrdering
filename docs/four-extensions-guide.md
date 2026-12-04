@@ -66,16 +66,20 @@ Jev's independent cap and activation conditions remain.
 
 ### ④ 🔮 Want Jev? (Optional)
 
-Select an existing native NanoGPT profile with a saved key on a compatible SillyTavern build (standard API), or save a NanoGPT Custom Chat Completion connection profile with either base URL:
+**TypeSafe direct:** in Jev connection settings, choose TypeSafe direct → enter your API key → Save key → Test direct connection (optional) → Save settings. No server plugin is required.
+
+**NanoGPT connection profile:** select an existing native NanoGPT profile with a saved key on a compatible SillyTavern build (standard API), or save a NanoGPT Custom Chat Completion connection profile with either base URL:
 
 - Subscription only: `https://nano-gpt.com/api/subscription/v1` (Billing: Subscription only).
 - Standard API: `https://api.nano-gpt.com/api/v1` (legacy: `https://nano-gpt.com/api/v1`); use a key that allows balance spending for pay-as-you-go.
 
 The standard API may charge your balance. STLO never automatically switches endpoints.
 
-**Extensions → Lorebook Budget Management → Jev recall → turn on the current character switch → profile and total budget → Save Settings.**
+**Extensions → Lorebook Budget Management → Jev recall → turn on the current character switch → connection settings → injection budget → Save Settings.**
 
-<img src="../assets/readme/final/en/ui-jev-settings.svg" width="440" alt="jev settings" />
+<img src="../assets/readme/stlo-guide/en/jev-connection-methods.svg" width="440" alt="Jev connection profile and TypeSafe key entry" />
+
+<img src="../assets/readme/final/en/ui-jev-settings.svg" width="440" alt="Jev injection settings" />
 
 Start with defaults. Jev chooses relevant saved lore; the RP model stays unchanged.
 
@@ -414,18 +418,22 @@ https://github.com/AmbasaS2/lore-manager
 
 ---
 
-## ④ Jev 연결하기 (안 쓸 거라면 패스! 나노GPT 또는 TypeSafe 직접 연결을 지원합니다.)
+## ④ Jev 연결하기 (안 쓸 거라면 패스!)
 
-호환되는 실리태번에서는 키가 저장된 내장 NanoGPT 프로필(일반 API)을 선택하거나, Chat Completion → Custom → 원하는 나노GPT 주소와 키로 연결 프로필 저장
+<b>TypeSafe 직접 연결:</b> Jev 연결 설정 → TypeSafe 직접 연결 → API 키 입력 → 키 저장 → 직접 연결 테스트(선택) → 설정 저장. 별도 서버 플러그인은 필요하지 않습니다.
+
+<b>나노GPT 연결 프로필:</b> 호환되는 실리태번에서는 키가 저장된 내장 NanoGPT 프로필(일반 API)을 선택하거나, Chat Completion → Custom → 원하는 나노GPT 주소와 키로 연결 프로필 저장
 
 - 구독 전용: `https://nano-gpt.com/api/subscription/v1` (Billing: Subscription only).
 - 일반 API: `https://api.nano-gpt.com/api/v1` (기존 주소: `https://nano-gpt.com/api/v1`); 종량제 사용 시 잔액 결제를 허용하는 키.
 
 일반 API는 잔액이 차감될 수 있으며 STLO가 연결 주소를 자동으로 전환하지 않습니다.
 
-확장 메뉴 → <b>로어북 예산 관리기 → Jev 호출 → 현재 캐릭터 스위치 켜기 → 연결 프로필과 Jev 전체 주입 예산 → 설정 저장</b>
+확장 메뉴 → <b>로어북 예산 관리기 → Jev 호출 → 현재 캐릭터 스위치 켜기 → Jev 연결 설정 → Jev 주입 설정에서 전체 예산 지정 → 설정 저장</b>
 
-<img src="../assets/readme/final/ko/ko-medium-jev-settings-v12-440.svg" width="440" alt="Jev 호출" />
+<img src="../assets/readme/stlo-guide/ko/jev-connection-methods.svg" width="440" alt="Jev 연결 프로필 및 TypeSafe 직접 연결 키 입력" />
+
+<img src="../assets/readme/final/ko/ko-medium-jev-settings-v12-440.svg" width="440" alt="Jev 주입 설정" />
 
 처음엔 기본값 그대로 쓰시는 것을 추천합니다. <br />1:1 채팅의 Jev ON/OFF는 캐릭터별, 연결 프로필, 총예산, 고급 설정은 공통입니다. <br />특정 책만 기존 호출 방식으로 쓰고 싶다면 예산 관리의 해당 로어북 행의 세부 설정에서 <b>Jev 제외</b>를 선택하세요. <br />그룹 채팅은 책별로 설정합니다.
 

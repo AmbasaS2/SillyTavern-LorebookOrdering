@@ -139,7 +139,7 @@ Percentages range from 1 to 100%; fixed token amounts must be positive integers.
 Even without an exact keyword match, Jev can judge whether that promise matters in the current scene.
 
 > [!NOTE]
-> **Direct TypeSafe Jev**<br />No separate server plugin! Choose **TypeSafe direct** in Jev connection settings → enter your key → Save key → Test direct connection (optional) → Save settings. A saved Custom profile is also supported. The key is kept in SillyTavern's secret store. 🦥
+> **Choose your Jev connection method**<br />**Connection profile:** select a saved NanoGPT (subscription or pay-as-you-go) or TypeSafe Custom profile.<br />**TypeSafe direct:** enter your Jev API key → Save key → Test direct connection (optional) → Save settings. The key is kept in SillyTavern's secret store. No separate server plugin is required.
 
 #### 1. Enable Jev for the current character
 
@@ -151,10 +151,12 @@ Extensions menu → **Lorebook Budget Management → Jev recall**
 - Open Jev connection settings and select the connection method
 - Open Jev injection settings and set the total injection budget (tokens) → Save Settings
 
+<p align="left"><img src="assets/readme/stlo-guide/en/jev-connection-methods.svg" alt="Jev connection profile and direct TypeSafe key entry" width="560" /></p>
+
 **You can leave everything else at its default to start!**
 
 <details>
-<summary>💡 Prepare a NanoGPT connection profile (skip if you already have one)</summary>
+<summary>💡 Prepare a NanoGPT connection profile (skip for direct TypeSafe or if you already have one)</summary>
 
 If you already use a supported NanoGPT Custom profile or a native NanoGPT profile with a saved key on a compatible SillyTavern build, just select it.
 
@@ -662,7 +664,7 @@ Outlet은 Jev 총예산에서 제외됩니다.<br />
 정확히 같은 키워드가 없어도 Jev가 그 약속이 지금 장면에 필요한지 판단합니다.
 
 > [!NOTE]
-> <b>TypeSafe Jev 직접 연결</b><br />별도 서버 플러그인 없이 사용할 수 있습니다! Jev 연결 설정 → **TypeSafe 직접 연결** → 키 입력 → 키 저장 → 직접 연결 테스트(선택) → 설정 저장. 기존 Custom 연결 프로필도 지원합니다. 키는 실리태번의 키 저장소에 보관됩니다. 🦥
+> <b>Jev 연결 방식 선택하기</b><br /><b>연결 프로필:</b> 저장된 나노GPT(구독·종량제) 또는 TypeSafe Custom 프로필을 선택합니다.<br /><b>TypeSafe 직접 연결:</b> Jev API 키 입력 → 키 저장 → 직접 연결 테스트(선택) → 설정 저장. 키는 실리태번의 키 저장소에 보관되며, 별도 서버 플러그인은 필요하지 않습니다.
 
 #### 1. 현재 캐릭터에서 Jev 켜기
 
@@ -674,10 +676,12 @@ Outlet은 Jev 총예산에서 제외됩니다.<br />
 - Jev 연결 설정을 펼치고 연결 방식 선택
 - Jev 주입 설정을 펼치고 전체 주입 예산 (토큰) 지정 → 설정 저장
 
+<p align="left"><img src="assets/readme/stlo-guide/ko/jev-connection-methods.svg" alt="Jev 연결 프로필 및 TypeSafe 직접 연결 키 입력" width="560" /></p>
+
 <b>처음엔 나머지 설정을 그대로 두셔도 됩니다!</b>
 
 <details>
-<summary>💡 나노GPT 연결 프로필 준비하기 (이미 있다면 패스)</summary>
+<summary>💡 나노GPT 연결 프로필 준비하기 (직접 연결을 쓰거나 이미 있다면 패스)</summary>
 
 기존에 지원되는 나노GPT Custom 연결 프로필이나 호환되는 실리태번에서 키를 저장한 내장 NanoGPT 프로필이 있다면 그대로 선택하시면 됩니다.
 
