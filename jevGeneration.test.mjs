@@ -332,6 +332,35 @@ test('group chats retain book-level Jev opt-ins', async()=>{
     assert.equal(h.books.get('A').stlo.jevRecall,true);
 });
 
+test('single-request preference uses one direct long batch, separates cache mode, and splits only on a size rejection',async()=>{
+    const entries=Array.from({length:10},(_,i)=>entry('A',i+1,'memory '.repeat(5000)));
+    const h=harness({entries,wiBudget:1000000,jevBudget:1000000});
+    h.settings.stlo.jevConnectionMode='direct';
+    h.settings.stlo.jevDirectSecretId='fixture-vault';
+    await h.generate();
+    const normalCalls=h.counters.jev;
+    assert.ok(normalCalls>1);
+    await h.end();
+    h.settings.stlo.jevOptions.requestMode='single';
+    await h.generate();
+    assert.equal(h.counters.jev,normalCalls+1);
+    assert.equal(h.batches.at(-1).length,entries.length);
+    await h.end();
+    const failed=harness({entries,sizeFailures:1,wiBudget:1000000,jevBudget:1000000});
+    failed.settings.stlo.jevConnectionMode='direct';
+    failed.settings.stlo.jevDirectSecretId='fixture-vault';
+    failed.settings.stlo.jevOptions.requestMode='single';
+    await failed.generate();
+    assert.equal(failed.counters.jev,3);
+    assert.equal(failed.counters.popup,0);
+    assert.deepEqual([...failed.batches[1],...failed.batches[2]],failed.batches[0]);
+    assert.equal(failed.report().unassessed,0);
+    const nano=harness({entries,wiBudget:1000000,jevBudget:1000000});
+    nano.settings.stlo.jevOptions.requestMode='single';
+    await nano.generate();
+    assert.equal(nano.counters.jev,normalCalls);
+});
+
 test('explicit provider size failure splits only the rejected batch and uses no retry popup',async()=>{
     const h=harness({sizeFailures:1});
     const result=await h.generate();

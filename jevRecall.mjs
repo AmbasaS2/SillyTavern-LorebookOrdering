@@ -168,6 +168,7 @@ export function normalizeJevOptions(options = {}) {
     return {
         inputVersion: 2,
         mode: ['filtered','adaptive'].includes(options.mode) ? options.mode : 'all',
+        ...(options.requestMode==='single'?{requestMode:'single'}:{}),
         ...(options.mode==='adaptive'||options.adaptiveThreshold!=null?{adaptiveThreshold:integer(options.adaptiveThreshold,DEFAULT_JEV_ADAPTIVE_THRESHOLD,1,100000000)}:{}),
         ...(['summary','two-stage'].includes(options.readingMode) ? {readingMode:options.readingMode} : {}),
         ...(options.bookReadingModes instanceof Map && options.bookReadingModes.size ? {bookReadingModes:options.bookReadingModes} : {}),
@@ -191,6 +192,21 @@ export function getJevWorlds(settings, characterRecall) {
 // differences. This is a local estimate, not a provider-tokenizer count.
 export const JEV_REQUEST_TARGET = 56000;
 export const JEV_QUESTION_TARGET = 28000;
+// TypeSafe's opt-in text context supports 262,144 tokens. Leave headroom
+// for local estimation and framing; never use it on NanoGPT.
+export const JEV_LONG_CONTEXT_TARGET = 230000;
+const JEV_LONG_CONTEXT_HEADER = 'TypeSafe-Danger-Zone-Long-Context';
+
+function markJevLongContext(batch) {
+    if (batch.estimatedTokens<=JEV_REQUEST_TARGET &&
+        [...batch.questionCosts.values()].every(cost=>batch.sharedEstimate+cost<=JEV_QUESTION_TARGET)) return batch;
+    return {...batch,longContext:true,...(batch.baseBatch?{baseBatch:markJevLongContext(batch.baseBatch)}:{})};
+}
+export function planJevRequestsForConnection(prepared, options, connection) {
+    return options?.requestMode==='single' && connection?.provider==='typesafe'
+        ? planJevRequests(prepared,JEV_LONG_CONTEXT_TARGET,JEV_LONG_CONTEXT_TARGET,true)
+        : planJevRequests(prepared);
+}
 export function estimateJevTokens(text) {
     let tokens = 0;
     for (const match of String(text).matchAll(/[A-Za-z0-9]+|[^\x00-\x7F]|[ \t]+|[^ ]/gu)) {
@@ -637,7 +653,7 @@ function addJevBonusAssessment(batch, requestTarget, questionTarget) {
     return { ...batch, body: { ...batch.body, state }, sharedEstimate, estimatedTokens };
 }
 
-export function planJevRequests(prepared, requestTarget = JEV_REQUEST_TARGET, questionTarget = JEV_QUESTION_TARGET) {
+export function planJevRequests(prepared, requestTarget = JEV_REQUEST_TARGET, questionTarget = JEV_QUESTION_TARGET, allowLongContext = false) {
     if (!prepared) return [];
     const sharedEstimate=jevSharedCost(prepared.body.state);
     const costs = new Map();
@@ -649,6 +665,13 @@ export function planJevRequests(prepared, requestTarget = JEV_REQUEST_TARGET, qu
         if (sharedEstimate + cost > questionTarget || sharedEstimate + cost > requestTarget) {
             throw new JevInputLimitError('Jev shared context plus one lore entry exceeds the question input limit.');
         }
+    }
+    // Keep the regular mode when all mandatory questions already fit.
+    // Optional bonus/excerpt guidance alone must not trigger long context.
+    if (allowLongContext && sharedEstimate + [...costs.values()].reduce((n,c)=>n+c,0)<=JEV_REQUEST_TARGET &&
+        [...costs.values()].every(cost=>sharedEstimate+cost<=JEV_QUESTION_TARGET)) {
+        requestTarget=JEV_REQUEST_TARGET;
+        questionTarget=JEV_QUESTION_TARGET;
     }
     const batches = [];
     let ids = [], total = sharedEstimate;
@@ -664,7 +687,8 @@ export function planJevRequests(prepared, requestTarget = JEV_REQUEST_TARGET, qu
     if (ids.length) batches.push(makeJevBatch(prepared, ids, sharedEstimate, costs));
     return batches.map(batch => {
         const planned = attachJevExcerptQuestions(batch, prepared.partialPlans, requestTarget, questionTarget);
-        return prepared.bonus ? addJevBonusAssessment(planned, requestTarget, questionTarget) : planned;
+        const result=prepared.bonus ? addJevBonusAssessment(planned, requestTarget, questionTarget) : planned;
+        return allowLongContext ? markJevLongContext(result) : result;
     });
 }
 
@@ -839,12 +863,15 @@ export function coverAdaptiveJevCandidates(entries, worlds, nativeKeys, {chatId,
 }
 
 export function splitJevBatch(batch) {
+    const allowLongContext=batch.longContext===true;
     batch=batch.baseBatch??batch;
     const ids = [...batch.candidates.keys()];
     if (ids.length < 2) return [];
     const middle = Math.ceil(ids.length / 2);
-    return [ids.slice(0, middle), ids.slice(middle)].map(part =>
-        makeJevBatch(batch, part, batch.sharedEstimate, batch.questionCosts));
+    return [ids.slice(0, middle), ids.slice(middle)].map(part => {
+        const next=makeJevBatch(batch,part,batch.sharedEstimate,batch.questionCosts);
+        return allowLongContext ? markJevLongContext(next) : next;
+    });
 }
 
 // A single short-lived exact-match cache, used only after complete successful
@@ -898,7 +925,7 @@ export function rankJevDecisions(prepared, decisions) {
 }
 
 function providerSizeError(status, data) {
-    const raw = data?.error?.message ?? data?.error?.detail ?? data?.message ?? '';
+    const raw = data?.error?.message ?? data?.error?.detail ?? data?.message ?? data?.detail ?? '';
     const message = typeof raw === 'string' ? raw : '';
     if (status === 413) return true;
     if (/rate.limit|quota|credits?|balance|billing|per.minute|per.second/i.test(message)) return false;
@@ -909,6 +936,7 @@ export async function requestJevRecall(prepared, connection, headers, signal, fe
     if (!connection) throw Error('Select a Jev connection profile.');
     const { model, state, questions } = prepared.body;
     const direct = connection.provider === 'typesafe';
+    if (prepared.longContext===true && !direct) throw new JevInputLimitError('Long context is available only through TypeSafe direct.');
     if (direct && (connection.endpoint !== TYPESAFE_JEV_ENDPOINT ||
         typeof connection.secretId !== 'string' || !connection.secretId.trim())) throw Error('Select a Jev connection profile.');
     const body = direct ? {
@@ -921,7 +949,7 @@ export async function requestJevRecall(prepared, connection, headers, signal, fe
         model: TYPESAFE_JEV_MODEL,
         messages: [{ role: 'user', content: '.' }],
         stream: false,
-        custom_include_headers: JSON.stringify({ Accept: 'application/json' }),
+        custom_include_headers: JSON.stringify({ Accept: 'application/json', ...(prepared.longContext===true?{[JEV_LONG_CONTEXT_HEADER]:'true'}:{}) }),
         custom_include_body: JSON.stringify({ state: typeof state === 'string' ? state : JSON.stringify(state), questions }),
         custom_exclude_body: JSON.stringify(TYPESAFE_CHAT_FIELDS),
     } : {
