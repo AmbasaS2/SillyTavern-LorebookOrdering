@@ -2,6 +2,12 @@
 
 **← [Back to README](README.md)**
 
+## Unreleased — Direct Jev control polish
+
+- User confirmed a successful live direct TypeSafe connection test. Keep the explicit test button; present saved keys as a fixed visual mask without retrieving secret values. Align key save, test and save status in one row.
+- Remove the experimental label and verbose inline test explanation from direct connection controls. Keep a short usage hint on the test button. Make connection and injection settings collapsible, closed by default for configured connections.
+- Preserve the existing recall and key-storage paths; add offline host coverage of the native direct-response path, the explicit test and subsequent RP injection. Live full RP verification remains separate.
+
 ## Unreleased — Dedicated TypeSafe key entry
 
 - Keep the connection-profile default; add an independent TypeSafe direct mode with native vault key registration and optional synthetic test. Store only the key ID in STLO. New hosts save inactive; legacy hosts restore the previous active Custom ID where available and warn otherwise.
