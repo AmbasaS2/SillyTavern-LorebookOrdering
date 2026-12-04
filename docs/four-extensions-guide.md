@@ -46,7 +46,7 @@ No books yet? First successful collection can create them. Use chat-only assignm
 
 ### ③ ⚖️ Set book budgets
 
-**Extensions → Lorebook Budget Management → Budget → choose and add a lorebook → edit priority score and maximum injection beneath the book name → Save Settings.**
+**Extensions → Lorebook Budget Management → Budget → linked and saved books appear automatically; add other books from the bottom picker → edit priority score and maximum injection → Save Settings.**
 
 <img src="../assets/readme/final/en/ui-budget-manager.svg" width="440" alt="budget manager" />
 
@@ -384,7 +384,7 @@ https://github.com/AmbasaS2/lore-manager
 
 ## ③ 로어북 예산 설정하기
 
-<i>확장 메뉴 → </i><i><b>로어북 예산 관리기 → 예산 관리</b></i><i> → 로어북을 골라 추가 → 이름 아래의 우선 점수와 최대 주입량 편집 → 설정 저장</i>
+<i>확장 메뉴 → </i><i><b>로어북 예산 관리기 → 예산 관리</b></i><i> → 연동·관리 책 자동 표시, 필요한 책은 하단에서 추가 → 우선 점수와 최대 주입량 편집 → 설정 저장</i>
 
 <img src="../assets/readme/final/ko/ko-medium-four-ui-budget-manager-440-blue.svg" width="440" alt="로어북 예산 관리" />
 

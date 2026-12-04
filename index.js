@@ -20,6 +20,7 @@ import { applyJevRecall, fitJevRecall, getJevProfileConnection, getStoredTypeSaf
 
 import { createJevPromptLibrary, mountJevPromptLibrary } from './jevPromptLibrary.mjs';
 import { markStloPopup, priorityGlyph } from './stloPopupLayout.mjs';
+import { createManagerBookIndex } from './stloManagerBookIndex.mjs';
 import { METRICS_VERSION, createUsageTracker, createTokenLedger, summarizeBookBudgets, summarizeFunnel, summarizeScanTrims, summarizeInjection, historyRow } from './jevMetrics.mjs';
 
 function slothToastTitle() {
@@ -3107,7 +3108,38 @@ function mountLorebookBudget(root, worldName = null) {
     const listeners = new AbortController();
     const cards = new Map();
     const byName = new Map();
-    let alive = true, saving = false, serial = 0;
+    const index = createManagerBookIndex(extension_settings[EXTENSION_NAME]?.managerBookIndex);
+    let alive = true, saving = false, serial = 0, mounting = false, indexChanged = false;
+    // Serial metadata reads. A cold legacy check must not retain the entire
+    // book in the manager or populate the host cache for unrelated books.
+    let readTail = Promise.resolve();
+    const reading = new Map();
+    const readMetadata = name => {
+        if (reading.has(name)) return reading.get(name);
+        const read = readTail.then(async () => {
+            if (!alive) return null;
+            const cached = getCachedLorebook(name);
+            if (cached) return structuredClone(cached[EXTENSION_NAME] || {});
+            const response = await fetch('/api/worldinfo/get', {
+                method:'POST', headers:getRequestHeaders(), body:JSON.stringify({name}),
+                cache:'no-store', signal:listeners.signal,
+            });
+            if (!response.ok) throw Error('Could not read lorebook settings.');
+            const data = await response.json();
+            if (!available().has(name) || !data?.entries || typeof data.entries !== 'object' || Array.isArray(data.entries)) throw Error('Invalid lorebook data.');
+            return structuredClone(data[EXTENSION_NAME] || {});
+        }).finally(()=>reading.delete(name));
+        reading.set(name,read);
+        readTail = read.catch(()=>{});
+        return read;
+    };
+    const persistIndex = () => {
+        if (!indexChanged) return;
+        indexChanged = false;
+        (extension_settings[EXTENSION_NAME] ??= {}).managerBookIndex = index.snapshot();
+        saveSettingsDebounced();
+    };
+    const markIndex = changed => { if (changed) indexChanged = true; };
     root.innerHTML = `
         <div class="stlo-section stlo-manager-top">
             <div class="stlo-manager-total-row">
@@ -3120,12 +3152,6 @@ function mountLorebookBudget(root, worldName = null) {
                     <small data-i18n="stlo.manager.filterHelp">Only changes the list of books you can add.</small>
                 </div></details>
             </div>
-            <div class="stlo-option-line">
-                <label class="checkbox_label stlo-checkrow" for="stlo-manager-all">
-                    <input type="checkbox" id="stlo-manager-all" ${linked === null ? 'checked disabled' : ''}>
-                    <span class="checkmark"></span><span data-i18n="stlo.manager.all">Show all lorebooks</span>
-                </label>
-            </div>
         </div>
         <div class="stlo-book-list-heading stlo-book-row">
             <span data-i18n="stlo.manager.columnBook">Lorebook</span>
@@ -3135,6 +3161,15 @@ function mountLorebookBudget(root, worldName = null) {
         </div>
         <div class="stlo-book-cards"></div>
         <small class="stlo-manager-empty" role="status"></small>
+        <small class="stlo-manager-discovery" role="status" hidden></small>
+        <div class="stlo-manager-filter">
+            <div class="stlo-option-line">
+                <label class="checkbox_label stlo-checkrow" for="stlo-manager-all">
+                    <input type="checkbox" id="stlo-manager-all" ${linked === null ? 'checked disabled' : ''}>
+                    <span class="checkmark"></span><span data-i18n="stlo.manager.all">Show all lorebooks</span>
+                </label>
+            </div>
+        </div>
         <div class="stlo-manager-actions">
             <div class="stlo-manager-add-row">
                 <select class="text_pole stlo-manager-add-select" aria-label="Choose a lorebook" data-i18n="[aria-label]stlo.manager.choose"></select>
@@ -3152,19 +3187,22 @@ function mountLorebookBudget(root, worldName = null) {
     const showAll = root.querySelector('#stlo-manager-all');
     const status = root.querySelector('.stlo-manager-status');
     const empty = root.querySelector('.stlo-manager-empty');
+    const discovery = root.querySelector('.stlo-manager-discovery');
     const formatTokens = value => value.toLocaleString(stloDisplayLocale()) + ' ' + tr('tokens', 'tokens');
     root.querySelector('.stlo-manager-total').textContent = totalBudget > 0 ? formatTokens(totalBudget) : '—';
 
     const eligible = () => [...available()].filter(name => showAll.checked || linked === null || linked.has(name));
     let addNames;
-    const hasUnsavedChanges = () => [...cards.values()].some(card => card.dirty);
+    const hasUnsavedChanges = () => [...cards.values()].some(card => card.dirty || card.membershipDirty);
     const updateChanges = (message = '') => {
+        if (mounting) return;
         const dirty = hasUnsavedChanges();
         save.disabled = saving || !dirty || [...cards.values()].some(card => card.loading);
         const statusText = message || (dirty ? tr('Unsaved changes', 'dirtyStatus') : '');
         if (status.textContent !== statusText) status.textContent = statusText;
     };
     const updateChoices = () => {
+        if (mounting) return;
         const names = eligible().filter(name => !byName.has(name));
         let pending = false;
         for (const card of cards.values()) {
@@ -3224,10 +3262,16 @@ function mountLorebookBudget(root, worldName = null) {
             || (modeHasAmount(card.mode.value) && card.budget.value === '');
         if (card.dirty === dirty) return;
         card.dirty = dirty;
-        card.state.textContent = dirty ? tr('Modified', 'modified') : '';
+        card.state.textContent = dirty || card.membershipDirty ? tr('Modified', 'modified') : '';
         updateChanges();
     };
     const removeCard = card => {
+        // A fresh, unsaved unlinked row has no membership to remove.
+        // Explicit removal of a linked or saved book persists immediately.
+        if (card.name && (linked?.has(card.name) || index.contains(card.name))) {
+            markIndex(index.remove(card.name));
+            persistIndex();
+        }
         removeModalListeners(card.editorListeners);
         byName.delete(card.name);
         cards.delete(card.element);
@@ -3235,7 +3279,7 @@ function mountLorebookBudget(root, worldName = null) {
         updateChoices();
         updateChanges();
     };
-    const loadCard = async (card, name) => {
+    const loadCard = async (card, name, suppliedMetadata = null) => {
         if (!alive || card.loading || !name || byName.has(name)) return;
         if (!available().has(name)) {
             updateChoices();
@@ -3253,12 +3297,11 @@ function mountLorebookBudget(root, worldName = null) {
         updateChanges();
         let loadError = '';
         try {
-            // Cached world data can contain thousands of entries. Read only
-            // the STLO metadata and avoid cloning the native entry map.
-            const data = getCachedLorebook(name) ?? await loadWorldInfo(name);
+            const stored = suppliedMetadata ?? await readMetadata(name);
             if (!alive || !cards.has(card.element)) return;
-            if (!data || !available().has(name)) throw Error('Could not load the selected lorebook.');
-            const stored = structuredClone(data[EXTENSION_NAME] || {});
+            if (!stored || !available().has(name)) throw Error('Could not load the selected lorebook.');
+            markIndex(index.observe(name,stored));
+            card.membershipDirty = card.manual && !index.contains(name);
             const settings = { ...DEFAULT_LOREBOOK_SETTINGS, ...stored };
             card.stored = stored;
             card.settings = settings;
@@ -3274,12 +3317,14 @@ function mountLorebookBudget(root, worldName = null) {
             card.priority.parentElement.hidden = false;
             card.mode.closest('.stlo-book-limit').hidden = false;
             card.advanced.hidden = false;
-            card.state.textContent = '';
+            card.state.textContent = card.membershipDirty ? tr('Modified','modified') : '';
         } catch (error) {
+            if (!alive || !cards.has(card.element)) return;
             console.error('🦥 STLO', '[STLO] Could not open book settings:', name, error);
             if (!alive || !cards.has(card.element)) return;
             byName.delete(name);
             card.name = '';
+            card.membershipDirty = false;
             card.title.textContent = '';
             card.state.textContent = '';
             card.picker.hidden = false;
@@ -3294,7 +3339,7 @@ function mountLorebookBudget(root, worldName = null) {
             }
         }
     };
-    const addCard = (initialName = '') => {
+    const addCard = (initialName = '', manual = false, metadata = null) => {
         const element = document.createElement('section');
         element.className = 'stlo-book-card';
         const prefix = 'stlo-book-' + (++serial) + '-';
@@ -3336,14 +3381,14 @@ function mountLorebookBudget(root, worldName = null) {
             priority: element.querySelector('.stlo-book-priority input'), mode: element.querySelector('.stlo-budget-mode-select'),
             budget: element.querySelector('.stlo-budget-number'), preview: element.querySelector('.stlo-budget-preview'),
             advanced: element.querySelector('.stlo-book-advanced'), editorListeners: [], name: '', loading: false,
-            dirty: false, advancedDirty: false,
+            dirty: false, advancedDirty: false, membershipDirty:false, manual,
         };
-        card.remove.title = tr('Remove from editor (does not delete the lorebook)', 'remove');
+        card.remove.title = tr('Remove from the managed list (keeps the lorebook and its settings)', 'remove');
         card.remove.setAttribute('aria-label', card.remove.title);
         applyStloLocale(element);
         cards.set(element, card);
         list.appendChild(element);
-        if (initialName) void loadCard(card, initialName);
+        if (initialName) card.loaded = loadCard(card, initialName, metadata);
         else {
             updateChoices();
             card.picker.focus();
@@ -3358,8 +3403,8 @@ function mountLorebookBudget(root, worldName = null) {
             if (!card.loading) card.priority.focus();
         } else if (available().has(name)) {
             const pending = [...cards.values()].find(row => !row.name);
-            if (pending) void loadCard(pending, name);
-            else addCard(name);
+            if (pending) { pending.manual=true; pending.loaded=loadCard(pending,name); }
+            else addCard(name,true);
         } else {
             updateChanges(missingBook() + ' ' + name);
         }
@@ -3368,7 +3413,8 @@ function mountLorebookBudget(root, worldName = null) {
         if (saving || save.disabled) return;
         const jobs = [];
         for (const card of cards.values()) {
-            if (!card.dirty) continue;
+            if (!card.dirty && !card.membershipDirty) continue;
+            if (!card.initial || !available().has(card.name)) return;
             const next = {};
             let advanced;
             const mode = card.mode.value;
@@ -3402,6 +3448,8 @@ function mountLorebookBudget(root, worldName = null) {
                     if (!await setLorebookSettings(card.name, next, card.stored)) { failed.push(card); continue; }
                     count++;
                 }
+                markIndex(index.remember(card.name));
+                card.membershipDirty = false;
                 Object.assign(card.stored, next);
                 Object.assign(card.settings, next);
                 if (advanced) card.advancedBaseline = advanced;
@@ -3422,6 +3470,7 @@ function mountLorebookBudget(root, worldName = null) {
             message = translate('Settings saved.', 'stlo.jev.settingsSaved');
             toastr.success(message, slothToastTitle());
         } finally {
+            persistIndex();
             saving = false;
             list.inert = false;
             showAll.disabled = linked === null;
@@ -3436,7 +3485,7 @@ function mountLorebookBudget(root, worldName = null) {
         else {
             const card = cardFor(target);
             if (!card) return;
-            if (target === card.picker) { void loadCard(card, target.value); return; }
+            if (target === card.picker) { card.manual=true; card.loaded=loadCard(card,target.value); return; }
             if (target === card.mode) applyBudgetMode(card);
             if (card.advanced.contains(target)) {
                 if (target.dataset.stloField === 'lorebook-order-adjustment-enabled') {
@@ -3474,7 +3523,7 @@ function mountLorebookBudget(root, worldName = null) {
     root.addEventListener('click', async event => {
         if (saving) return;
         const button = event.target.closest?.('button');
-        if (button === add && !add.disabled && addPicker.value) addCard(addPicker.value);
+        if (button === add && !add.disabled && addPicker.value) addCard(addPicker.value,true);
         else if (button === save) void saveAll();
         else if (button?.classList.contains('stlo-book-remove')) {
             const card = cardFor(button);
@@ -3492,15 +3541,58 @@ function mountLorebookBudget(root, worldName = null) {
         }
     }, { signal: listeners.signal });
 
-    const currentBook = getCurrentLorebookName();
-    const eligibleNames = eligible();
-    const initial = worldName || (eligibleNames.includes(currentBook) ? currentBook : eligibleNames[0]);
+    // Normal entry is independent of the native editor selection. Explicit
+    // named slash commands can still open a particular book.
+    const initialNames = index.initial(available(),linked);
+    mounting = true;
+    for (const name of initialNames) addCard(name);
+    if (worldName && available().has(worldName) && !byName.has(worldName)) addCard(worldName,true);
+    mounting = false;
     updateChoices();
-    if (initial) openBook(initial);
-    else updateChanges();
+    updateChanges();
+    // Older installations have no name index. Check uninspected files once
+    // while the manager is open, using only small metadata after each read.
+    const discover = async () => {
+        await Promise.all([...cards.values()].map(card=>card.loaded));
+        if (!alive) return;
+        let failed=false;
+        const pending = [...available()].filter(name=>index.needsInspection(name) && !byName.has(name));
+        if (pending.length) {
+            discovery.textContent=tr('Checking previously saved lorebook settings…','discovering');
+            discovery.hidden=false;
+        }
+        for (const name of pending) {
+            if (!alive) return;
+            if (!available().has(name) || !index.needsInspection(name) || byName.has(name)) continue;
+            try {
+                const stored=await readMetadata(name);
+                if (!alive) return;
+                if (!stored || !available().has(name)) continue;
+                markIndex(index.observe(name,stored));
+                if (index.contains(name) && !byName.has(name)) {
+                    // A failed initial row may already have left an empty
+                    // picker. Reuse it instead of creating a duplicate row.
+                    const emptyCard=[...cards.values()].find(card=>!card.name && !card.loading);
+                    if (emptyCard) emptyCard.loaded=loadCard(emptyCard,name,stored);
+                    else addCard(name,false,stored);
+                }
+            } catch (error) {
+                if (!alive) return;
+                failed=true;
+                stloDebug('STLO legacy book index:',name,error);
+            }
+        }
+        persistIndex();
+        discovery.textContent=failed?tr('Some saved lorebook settings could not be checked. Reopen the manager to retry.','discoveryFailed'):'';
+        discovery.hidden=!failed;
+        updateChoices();
+        updateChanges();
+    };
+    void discover();
     return {
         openBook, hasUnsavedChanges, isBusy: () => saving,
         dispose() {
+            persistIndex();
             alive = false;
             listeners.abort();
             for (const card of cards.values()) removeModalListeners(card.editorListeners);

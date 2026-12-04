@@ -435,6 +435,7 @@ export const popupStyles = `
         .stlo-book-manager .stlo-book-group-callout .stlo-group-card { background:transparent; }
         .stlo-book-manager .stlo-book-vector { display:flex; flex-direction:column; gap:4px; width:100%; min-width:0; margin-top:4px; }
         .stlo-book-manager .stlo-book-vector input { width:min(100%,156px) !important; margin:0 !important; }
+        .stlo-book-manager .stlo-manager-filter { width:100%; min-width:0; margin-block-start:2px; }
         .stlo-book-manager .stlo-manager-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; width:100%; margin-block-start:2px; }
         .stlo-book-manager .stlo-manager-add-row { display:contents; }
         .stlo-book-manager .stlo-manager-add-select { grid-column:1/-1; }
