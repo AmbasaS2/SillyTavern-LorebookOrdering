@@ -2497,19 +2497,17 @@ function mountJevSettings(panel, listeners, isOpen) {
                 </div>
                 ${HAS_WORLDINFO_SCAN_DONE ? `
                 <div class="world_entry_form_control stlo-section stlo-jev-shared">
-                    <div class="stlo-jev-help-line">
-                        <h4><span data-i18n="stlo.jev.injectionSettings">Jev injection settings</span><small class="stlo-jev-inline-note" data-i18n="stlo.jev.sharedScopeLabel">Shared settings</small></h4>
-                        ${infoHelp('stlo.jev.sharedScope', 'These settings apply to every character and group chat that uses Jev.')}
-                    </div>
+                    <details id="stlo-jev-shared" class="stlo-jev-disclosure" ${getJevConnection() ? '' : 'open'}>
+                    <summary title="These settings apply to every character and group chat that uses Jev." data-i18n="[title]stlo.jev.sharedScope"><span data-i18n="stlo.jev.injectionSettings">Jev connection and injection settings</span><small class="stlo-jev-inline-note" data-i18n="stlo.jev.sharedScopeLabel">Shared settings</small></summary>
+                    <div class="stlo-jev-shared-body">
                     <div class="stlo-jev-fields stlo-jev-shared-fields">
-                        <div class="stlo-jev-field"><label for="stlo-jev-connection-method" data-i18n="stlo.jev.connectionMethod">Connection method</label><select id="stlo-jev-connection-method" class="text_pole textarea_compact"><option value="profile" data-i18n="stlo.jev.connectionProfileMode">Connection profile</option><option value="direct" data-i18n="stlo.jev.directProfile">TypeSafe direct (experimental)</option></select></div>
-                        <div id="stlo-jev-profile-row" class="stlo-jev-field"><div class="stlo-field-heading"><label for="stlo-jev-profile" data-i18n="stlo.jev.profile">Jev connection profile</label>${infoHelp('stlo.jev.keyHelp', 'NanoGPT Custom profiles and native NanoGPT profiles with a saved key (on compatible SillyTavern builds). The subscription endpoint never uses balance; use a Subscription only key as an extra safeguard. Native profiles use the standard API. It may charge your balance depending on key and account settings. STLO never switches endpoints automatically or inherits the RP billing override. For direct Jev, save a separate Custom profile with base URL https://api.typesafe.ai/v1/systemone, bearer authentication, model jev-1.14.0 and your stored Custom TypeSafe key. No server plugin. This experimental route uses SillyTavern\'s legacy Custom transport.')}</div><select id="stlo-jev-profile" class="text_pole textarea_compact"><option value="" data-i18n="stlo.jev.chooseProfile">Select a profile</option></select></div>
+                        <div class="stlo-jev-field"><label for="stlo-jev-connection-method" data-i18n="stlo.jev.connectionMethod">Connection method</label><select id="stlo-jev-connection-method" class="text_pole textarea_compact"><option value="profile" data-i18n="stlo.jev.connectionProfileMode">Connection profile</option><option value="direct" data-i18n="stlo.jev.directProfile">TypeSafe direct</option></select></div>
+                        <div id="stlo-jev-profile-row" class="stlo-jev-field"><div class="stlo-field-heading"><label for="stlo-jev-profile" data-i18n="stlo.jev.profile">Jev connection profile</label>${infoHelp('stlo.jev.keyHelp', 'NanoGPT Custom profiles and native NanoGPT profiles with a saved key (on compatible SillyTavern builds). The subscription endpoint never uses balance; use a Subscription only key as an extra safeguard. Native profiles use the standard API. It may charge your balance depending on key and account settings. STLO never switches endpoints automatically or inherits the RP billing override. TypeSafe direct also accepts a saved Custom profile using https://api.typesafe.ai/v1/systemone, bearer authentication, model jev-1.14.0 and a TypeSafe key. No server plugin is required.')}</div><select id="stlo-jev-profile" class="text_pole textarea_compact"><option value="" data-i18n="stlo.jev.chooseProfile">Select a profile</option></select></div>
                         <div id="stlo-jev-direct-key-row" class="stlo-jev-field" hidden>
                             <div class="stlo-field-heading"><label for="stlo-jev-direct-key" data-i18n="stlo.jev.directKey">TypeSafe API key</label>${infoHelp('stlo.jev.directKeyHelp', 'The key is stored in SillyTavern, not in STLO settings. Save the key, test if desired, then save settings.')}</div>
-                            <input id="stlo-jev-direct-key" type="password" class="text_pole textarea_compact" autocomplete="new-password" spellcheck="false" maxlength="4096">
-                            <div class="stlo-jev-actions"><button type="button" id="stlo-jev-direct-key-save" class="menu_button" data-i18n="stlo.jev.directKeySave">Save key</button><small id="stlo-jev-direct-key-status" role="status"></small></div>
+                            <input id="stlo-jev-direct-key" type="password" class="text_pole textarea_compact" autocomplete="new-password" spellcheck="false" maxlength="4096" aria-describedby="stlo-jev-direct-key-status">
                         </div>
-                        <div id="stlo-jev-direct-test-row" class="stlo-jev-field" hidden><div class="stlo-jev-actions"><button type="button" id="stlo-jev-direct-test" class="menu_button" data-i18n="stlo.jev.directTest">Test direct connection</button></div><small data-i18n="stlo.jev.directTestHelp">Sends one small synthetic TypeSafe request; provider charges may apply. No chat or lore is sent.</small></div>
+                        <div id="stlo-jev-direct-test-row" class="stlo-jev-actions stlo-jev-key-actions" hidden><button type="button" id="stlo-jev-direct-key-save" class="menu_button" data-i18n="stlo.jev.directKeySave">Save key</button><button type="button" id="stlo-jev-direct-test" class="menu_button" data-i18n="stlo.jev.directTest">Test direct connection</button><small id="stlo-jev-direct-key-status" role="status"></small></div>
                         <div class="stlo-jev-field"><div class="stlo-field-heading"><label for="stlo-jev-budget" data-i18n="stlo.jev.budget">Total Jev injection budget (tokens)</label>${infoHelp('stlo.jev.budgetHelp', 'Maximum lore tokens admitted across Jev-managed books, including always-on entries. World Info and individual book limits still apply.')}</div><input type="number" id="stlo-jev-budget" class="text_pole textarea_compact" min="1" step="1" aria-describedby="stlo-jev-budget-brief" value="${normalizeJevBudget(extension_settings[EXTENSION_NAME]?.jevBudget)}"><small id="stlo-jev-budget-brief" data-i18n="stlo.jev.budgetBrief">Maximum injected lore, including always-on entries.</small></div>
                     </div>
                 <fieldset class="stlo-jev-mode-options">
@@ -2535,6 +2533,7 @@ function mountJevSettings(panel, listeners, isOpen) {
 With two-stage reading, only the first pass is estimated.</small>
                 </div>
                 ${jevReadingOptions(jevOptions.readingMode)}
+                    </div></details>
                 </div>
                 <div class="world_entry_form_control stlo-section stlo-jev-advanced-section">
                 <details class="stlo-jev-advanced" id="stlo-jev-advanced"><summary data-i18n="stlo.jev.advanced">Advanced Jev settings</summary><div class="stlo-jev-advanced-body">
@@ -2608,7 +2607,7 @@ With two-stage reading, only the first pass is estimated.</small>
         const connection = getJevProfileConnection(candidate, getContext().customProviders?.apiVersion === 1);
         if (connection) {
             connections.set(connection.id, connection);
-            const billing = connection.provider === 'typesafe' ? tr('TypeSafe direct (experimental)', 'directProfile')
+            const billing = connection.provider === 'typesafe' ? tr('TypeSafe direct', 'directProfile')
                 : connection.subscriptionOnly ? tr('Subscription only', 'subscriptionOnly')
                     : tr('Balance may be charged', 'balancePossible');
             profile.add(new Option((connection.name || connection.id) + ' · ' + billing, connection.id));
@@ -2628,6 +2627,7 @@ With two-stage reading, only the first pass is estimated.</small>
     const keyStatus = field('direct-key-status');
     const directTestRow = field('direct-test-row');
     const directTest = field('direct-test');
+    directTest.title = tr('Connection check (1 request; usage may apply).', 'directTestHelp');
     let directTestBusy = false;
     const inactiveWriteSupported = () => getContext().customProviders?.apiVersion === 1;
     const storedDirect = () => getStoredTypeSafeJevConnection(extension_settings[EXTENSION_NAME]?.jevDirectSecretId);
@@ -2739,6 +2739,11 @@ With two-stage reading, only the first pass is estimated.</small>
         if (directKeyRow.hidden === directMode) directKeyRow.hidden = !directMode;
         if (!directMode && directKey.value) directKey.value = '';
         if (directTestRow.hidden !== hideTest) directTestRow.hidden = hideTest;
+        if (keySave.hidden === directMode) keySave.hidden = !directMode;
+        if (keyStatus.hidden === directMode) keyStatus.hidden = !directMode;
+        // Only a fixed visual mask: never retrieve, populate or submit the saved secret.
+        const keyMask = keyStored ? '••••••••••••' : '';
+        if (directKey.placeholder !== keyMask) directKey.placeholder = keyMask;
         if (connectionMethod.disabled !== busy) connectionMethod.disabled = busy;
         if (profile.disabled !== busy) profile.disabled = busy;
         if (directKey.disabled !== busy) directKey.disabled = busy;
