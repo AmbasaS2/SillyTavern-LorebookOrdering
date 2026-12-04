@@ -44,7 +44,7 @@ function makeCard(name,world=''){
 function configure(caseId,home){
  for(const dir of ['characters','chats/Mara','chats/Nora','worlds','extensions','groups','group chats','OpenAI Settings','themes','User Avatars'])fs.mkdirSync(path.join(home,dir),{recursive:true});
  fs.writeFileSync(path.join(home,'characters',avatar),makeCard('Mara',caseId==='manager-list'?aBook:''));
- fs.writeFileSync(path.join(home,'characters',other),makeCard('Nora'));
+ fs.writeFileSync(path.join(home,'characters',other),makeCard('Nora',caseId==='manager-list'?unconfigured:''));
  fs.copyFileSync(path.join(host,'default/content/user-default.png'),path.join(home,'User Avatars','user-default.png'));
  fs.copyFileSync(path.join(host,'default/content/presets/openai/Default.json'),path.join(home,'OpenAI Settings','Default.json'));
  fs.copyFileSync(path.join(host,'default/content/themes/Dark Lite.json'),path.join(home,'themes','Dark Lite.json'));
@@ -63,9 +63,13 @@ function configure(caseId,home){
  // Existing cases exercise an already initialized manager. B is an explicitly
  // removed book so it remains available in the picker without auto-listing.
  if(caseId!=='manager-list')s.extension_settings.stlo.managerBookIndex={version:1,saved:[aBook],excluded:[bBook],inspected:[aBook,bBook]};
+ if(caseId==='manager-list')s.extension_settings.stlo.managerBookIndex={version:1,saved:[aBook,oldSaved],excluded:[linkedThird],inspected:[aBook,oldSaved,linkedThird]};
  if(caseId==='direct')Object.assign(s.extension_settings.stlo,{jevConnectionMode:'direct',jevDirectSecretId:'direct-fixture-secret'});
  s.world_info_settings={...s.world_info_settings,world_info_budget:50,world_info_recursive:false,world_info:{globalSelect:caseId==='group'?[aBook]:[],charLore:caseId==='group'||caseId==='au'?[]:[{name:'Mara',extraBooks:[aBook]}]}};
- if(caseId==='manager-list')s.world_info_settings.world_info.charLore=[{name:'Mara',extraBooks:[aBook,bBook,linkedThird]}];
+ if(caseId==='manager-list'){
+   s.world_info_settings.world_info.charLore=[{name:'Mara',extraBooks:[aBook,bBook,linkedThird]}];
+   s.world_info_settings.world_info.globalSelect=[oldSaved];
+ }
  const a={stlo:{jevRecall:true,budgetMode:'fixed',budget:500},entries:Object.fromEntries(harbor.map(e=>[e.uid,e]))};
  if(caseId==='group')a.stlo.characterOverrides={Mara:{budgetMode:'fixed',budget:45},Nora:{budgetMode:'fixed',budget:500}};
  write(path.join(home,'worlds',aBook+'.json'),a);
@@ -81,8 +85,8 @@ function configure(caseId,home){
  fs.writeFileSync(path.join(home,'chats/Mara',baseChat+'.jsonl'),chat(caseId==='au'?aBook:null));
  fs.writeFileSync(path.join(home,'chats/Mara',altChat+'.jsonl'),chat(bBook));
  fs.writeFileSync(path.join(home,'chats/Nora',baseChat+'.jsonl'),chat(null));
- if(caseId==='group'){
-   s.active_character=null;s.active_group=groupId;
+ if(caseId==='group'||caseId==='manager-list'){
+   if(caseId==='group'){s.active_character=null;s.active_group=groupId;}
    write(path.join(home,'groups',groupId+'.json'),{id:groupId,name:'Synthetic group',members:[avatar,other],allow_self_responses:true,activation_strategy:1,generation_mode:0,disabled_members:[],chat_id:groupChat,chats:[groupChat],auto_mode_delay:5,fav:false,date_last_chat:Date.now()});
    fs.writeFileSync(path.join(home,'group chats',groupChat+'.jsonl'),chat(null,true));
  }
@@ -386,45 +390,75 @@ try{
        const dialog=page.locator('dialog[open]').filter({has:page.locator('#stlo-settings-title')});
        const books=budget.locator('.stlo-book-card');
        const row=name=>books.filter({has:page.locator('.stlo-book-title').filter({hasText:name})});
-       // The native editor selection must not be interpreted as a link.
+       const picker=budget.locator('.stlo-manager-add-select');
+       const add=budget.locator('.stlo-manager-add');
+       const save=budget.locator('.stlo-manager-save');
+       const titles=()=>books.locator('.stlo-book-title').allTextContents();
+       const names=()=>picker.locator('option').evaluateAll(options=>options.map(o=>o.value).filter(Boolean));
+       const currentIndex=()=>stlo().managerBookIndex?.scopes?.['character:'+avatar];
+       const open=async expected=>{
+         await page.locator('#stlo_budget_menu_item').evaluate(button=>button.click());
+         await page.waitForFunction(n=>document.querySelectorAll('#stlo-panel-budget .stlo-book-card .stlo-book-priority:not([hidden]) input').length===n,expected);
+       };
+       const close=async()=>{await dialog.locator('.popup-button-ok').click();await dialog.waitFor({state:'hidden'});};
+       const switchTo=async who=>{
+         await page.evaluate(async ({who,baseChat})=>{
+           const c=SillyTavern.getContext(),i=c.characters.findIndex(x=>x.avatar===who);
+           await c.selectCharacterById(i,{switchMenu:false});
+           if(c.getCurrentChatId()!==baseChat)await c.openCharacterChat(baseChat);
+         },{who,baseChat});
+         await page.waitForFunction(who=>{const c=SillyTavern.getContext();return c.groupId==null&&c.characters[c.characterId]?.avatar===who;},who);
+       };
+       // Native editor selection and v1 saved/excluded metadata must not affect membership.
        await page.evaluate(async name=>{
          const wi=await import('/scripts/world-info.js');
          const select=document.querySelector('#world_editor_select');
          if(!select||!wi.world_names.includes(name))throw Error('fixture editor selector missing');
          select.value=String(wi.world_names.indexOf(name));
        },unconfigured);
-       const open=async expected=>{
-         await page.locator('#stlo_budget_menu_item').evaluate(button=>button.click());
-         await page.waitForFunction(n=>document.querySelectorAll('#stlo-panel-budget .stlo-book-card .stlo-book-priority:not([hidden]) input').length===n,expected);
-         await budget.locator('.stlo-manager-discovery').waitFor({state:'hidden'});
-       };
-       const close=async()=>{await dialog.locator('.popup-button-ok').click();await dialog.waitFor({state:'hidden'});};
-       const titles=()=>books.locator('.stlo-book-title').allTextContents();
        const allFiles=[aBook,bBook,linkedThird,oldSaved,unconfigured];
        const original=Object.fromEntries(allFiles.map(name=>[name,read(path.join(home,'worlds',name+'.json'))]));
        const originalLinks=structuredClone(read(sf).world_info_settings.world_info);
        const originalShared=structuredClone(stlo());
-       const assertResetFiles=()=>{
+       const assertFiles=reset=>{
          for(const name of allFiles){
            const expected=structuredClone(original[name]);
-           if([bBook,oldSaved].includes(name))delete expected.stlo;
-           assert.deepEqual(read(path.join(home,'worlds',name+'.json')),expected,'reset must only remove selected STLO metadata');
+           if(reset&&name===oldSaved)delete expected.stlo;
+           assert.deepEqual(read(path.join(home,'worlds',name+'.json')),expected,'only explicit non-linked reset may change STLO metadata');
          }
-         assert.deepEqual(read(sf).world_info_settings.world_info,originalLinks,'reset must not unlink books');
+         assert.deepEqual(read(sf).world_info_settings.world_info,originalLinks,'manager must not unlink books');
          const {managerBookIndex,...shared}=stlo(),{managerBookIndex:oldIndex,...sharedBefore}=originalShared;
-         assert.deepEqual(shared,sharedBefore,'reset must not modify shared Jev settings');
+         assert.deepEqual(shared,sharedBefore,'manager must not modify shared Jev settings');
        };
-       await open(4);
-       assert.deepEqual(new Set(await titles()),new Set([aBook,bBook,linkedThird,oldSaved]));
-       assert.equal(await books.count(),4,'duplicate linked or saved book');
+       await open(3);
+       assert.deepEqual(new Set(await titles()),new Set([aBook,bBook,linkedThird]));
+       assert.equal(await books.count(),3);
        assert.equal(await budget.locator('#stlo-manager-protect').count(),0);
        assert.equal(await budget.locator('#stlo-manager-all').evaluate(input=>input.closest('.stlo-manager-filter').nextElementSibling.classList.contains('stlo-manager-actions')),true);
-       assert.equal(await row(oldSaved).locator('.stlo-budget-number').inputValue(),'3456');
        assert.equal(await budget.locator('.stlo-book-advanced-body > *').count(),0);
-       for(let n=0;n<30&&!stlo().managerBookIndex?.inspected.includes(unconfigured);n++)await pause(200);
-       assert.ok(stlo().managerBookIndex?.saved.includes(oldSaved));
-       assert.ok(stlo().managerBookIndex?.inspected.includes(unconfigured));
-       // Real mouse movement: no DOM reorder until pointerup, then persist only display order.
+       for(const name of [aBook,bBook,linkedThird]){
+         const lock=row(name).locator('.stlo-book-remove');
+         assert.equal(await lock.isDisabled(),true);
+         assert.equal(await lock.locator('.fa-lock').count(),1);
+         await lock.evaluate(button=>button.dispatchEvent(new MouseEvent('click',{bubbles:true})));
+       }
+       assert.equal(await books.count(),3,'linked book cannot be removed even by delegated click');
+       assert.deepEqual(await names(),[oldSaved],'default picker offers the active global book only');
+       await budget.locator('#stlo-manager-all').check();
+       assert.ok((await names()).includes(unconfigured));
+       assert.equal(await books.count(),3,'show-all must not add rows');
+       await budget.locator('#stlo-manager-all').uncheck();
+       await picker.selectOption(oldSaved);
+       await add.click();
+       await row(oldSaved).locator('.stlo-book-priority input').waitFor();
+       assert.equal(await row(oldSaved).locator('.stlo-budget-number').inputValue(),'3456');
+       assert.equal(await row(oldSaved).locator('.stlo-book-remove').isEnabled(),true);
+       assert.equal(await save.isEnabled(),true,'adding saved metadata still requires explicit membership save');
+       await save.click();
+       await page.waitForFunction(()=>document.querySelector('.stlo-manager-status')?.textContent.includes('Settings saved'));
+       for(let n=0;n<30&&!currentIndex()?.added.includes(oldSaved);n++)await pause(200);
+       assert.ok(currentIndex()?.added.includes(oldSaved));
+       assertFiles(false);
        const beforeDrag=await titles();
        const drag=async (from,to,after=false,touch=false)=>{
          const handle=row(from).locator('.stlo-book-drag');
@@ -452,15 +486,18 @@ try{
        await drag(oldSaved,beforeDrag[0]);
        assert.equal((await titles())[0],oldSaved);
        assert.equal(await books.locator('[data-stlo-drop]').count(),0);
-       assert.equal(await row(oldSaved).locator('.stlo-budget-number').inputValue(),'3456');
-       for(let n=0;n<30&&stlo().managerBookIndex?.order?.[0]!==oldSaved;n++)await pause(200);
-       assert.equal(stlo().managerBookIndex.order[0],oldSaved);
+       for(let n=0;n<30&&currentIndex()?.order[0]!==oldSaved;n++)await pause(200);
+       assert.equal(currentIndex().order[0],oldSaved);
        const mouseOrder=await titles();
        await close();
-       await openPage();
+       await switchTo(other);
+       await open(1);
+       assert.deepEqual(await titles(),[unconfigured],'other character must not inherit prior rows');
+       assert.equal(await row(unconfigured).locator('.stlo-book-remove').isDisabled(),true);
+       await close();
+       await switchTo(avatar);
        await open(4);
-       assert.deepEqual(await titles(),mouseOrder);
-       // Touch uses the same handle and does not require native HTML drag/drop.
+       assert.deepEqual(await titles(),mouseOrder,'original character restores only its own extras and order');
        await page.setViewportSize({width:390,height:900});
        await drag(mouseOrder[0],mouseOrder[1],true,true);
        assert.equal((await titles())[1],oldSaved);
@@ -472,56 +509,48 @@ try{
        await row(oldSaved).locator('.stlo-book-remove').click();
        await confirmReset.locator('.popup-button-cancel').click();
        assert.equal(await row(oldSaved).count(),1);
-       assert.deepEqual(read(path.join(home,'worlds',oldSaved+'.json')),original[oldSaved]);
-       await row(bBook).locator('.stlo-book-remove').click();
-       await confirmReset.locator('.popup-button-ok').click();
-       await row(bBook).waitFor({state:'detached'});
+       assertFiles(false);
        await row(oldSaved).locator('.stlo-book-remove').click();
        await confirmReset.locator('.popup-button-ok').click();
        await row(oldSaved).waitFor({state:'detached'});
-       assertResetFiles();
-       for(let n=0;n<30&&stlo().managerBookIndex?.excluded.length!==2;n++)await pause(200);
-       assert.deepEqual(new Set(stlo().managerBookIndex.excluded),new Set([bBook,oldSaved]));
-       assert.equal(await books.count(),2);
+       for(let n=0;n<30&&currentIndex()?.added.includes(oldSaved);n++)await pause(200);
+       assert.ok(!currentIndex().added.includes(oldSaved));
+       assertFiles(true);
        await close();
        await openPage();
-       await open(2);
-       assert.deepEqual(new Set(await titles()),new Set([aBook,linkedThird]));
-       const picker=budget.locator('.stlo-manager-add-select');
-       assert.equal(await picker.locator('option').evaluateAll(options=>options.map(o=>o.value)).then(a=>a.includes(bBook)),true);
-       assert.equal(await picker.locator('option').evaluateAll(options=>options.map(o=>o.value)).then(a=>a.includes(oldSaved)),false);
-       await budget.locator('#stlo-manager-all').check();
+       await open(3);
+       assert.deepEqual(new Set(await titles()),new Set([aBook,bBook,linkedThird]));
        await picker.selectOption(oldSaved);
-       await budget.locator('.stlo-manager-add').click();
+       await add.click();
        await row(oldSaved).locator('.stlo-book-priority input').waitFor();
        assert.equal(await row(oldSaved).locator('.stlo-book-priority input').inputValue(),'3');
        assert.equal(await row(oldSaved).locator('.stlo-budget-mode-select').inputValue(),'default');
        assert.equal(await row(oldSaved).locator('.stlo-budget-number').isVisible(),false);
        await row(oldSaved).locator('.stlo-book-advanced > summary').click();
        await row(oldSaved).locator('.stlo-book-order-budget').waitFor();
-       assert.equal(await row(oldSaved).locator('[data-stlo-field="stlo-always-on-protect"]').isChecked(),true,'legacy shared default remains');
+       assert.equal(await row(oldSaved).locator('[data-stlo-field="stlo-always-on-protect"]').isChecked(),true);
        assert.equal(await row(oldSaved).locator('[data-stlo-field="stlo-jev-book-reading-mode-inherit"]').isChecked(),true);
        assert.equal(await row(oldSaved).locator('[data-stlo-field="lorebook_random_trim"]').isChecked(),false);
-       assert.equal(await budget.locator('.stlo-manager-save').isEnabled(),true);
-       await budget.locator('.stlo-manager-save').click();
+       await save.click();
        await page.waitForFunction(()=>document.querySelector('.stlo-manager-status')?.textContent.includes('Settings saved'));
-       for(let n=0;n<30&&!stlo().managerBookIndex?.saved.includes(oldSaved);n++)await pause(200);
-       assert.ok(stlo().managerBookIndex.saved.includes(oldSaved));
-       assert.ok(!stlo().managerBookIndex.excluded.includes(oldSaved));
+       for(let n=0;n<30&&!currentIndex()?.added.includes(oldSaved);n++)await pause(200);
+       assert.ok(currentIndex().added.includes(oldSaved));
        await close();
-       await openPage();
-       await open(3);
-       assert.deepEqual(new Set(await titles()),new Set([aBook,linkedThird,oldSaved]));
+       await open(4);
        assert.equal(await row(oldSaved).locator('.stlo-book-priority input').inputValue(),'3');
-       assert.equal(await row(oldSaved).locator('.stlo-budget-mode-select').inputValue(),'default');
-       assertResetFiles();
+       assertFiles(true);
+       await close();
+       await page.evaluate(async groupId=>{await (await import('/scripts/group-chats.js')).openGroupById(groupId);},groupId);
+       await page.waitForFunction(id=>String(SillyTavern.getContext().groupId)===id,groupId);
+       await open(4);
+       assert.deepEqual(new Set(await titles()),new Set([aBook,bBook,linkedThird,unconfigured]),'group shows member links, not character extras');
+       assert.equal(await books.locator('.stlo-book-remove:disabled').count(),4);
+       await close();
        result.resetPreservesLoreAndLinks=true;
-       result.resetBooks=[bBook,oldSaved];
+       result.managerList={scope:'character:'+avatar,index:stlo().managerBookIndex,otherCharacterIsolated:true,groupLinksProtected:true};
        assert.equal(result.decisions.length,0);
        assert.equal(result.rp.length,0);
        baseline=JSON.stringify(stlo());
-       result.managerList={titles:await titles(),index:stlo().managerBookIndex};
-       await close();
      }else if(caseId==='settings'){
        const dialog=page.locator('dialog[open]').filter({has:page.locator('#stlo-settings-title')});
        const budget=page.locator('#stlo-panel-budget');
