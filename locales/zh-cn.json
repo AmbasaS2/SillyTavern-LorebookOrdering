@@ -439,5 +439,18 @@
   "stlo.jev.readingModeSummaryDescription": "根据标题和 Summary/Result 进行选择。",
   "stlo.jev.readingModeTwoStageDescription": "先用摘要筛选候选，再阅读原文作最终选择。",
   "stlo.manager.reorder": "拖动或使用上下方向键调整书籍顺序（仅显示顺序）",
-  "stlo.manager.linkedLocked": "已关联当前角色或群组：不可移除或重置"
+  "stlo.manager.linkedLocked": "已关联当前角色或群组：不可移除或重置",
+  "stlo.report.totalActivated": "全部激活",
+  "stlo.report.additionalActivated": "额外激活",
+  "stlo.report.scanExcluded": "预算排除",
+  "stlo.report.alwaysOnGroup": "常驻激活",
+  "stlo.report.additionalGroup": "额外激活",
+  "stlo.report.entryCount": "${0} 项",
+  "stlo.report.tokensUnmeasured": "令牌未计量",
+  "stlo.report.entriesUnmeasured": "${0} 项未计量",
+  "stlo.report.incompleteMemories": "无法识别部分已激活条目。",
+  "stlo.report.jevActivated": "Jev 实际激活",
+  "stlo.report.recentShort": "最近运行",
+  "stlo.report.historyScope": "当前聊天 · 当前会话",
+  "stlo.report.activatedLoreFullText": "已激活条目 · 全文令牌"
 }

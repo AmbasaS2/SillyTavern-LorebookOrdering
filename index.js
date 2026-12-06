@@ -416,14 +416,19 @@ function reportNode(parent,tag,className,text){
     parent?.append(node);
     return node;
 }
-function makeReportSection(panel,label,open=false){
+function makeReportSection(panel,label,open=false,description){
     const details=reportNode(panel,'details','stlo-report-section');
     details.open=open;
-    reportNode(details,'summary','',label);
+    const summary=reportNode(details,'summary','');
+    if(description){
+        const identity=reportNode(summary,'span','stlo-report-summary-identity');
+        reportNode(identity,'span','',label);
+        reportNote(identity,description);
+    }else summary.textContent=label;
     return reportNode(details,'div','stlo-report-section-body');
 }
-function lazyReportSection(panel,label,render){
-    const body=makeReportSection(panel,label);
+function lazyReportSection(panel,label,render,description){
+    const body=makeReportSection(panel,label,false,description);
     const details=body.parentElement;
     details.ontoggle=()=>{
         if(!details.open)return;
@@ -485,33 +490,64 @@ function reportZeroBudgetExclusions(report){
     const fields=['rejectedBook','rejectedJev','rejectedWorld','scanBudgetBook','scanBudgetJev','scanBudgetWorld'];
     return report.activationObserved===true&&fields.every(key=>report[key]===0);
 }
-function appendReportOverview(panel,report,budgetOnly){
+// Display only the already-observed rows; do not rescan or tokenize.
+function collectReportMemories(report){
+    if(report?.activationObserved!==true||!Array.isArray(report.memories))return null;
+    const groups=[{constant:true,entries:[],known:0,unknown:0},{constant:false,entries:[],known:0,unknown:0}];
+    for(const entry of report.memories){
+        const group=groups[entry.constant===true?0:1];
+        group.entries.push(entry);
+        if(Number.isFinite(entry.tokens))group.known+=entry.tokens;
+        else group.unknown++;
+    }
+    return {groups,complete:Number.isFinite(report.totalActivated)&&report.totalActivated===report.memories.length};
+}
+function reportEntryCount(count){
+    return tKey('stlo.report.entryCount','${0} entries',reportNum(count));
+}
+function reportMemoryTokens(group){
+    if(group.unknown&&group.unknown===group.entries.length)return reportLabel('tokensUnmeasured','Tokens unmeasured');
+    const measured=reportNum(group.known)+' '+reportLabel('tokens','tokens');
+    return group.unknown?measured+' · '+tKey('stlo.report.entriesUnmeasured','${0} entries unmeasured',reportNum(group.unknown)):measured;
+}
+function appendReportOverview(panel,report,budgetOnly,grouped){
     const status=budgetOnly?(report.phase==='cancelled'?jevStatusLabel('cancelled'):translate('Budget check complete','stlo.metrics.budgetComplete')):jevStatusLabel(report?.phase);
     const overview=reportNode(panel,'section','stlo-report-overview');
     if(!report){reportNote(overview,status);return;}
+    const summary=reportNode(overview,'div','stlo-report-summary-grid');
+    const metrics=[
+        [reportLabel('totalActivated','Total activated'),report.activationObserved===true?report.totalActivated:null],
+        [reportLabel('additionalActivated','Additional activated'),grouped?.complete?grouped.groups[1].entries.length:null],
+        [reportLabel('scanExcluded','Budget exclusions'),report.activationObserved===true?report.totalScanDropped:null,translate('All STLO scan budget exclusions','stlo.metrics.allScanExclusions')],
+    ];
+    for(const [label,value,description] of metrics){
+        const measured=Number.isFinite(value);
+        const tally=reportStat(summary,label,measured?reportNum(value):'—');
+        if(!measured)tally.setAttribute('title',reportNum(null));
+        if(description)tally.parentElement.setAttribute('title',description);
+    }
     const line=reportNode(overview,'div','stlo-report-status');
-    const hero=reportNode(line,'div','stlo-report-hero');
-    const activated=budgetOnly?(report.activationObserved===true?report.totalActivated:null):reportActivation(report);
-    reportNode(hero,'strong','',reportNum(activated));
-    reportNode(hero,'span','',budgetOnly?translate('All activated lore entries','stlo.metrics.allActivated'):Number.isFinite(activated)?reportLabel('activated','Memories activated'):reportLabel('activatedShort','Activated'));
+    if(budgetOnly){
+        const mode=reportNote(line,'Jev · '+translate('Off','stlo.jev.off'));
+        mode.title=translate('Jev is off. Only existing lore budget checks are reported.','stlo.metrics.budgetOnlyHelp');
+    }else if(Number.isFinite(report.candidates)){
+        reportNote(line,reportNum(report.candidates)+' '+reportLabel('candidates','candidates'));
+    }
     const completion=reportNode(line,'div',report.phase==='done'?'stlo-report-time stlo-report-done':'stlo-report-time');
     if(Number.isFinite(report.elapsedMs))reportNode(completion,'span','',reportSeconds(report.elapsedMs));
     reportNode(completion,'span','',Number.isFinite(report.elapsedMs)?' · '+status:status);
-    if(!budgetOnly&&Number.isFinite(report.candidates))
-        reportNote(hero,'/ '+reportNum(report.candidates)+' '+reportLabel('candidates','candidates'));
-    if(budgetOnly){
-        reportNote(overview,translate('Jev is off. Only existing lore budget checks are reported.','stlo.metrics.budgetOnlyHelp'));
-        reportLine(overview,translate('All STLO scan budget exclusions','stlo.metrics.allScanExclusions'),reportNum(report.totalScanDropped));
-        return;
-    }
+    if(budgetOnly)return;
     const funnel=reportNode(overview,'div','stlo-report-funnel');
     const stages=[
         [reportLabel('assessed','Assessed'),report.assessed],
         [reportLabel('chosen','Jev selected'),report.selected],
         [reportLabel('accepted','Within budget'),report.accepted],
-        [reportLabel('activatedShort','Activated'),activated],
+        [reportLabel('jevActivated','Jev activated'),reportActivation(report)],
     ];
-    for(const [label,value] of stages)reportStat(funnel,label,reportNum(value));
+    for(const [label,value] of stages){
+        const tally=reportStat(funnel,label,Number.isFinite(value)?reportNum(value):'—');
+        if(!Number.isFinite(value))tally.setAttribute('title',reportNum(null));
+    }
     if(reportZeroBudgetExclusions(report))reportNote(overview,reportLabel('noBudgetExclusions','No budget exclusions'));
     else if(report.activationObserved===false)reportNote(overview,translate('Provisional final scan; actual activation not confirmed.','stlo.metrics.provisional'));
 }
@@ -577,19 +613,14 @@ function appendReportRP(panel,report){
         if(rp.measured!==rp.confirmed)reportNote(block,reportLabel('rpMeasured','Measured entries')+': '+reportNum(rp.measured)+' / '+reportNum(rp.confirmed));
     }
 }
-function appendActivatedTotals(panel,report){
-    if(report.activationObserved!==true||!Array.isArray(report.memories))return;
-    const totals=[{known:0,unknown:0},{known:0,unknown:0}];
-    for(const entry of report.memories){
-        const total=totals[entry.constant===true?0:1];
-        if(Number.isFinite(entry.tokens))total.known+=entry.tokens;
-        else total.unknown++;
-    }
+function appendActivatedTotals(panel,grouped){
+    if(!grouped)return;
     const labels=[reportLabel('constantTokens','Always-on lore · full-text tokens'),reportLabel('additionalTokens','Additional activated lore · full-text tokens')];
-    totals.forEach(({known,unknown},i)=>reportLine(panel,labels[i],unknown
-        ? `${reportNum(known)} + ${reportNum(unknown)} ${reportLabel('entries','entries')} ${reportNum(null)}` : reportNum(known)));
+    grouped.groups.forEach((group,i)=>{
+        if(group.entries.length)reportLine(panel,labels[i],reportMemoryTokens(group));
+    });
 }
-function appendMemoryMetrics(panel,report){
+function appendMemoryMetrics(panel,report,grouped){
     if(!report||report.metricsId===undefined)return;
     const unknown=translate('Unmeasured','stlo.metrics.unmeasured');
     const num=reportNum;
@@ -607,7 +638,7 @@ function appendMemoryMetrics(panel,report){
         if(!report.bookBudgetObserved)note(budgets,tr('Provisional final scan; actual activation not confirmed.','provisional'));
         note(budgets,reportLabel('budgetBasis','Estimated from full original text; actual injected tokens may differ.'));
         if(report.sharedJevBudget!==undefined)row(budgets,tr('Shared Jev budget / used / remaining','sharedBudget'),[report.sharedJevBudget,report.sharedJevUsed,report.sharedJevRemaining].map(num).join(' / '));
-        if(!budgetOnly)appendActivatedTotals(budgets,report);
+        if(!budgetOnly)appendActivatedTotals(budgets,grouped);
         for(const book of report.bookBudgets){
             const item=card(budgets,book.world);
             row(item,tr('Cap','cap'),book.capKnown?(book.cap===null?tr('Shared / no separate cap','noCap'):num(book.cap)):unknown);
@@ -624,7 +655,7 @@ function appendMemoryMetrics(panel,report){
     }
     if(metricsHistory.length){
         const history=[...metricsHistory];
-        lazyReportSection(panel,tr('Recent runs (this chat, session only)','recent'),recent=>{
+        lazyReportSection(panel,reportLabel('recentShort','Recent runs'),recent=>{
         for(const run of history){
             const item=card(recent,new Date(run.time).toLocaleTimeString(stloDisplayLocale())+' · '+reportModeLabel(run.mode)+' · '+jevStatusLabel(run.phase));
             if(run.mode==='budget-only'){
@@ -642,51 +673,73 @@ function appendMemoryMetrics(panel,report){
             row(detail,tr('Estimated input','estimated'),num(run.estimatedInputTokens));
             row(detail,tr('RP tokens','rpShort'),num(run.rpTokens));
         }
-        });
+        },reportLabel('historyScope','Current chat · current session'));
     }
 }
-function appendActivatedMemories(panel,report){
+function appendActivatedMemories(panel,report,grouped){
     if(!report)return;
     const block=reportNode(panel,'section','stlo-report-primary stlo-activated');
-    reportHeading(block,reportLabel('memoryList','Activated memories'));
-    if(report.activationObserved!==true||!Array.isArray(report.memories)){
+    const heading=reportHeading(block,reportLabel('activatedLoreFullText','Activated lore · full-text tokens'));
+    if(!grouped){
         reportNote(block,reportLabel('activationUnconfirmed','Activation is unconfirmed.'));
         return;
     }
-    if(report.mode==='budget-only')appendActivatedTotals(block,report);
+    reportNote(heading,reportEntryCount(report.memories.length));
+    if(!grouped.complete)reportNote(block,reportLabel('incompleteMemories','Some activated entries could not be identified.'));
     if(!report.memories.length){
         reportNote(block,reportLabel('noMemories','No memories activated.'));
         return;
     }
-    const list=reportNode(block,'div','stlo-activated-list');
+    const sections=grouped.groups.filter(group=>group.entries.length).map(group=>{
+        const card=reportNode(block,'div','stlo-activated-group');
+        const header=reportNode(card,'div','stlo-activated-group-heading');
+        const label=group.constant?reportLabel('alwaysOnGroup','Always-on'):reportLabel('additionalGroup','Additional');
+        reportNode(header,'h4','',label+' · '+reportEntryCount(group.entries.length));
+        reportNote(header,reportMemoryTokens(group));
+        const list=reportNode(card,'div','stlo-activated-list');
+        return {entries:group.entries,list,cursor:0};
+    });
     const more=reportNode(block,'button','menu_button',reportLabel('moreMemories','Show more memories'));
     more.type='button';
-    let cursor=0;
+    function appendEntry(list,entry){
+        const details=reportNode(list,'details','stlo-report-section');
+        const summary=reportNode(details,'summary','');
+        const identity=reportNode(summary,'span','stlo-activated-identity');
+        reportNode(identity,'strong','',entry.title??'#'+entry.uid);
+        const tokens=Number.isFinite(entry.tokens)?reportNum(entry.tokens)+' '+reportLabel('tokens','tokens'):reportLabel('tokensUnmeasured','Tokens unmeasured');
+        reportNote(identity,entry.world+' · '+tokens);
+        details.ontoggle=async()=>{
+            if(!details.open)return;
+            details.ontoggle=null;
+            const body=reportNode(details,'div','stlo-report-section-body');
+            const note=reportNote(body,reportLabel('sourceCurrent','Current lorebook text'));
+            const value=reportNode(body,'div','stlo-memory-text');
+            try{
+                const book=getCachedLorebook(entry.world)??await loadWorldInfo(entry.world);
+                const stored=Object.hasOwn(book?.entries??{},entry.uid)?book.entries[entry.uid]:null;
+                if(stored&&typeof stored.content==='string')value.textContent=stored.content;
+                else note.textContent=reportLabel('sourceUnavailable','The lore entry is unavailable.');
+            }catch{
+                note.textContent=reportLabel('sourceUnavailable','The lore entry is unavailable.');
+            }
+        };
+    }
+    function appendBatch(section,limit){
+        const end=Math.min(section.cursor+limit,section.entries.length);
+        const count=end-section.cursor;
+        while(section.cursor<end)appendEntry(section.list,section.entries[section.cursor++]);
+        return count;
+    }
+    // Keep the global 30-row cap, while showing both nonempty groups.
     more.onclick=()=>{
-        for(const entry of report.memories.slice(cursor,cursor+30)){
-            const details=reportNode(list,'details','stlo-report-section');
-            const summary=reportNode(details,'summary','');
-            const identity=reportNode(summary,'span','stlo-activated-identity');
-            reportNode(identity,'strong','',entry.title??'#'+entry.uid);
-            reportNote(identity,entry.world+' · '+reportNum(entry.tokens)+' '+reportLabel('tokens','tokens'));
-            details.ontoggle=async()=>{
-                if(!details.open)return;
-                details.ontoggle=null;
-                const body=reportNode(details,'div','stlo-report-section-body');
-                const note=reportNote(body,reportLabel('sourceCurrent','Current lorebook text'));
-                const value=reportNode(body,'div','stlo-memory-text');
-                try{
-                    const book=getCachedLorebook(entry.world)??await loadWorldInfo(entry.world);
-                    const stored=Object.hasOwn(book?.entries??{},entry.uid)?book.entries[entry.uid]:null;
-                    if(stored&&typeof stored.content==='string')value.textContent=stored.content;
-                    else note.textContent=reportLabel('sourceUnavailable','The lore entry is unavailable.');
-                }catch{
-                    note.textContent=reportLabel('sourceUnavailable','The lore entry is unavailable.');
-                }
-            };
+        let remaining=30;
+        const active=sections.filter(section=>section.cursor<section.entries.length);
+        for(let i=0;i<active.length;i++)remaining-=appendBatch(active[i],Math.ceil(remaining/(active.length-i)));
+        for(const section of active){
+            if(!remaining)break;
+            remaining-=appendBatch(section,remaining);
         }
-        cursor+=30;
-        more.hidden=cursor>=report.memories.length;
+        more.hidden=sections.every(section=>section.cursor>=section.entries.length);
     };
     more.onclick();
 }
@@ -694,6 +747,7 @@ function renderJevReport(panel, refresh) {
     const report=currentJevReport();
     panel.replaceChildren();
     const budgetOnly=report?.mode==='budget-only';
+    const grouped=collectReportMemories(report);
     const heading=reportNode(panel,'header','stlo-report-toolbar');
     const title=report ? (budgetOnly?translate('Latest lorebook budget report','stlo.metrics.budgetReport'):reportLabel('title','Jev search result')):
         translate('Search results','stlo.tabs.report');
@@ -708,14 +762,14 @@ function renderJevReport(panel, refresh) {
     refreshButton.title=refreshLabel;
     reportIcon(refreshButton,'rotate-right');
     refreshButton.onclick=refresh;
-    appendReportOverview(panel,report,budgetOnly);
+    appendReportOverview(panel,report,budgetOnly,grouped);
     appendReportBudget(panel,report,budgetOnly);
     appendReportRP(panel,report);
-    appendActivatedMemories(panel,report);
+    appendActivatedMemories(panel,report,grouped);
     if(report&&!budgetOnly){
         lazyReportSection(panel,reportLabel('searchUsage','Jev AI usage'),body=>appendReportSearch(body,report));
     }
-    appendMemoryMetrics(panel,report);
+    appendMemoryMetrics(panel,report,grouped);
     const fields = budgetOnly ? [
         [translate('Status','stlo.jev.status'),report.phase==='cancelled'?jevStatusLabel('cancelled'):translate('Budget check complete','stlo.metrics.budgetComplete'),'overview'],
         [translate('All activated lore entries','stlo.metrics.allActivated'),report.totalActivated??null,'overview'],

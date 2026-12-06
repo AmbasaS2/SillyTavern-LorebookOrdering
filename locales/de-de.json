@@ -439,5 +439,18 @@
   "stlo.jev.readingModeSummaryDescription": "Anhand von Titel und Summary/Result auswählen.",
   "stlo.jev.readingModeTwoStageDescription": "Mit Zusammenfassungen vorauswählen, dann die Originale prüfen.",
   "stlo.manager.reorder": "Bücher ziehen oder mit Pfeiltasten verschieben (nur Anzeigereihenfolge)",
-  "stlo.manager.linkedLocked": "Mit diesem Charakter oder dieser Gruppe verknüpft: Entfernen/Zurücksetzen nicht möglich"
+  "stlo.manager.linkedLocked": "Mit diesem Charakter oder dieser Gruppe verknüpft: Entfernen/Zurücksetzen nicht möglich",
+  "stlo.report.totalActivated": "Aktiviert gesamt",
+  "stlo.report.additionalActivated": "Zusätzlich aktiviert",
+  "stlo.report.scanExcluded": "Budgetausschlüsse",
+  "stlo.report.alwaysOnGroup": "Immer aktiv",
+  "stlo.report.additionalGroup": "Zusätzlich",
+  "stlo.report.entryCount": "${0} Einträge",
+  "stlo.report.tokensUnmeasured": "Tokens nicht gemessen",
+  "stlo.report.entriesUnmeasured": "${0} Einträge nicht gemessen",
+  "stlo.report.incompleteMemories": "Einige aktivierte Einträge konnten nicht identifiziert werden.",
+  "stlo.report.jevActivated": "Durch Jev aktiviert",
+  "stlo.report.recentShort": "Letzte Durchläufe",
+  "stlo.report.historyScope": "Aktueller Chat · aktuelle Sitzung",
+  "stlo.report.activatedLoreFullText": "Aktivierte Einträge · Volltext-Tokens"
 }

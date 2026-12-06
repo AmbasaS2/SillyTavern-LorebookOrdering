@@ -439,5 +439,18 @@
   "stlo.jev.readingModeSummaryDescription": "Выбирать по заголовку и Summary/Result.",
   "stlo.jev.readingModeTwoStageDescription": "Отобрать записи по краткому содержанию, затем проверить оригиналы.",
   "stlo.manager.reorder": "Перетащите книгу или используйте стрелки вверх/вниз (только порядок отображения)",
-  "stlo.manager.linkedLocked": "Связана с этим персонажем или группой: удаление и сброс недоступны"
+  "stlo.manager.linkedLocked": "Связана с этим персонажем или группой: удаление и сброс недоступны",
+  "stlo.report.totalActivated": "Всего активировано",
+  "stlo.report.additionalActivated": "Дополнительно",
+  "stlo.report.scanExcluded": "Исключено по бюджету",
+  "stlo.report.alwaysOnGroup": "Постоянные",
+  "stlo.report.additionalGroup": "Дополнительные",
+  "stlo.report.entryCount": "Записей: ${0}",
+  "stlo.report.tokensUnmeasured": "Токены не измерены",
+  "stlo.report.entriesUnmeasured": "Не измерено записей: ${0}",
+  "stlo.report.incompleteMemories": "Не удалось определить некоторые активированные записи.",
+  "stlo.report.jevActivated": "Активировано Jev",
+  "stlo.report.recentShort": "Недавние запуски",
+  "stlo.report.historyScope": "Текущий чат · текущая сессия",
+  "stlo.report.activatedLoreFullText": "Активированные записи · токены полного текста"
 }

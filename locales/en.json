@@ -439,5 +439,18 @@
   "stlo.jev.readingModeSummaryDescription": "Decide from the title and Summary/Result.",
   "stlo.jev.readingModeTwoStageDescription": "Shortlist from summaries, then review the original entries.",
   "stlo.manager.reorder": "Reorder books by dragging or using the up/down arrow keys (display order only)",
-  "stlo.manager.linkedLocked": "Linked to this character or group: cannot remove or reset"
+  "stlo.manager.linkedLocked": "Linked to this character or group: cannot remove or reset",
+  "stlo.report.totalActivated": "Total activated",
+  "stlo.report.additionalActivated": "Additional activated",
+  "stlo.report.scanExcluded": "Budget exclusions",
+  "stlo.report.alwaysOnGroup": "Always-on",
+  "stlo.report.additionalGroup": "Additional",
+  "stlo.report.entryCount": "${0} entries",
+  "stlo.report.tokensUnmeasured": "Tokens unmeasured",
+  "stlo.report.entriesUnmeasured": "${0} entries unmeasured",
+  "stlo.report.incompleteMemories": "Some activated entries could not be identified.",
+  "stlo.report.jevActivated": "Jev activated",
+  "stlo.report.recentShort": "Recent runs",
+  "stlo.report.historyScope": "Current chat · current session",
+  "stlo.report.activatedLoreFullText": "Activated lore · full-text tokens"
 }
