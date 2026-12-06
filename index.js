@@ -587,10 +587,10 @@ function appendReportSearch(panel,report){
     reportStat(grid,reportLabel('requestTime','AI request time'),reportSeconds(report.requestMs));
     reportNote(block,reportLabel('providerBasis','Provider-reported memory assessment usage; cache and estimates are in diagnostics.'));
 }
-function appendReportRP(panel,report){
+function appendReportRP(panel,report,withHeading=true){
     if(!report||report.mode==='budget-only')return;
     const block=reportNode(panel,'section','stlo-report-primary stlo-report-rp');
-    reportHeading(block,reportLabel('rpInclusion','Actual RP injection'));
+    if(withHeading)reportHeading(block,reportLabel('rpInclusion','Actual RP injection'));
     const rp=report.rpInjection,activated=reportActivation(report);
     const grid=reportNode(block,'div','stlo-report-rp-grid');
     const onlyUnknown=!rp||(!rp.complete&&rp.confirmed===0&&rp.excluded===0&&rp.unknown>0);
@@ -703,10 +703,10 @@ function appendMemoryMetrics(panel,report,grouped){
         },reportLabel('historyScope','Current chat · current session'));
     }
 }
-function appendActivatedMemories(panel,report,grouped){
+function appendActivatedMemories(panel,report,grouped,withHeading=true){
     if(!report)return;
     const block=reportNode(panel,'section','stlo-report-primary stlo-activated');
-    const heading=reportHeading(block,reportLabel('activatedLoreFullText','Activated lore · full-text tokens'));
+    const heading=withHeading?reportHeading(block,reportLabel('activatedLoreFullText','Activated lore · full-text tokens')):block;
     if(!grouped){
         reportNote(block,reportLabel('activationUnconfirmed','Activation is unconfirmed.'));
         return;
@@ -791,8 +791,17 @@ function renderJevReport(panel, refresh) {
     refreshButton.onclick=refresh;
     appendReportOverview(panel,report,budgetOnly,grouped);
     appendReportBudget(panel,report,budgetOnly);
-    appendReportRP(panel,report);
-    appendActivatedMemories(panel,report,grouped);
+    // The companion is the primary viewer of actual insertion and lore text.
+    // Keep scan-specific evidence available, without rendering duplicate lists on open.
+    const companion=globalThis.STWII;
+    const hasViewer=companion?.initialized===true&&typeof companion.loreInsight?.open==='function';
+    if(report&&hasViewer){
+        if(!budgetOnly)lazyReportSection(panel,reportLabel('rpInclusion','Actual RP injection'),body=>appendReportRP(body,report,false));
+        lazyReportSection(panel,reportLabel('activatedLoreFullText','Activated lore · full-text tokens'),body=>appendActivatedMemories(body,report,grouped,false));
+    }else{
+        appendReportRP(panel,report);
+        appendActivatedMemories(panel,report,grouped);
+    }
     if(report&&!budgetOnly){
         lazyReportSection(panel,reportLabel('searchUsage','Jev AI usage'),body=>appendReportSearch(body,report));
     }
@@ -891,6 +900,12 @@ function syncJevTopBar() {
     const bar = document.getElementById('extensionTopBar');
     if (!bar) return;
     let button = document.getElementById('stlo-jev-topbar');
+    // Docked WorldInfo Info owns the shared chat-top-bar entry point.
+    // STLO's own menu and report always remain available.
+    if(globalThis.STWII?.isBookDocked?.()===true){
+        button?.remove();
+        return;
+    }
     const report = currentJevReport();
     if (!report) {
         button?.remove();
@@ -1345,6 +1360,8 @@ function setupEventHandlers() {
     eventSource.on(event_types.GENERATE_AFTER_DATA, guardUnpreparedJevReply);
     globalThis.stlo_jevInterceptor = stloJevInterceptor;
     try{installMemoryMetricsBridge();}catch(error){stloDebug('Optional metrics bridge:',error);}
+    // Optional, event-driven UI contract; no companion dependency or polling.
+    globalThis.STLOTopBar=Object.freeze({sync:syncJevTopBar});
 
     // Track for cleanup
     eventListeners.push(

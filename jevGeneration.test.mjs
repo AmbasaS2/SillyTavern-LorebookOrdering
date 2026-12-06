@@ -159,7 +159,7 @@ function harness({mode='all',enabled=true,vectors=true,responses=[1],decisions,f
         await eventSource.emit(events.WORLD_INFO_ACTIVATED,activated);
         return entries;
     }
-    return {makeNode,generate,counters,ctx,force,settings,books,batches,vectorKeys,receipts,connections,companionStats:()=>({calls:companionCalls,tokenizations:companionTokenizations}),companionCount:text=>sandbox.STWII?.loreTokenCountV1?.count(text),setSpeaker:id=>eventSource.emit(events.GROUP_MEMBER_DRAFTED,id),changeChat:async id=>{chatId=id;await eventSource.emit(events.CHAT_CHANGED,id);},bridge:()=>sandbox.STLOMemoryMetrics,end:()=>eventSource.emit(events.GENERATION_ENDED),stop:()=>eventSource.emit(events.GENERATION_STOPPED),hostActivation:entries=>eventSource.emit(events.WORLD_INFO_ACTIVATED,entries),setTokenizer:model=>{sandbox.stloTokenizers.getTokenizerModel=()=>model;},activated:()=>activated,setChoice:(avatar,choice)=>sandbox.testApi.setCharacterJevRecall(settings.stlo,avatar,choice),report:()=>sandbox.testApi.currentJevReport(),openReport:()=>{const node=sandbox.testApi.reportNode(null,'div','stlo-jev-report');sandbox.testApi.renderJevReport(node);return node;},elements};
+    return {makeNode,generate,counters,ctx,force,settings,books,batches,vectorKeys,receipts,connections,companionStats:()=>({calls:companionCalls,tokenizations:companionTokenizations}),companionCount:text=>sandbox.STWII?.loreTokenCountV1?.count(text),setSpeaker:id=>eventSource.emit(events.GROUP_MEMBER_DRAFTED,id),changeChat:async id=>{chatId=id;await eventSource.emit(events.CHAT_CHANGED,id);},bridge:()=>sandbox.STLOMemoryMetrics,setViewer:viewer=>{sandbox.STWII=viewer;sandbox.STLOTopBar.sync();},end:()=>eventSource.emit(events.GENERATION_ENDED),stop:()=>eventSource.emit(events.GENERATION_STOPPED),hostActivation:entries=>eventSource.emit(events.WORLD_INFO_ACTIVATED,entries),setTokenizer:model=>{sandbox.stloTokenizers.getTokenizerModel=()=>model;},activated:()=>activated,setChoice:(avatar,choice)=>sandbox.testApi.setCharacterJevRecall(settings.stlo,avatar,choice),report:()=>sandbox.testApi.currentJevReport(),openReport:()=>{const node=sandbox.testApi.reportNode(null,'div','stlo-jev-report');sandbox.testApi.renderJevReport(node);return node;},elements};
 }
 
 test('all-mode replaces managed world-vector collections while preserving native vector pass',async()=>{
@@ -813,6 +813,38 @@ test('existing report opens with compact overview and collapsible decision/usage
     assert.equal(summary.children[0].children[1].textContent,String(h.report().totalActivated));
     assert.deepEqual({token:h.counters.token,jev:h.counters.jev,vector:h.counters.vector,sorted:h.counters.sorted},counters);
     assert.equal(JSON.stringify(h.settings.stlo),before);
+});
+
+test('docked WorldInfo Info owns the top-bar shortcut; STLO keeps its report and restores standalone access',async()=>{
+    const h=harness();
+    await h.generate();
+    assert.equal(h.elements.has('stlo-jev-topbar'),true);
+    const before={token:h.counters.token,jev:h.counters.jev,vector:h.counters.vector,sorted:h.counters.sorted};
+    const viewer={initialized:true,loreInsight:{open(){}},isBookDocked:()=>true};
+    h.setViewer(viewer);
+    assert.equal(h.elements.has('stlo-jev-topbar'),false);
+    const walk=node=>[node,...(node.children??[]).flatMap(walk)];
+    const panel=h.openReport(),nodes=walk(panel);
+    assert.ok(nodes.some(n=>n.className==='stlo-report-summary-grid'));
+    assert.ok(nodes.some(n=>n.className==='stlo-report-funnel'));
+    assert.ok(nodes.some(n=>n.textContent==='Jev AI usage'));
+    assert.ok(nodes.some(n=>n.textContent==='Book budgets'));
+    assert.ok(!nodes.some(n=>n.className==='stlo-activated-list'));
+    assert.ok(!nodes.some(n=>n.className==='stlo-report-rp-grid'));
+    const sections=nodes.filter(n=>n.className==='stlo-report-section');
+    const memories=sections.find(n=>n.children[0]?.textContent==='Activated lore · full-text tokens');
+    const rp=sections.find(n=>n.children[0]?.textContent==='Actual RP injection');
+    assert.ok(memories&&!memories.open&&rp&&!rp.open);
+    memories.open=true;memories.ontoggle();
+    rp.open=true;rp.ontoggle();
+    assert.ok(walk(memories).some(n=>n.className==='stlo-activated-list'));
+    assert.ok(walk(rp).some(n=>n.className==='stlo-report-rp-grid'));
+    h.setViewer({...viewer,isBookDocked:()=>false});
+    assert.equal(h.elements.has('stlo-jev-topbar'),true);
+    h.setViewer(undefined);
+    assert.equal(h.elements.has('stlo-jev-topbar'),true);
+    assert.ok(walk(h.openReport()).some(n=>n.className==='stlo-activated-list'));
+    assert.deepEqual({token:h.counters.token,jev:h.counters.jev,vector:h.counters.vector,sorted:h.counters.sorted},before);
 });
 
 test('budget-only report counts observed native activation and structural trims without inventing Jev decisions',async()=>{
