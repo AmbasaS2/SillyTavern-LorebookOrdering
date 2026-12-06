@@ -2696,7 +2696,7 @@ With two-stage reading, only the first pass is estimated.</small>
                 </div>
                 <small id="stlo-jev-preset-brief"></small>
                 <div class="stlo-jev-switch-row">
-                    <div><strong><i class="fa-solid fa-gift" aria-hidden="true"></i> <span data-i18n="stlo.jev.bonus">Bonus</span></strong><small id="stlo-jev-bonus-brief" data-i18n="stlo.jev.bonusHelp">Jev also looks for memories that could make the current scene more entertaining or surprising.</small></div>
+                    <div><strong><i class="fa-solid fa-gift" aria-hidden="true"></i> <span data-i18n="stlo.jev.bonus">Bonus</span></strong><small id="stlo-jev-bonus-brief" data-i18n="stlo.jev.bonusHelp">Jev also looks for unexpected memories that could be fun to recall now, even if unrelated to the current scene.</small></div>
                     ${jevSwitch('stlo-jev-bonus', jevOptions.bonus, 'bonus', 'Bonus', 'stlo-jev-bonus-brief')}
                 </div>
                 <div class="stlo-jev-switch-row">
