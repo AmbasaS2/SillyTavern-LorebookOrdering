@@ -174,7 +174,7 @@
   "stlo.metrics.cap": "Obergrenze",
   "stlo.metrics.noCap": "Gemeinsam / keine eigene Grenze",
   "stlo.metrics.usedRemaining": "Verbraucht / verbleibend",
-  "stlo.metrics.ignored": "Vom Budget ausgenommene Einträge",
+  "stlo.metrics.ignored": "Vom Budget befreite Einträge",
   "stlo.metrics.activated": "Aktiviert",
   "stlo.metrics.efficiency": "Such- und Injektionseffizienz",
   "stlo.metrics.searchInput": "Sucheingabe: Anbieterangabe / Versuchsschätzung",
@@ -452,5 +452,7 @@
   "stlo.report.jevActivated": "Durch Jev aktiviert",
   "stlo.report.recentShort": "Letzte Durchläufe",
   "stlo.report.historyScope": "Aktueller Chat · aktuelle Sitzung",
-  "stlo.report.activatedLoreFullText": "Aktivierte Einträge · Volltext-Tokens"
+  "stlo.report.activatedLoreFullText": "Aktivierte Einträge · Volltext-Tokens",
+  "stlo.report.budgetTokensUsed": "Verbrauchte Budget-Tokens",
+  "stlo.report.sharedBudgetShort": "Gemeinsames Budget"
 }

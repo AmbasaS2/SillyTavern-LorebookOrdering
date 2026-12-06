@@ -174,7 +174,7 @@
   "stlo.metrics.cap": "Límite",
   "stlo.metrics.noCap": "Compartido / sin límite individual",
   "stlo.metrics.usedRemaining": "Usado / restante",
-  "stlo.metrics.ignored": "Entradas exentas de presupuesto",
+  "stlo.metrics.ignored": "Entradas exentas del presupuesto",
   "stlo.metrics.activated": "Activadas",
   "stlo.metrics.efficiency": "Eficiencia de búsqueda e inyección",
   "stlo.metrics.searchInput": "Entrada de búsqueda: proveedor / estimación de intentos",
@@ -452,5 +452,7 @@
   "stlo.report.jevActivated": "Activados por Jev",
   "stlo.report.recentShort": "Ejecuciones recientes",
   "stlo.report.historyScope": "Chat actual · sesión actual",
-  "stlo.report.activatedLoreFullText": "Entradas activadas · tokens del texto completo"
+  "stlo.report.activatedLoreFullText": "Entradas activadas · tokens del texto completo",
+  "stlo.report.budgetTokensUsed": "Tokens del presupuesto usados",
+  "stlo.report.sharedBudgetShort": "Presupuesto compartido"
 }

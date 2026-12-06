@@ -174,7 +174,7 @@
   "stlo.metrics.cap": "上限",
   "stlo.metrics.noCap": "共通予算／個別上限なし",
   "stlo.metrics.usedRemaining": "使用／残り",
-  "stlo.metrics.ignored": "予算対象外の項目",
+  "stlo.metrics.ignored": "予算免除項目",
   "stlo.metrics.activated": "発動",
   "stlo.metrics.efficiency": "検索・注入の効率",
   "stlo.metrics.searchInput": "検索入力：提供元報告／試行推定",
@@ -452,5 +452,7 @@
   "stlo.report.jevActivated": "Jev 実際の発動",
   "stlo.report.recentShort": "最近の実行",
   "stlo.report.historyScope": "現在のチャット・セッション",
-  "stlo.report.activatedLoreFullText": "発動したロア・全文トークン"
+  "stlo.report.activatedLoreFullText": "発動したロア・全文トークン",
+  "stlo.report.budgetTokensUsed": "予算使用トークン",
+  "stlo.report.sharedBudgetShort": "共有予算"
 }

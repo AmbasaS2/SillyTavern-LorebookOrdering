@@ -174,7 +174,7 @@
   "stlo.metrics.cap": "上限",
   "stlo.metrics.noCap": "共用預算／無獨立上限",
   "stlo.metrics.usedRemaining": "已用／剩餘",
-  "stlo.metrics.ignored": "忽略預算的項目",
+  "stlo.metrics.ignored": "預算豁免項目",
   "stlo.metrics.activated": "已觸發",
   "stlo.metrics.efficiency": "搜尋與注入效率",
   "stlo.metrics.searchInput": "搜尋輸入：供應商回報／嘗試估算",
@@ -452,5 +452,7 @@
   "stlo.report.jevActivated": "Jev 實際啟用",
   "stlo.report.recentShort": "最近執行",
   "stlo.report.historyScope": "目前聊天 · 目前工作階段",
-  "stlo.report.activatedLoreFullText": "已啟用項目 · 全文權杖"
+  "stlo.report.activatedLoreFullText": "已啟用項目 · 全文權杖",
+  "stlo.report.budgetTokensUsed": "預算已用權杖",
+  "stlo.report.sharedBudgetShort": "共用預算"
 }

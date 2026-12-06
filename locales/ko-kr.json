@@ -336,7 +336,7 @@
   "stlo.metrics.cap": "한도",
   "stlo.metrics.noCap": "공통 예산 사용 / 개별 한도 없음",
   "stlo.metrics.usedRemaining": "사용 / 잔여",
-  "stlo.metrics.ignored": "예산 제외 항목",
+  "stlo.metrics.ignored": "예산 면제",
   "stlo.metrics.activated": "발동",
   "stlo.metrics.efficiency": "검색·주입 효율",
   "stlo.metrics.searchInput": "Jev 입력 토큰: 공급자 보고 / 요청 시도 추정",
@@ -452,5 +452,7 @@
   "stlo.report.jevActivated": "Jev 실제 발동",
   "stlo.report.recentShort": "최근 실행 비교",
   "stlo.report.historyScope": "현재 채팅 · 현재 세션",
-  "stlo.report.activatedLoreFullText": "발동한 로어 · 전문 토큰"
+  "stlo.report.activatedLoreFullText": "발동한 로어 · 전문 토큰",
+  "stlo.report.budgetTokensUsed": "예산 사용 토큰",
+  "stlo.report.sharedBudgetShort": "공통 예산 사용"
 }

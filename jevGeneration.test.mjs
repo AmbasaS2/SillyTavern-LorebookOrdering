@@ -807,7 +807,10 @@ test('existing report opens with compact overview and collapsible decision/usage
     usage.open=true;
     usage.ontoggle();
     assert.ok(walk(usage).some(n=>n.className==='stlo-report-search-grid'));
-    assert.ok(nodes.some(n=>n.textContent==='Activated memories'));
+    assert.ok(nodes.some(n=>n.textContent==='Activated lore · full-text tokens'));
+    const summary=nodes.find(n=>n.className==='stlo-report-summary-grid');
+    assert.deepEqual(Array.from(summary.children,n=>n.children[0].textContent),['Total activated','Additional activated','Budget exclusions']);
+    assert.equal(summary.children[0].children[1].textContent,String(h.report().totalActivated));
     assert.deepEqual({token:h.counters.token,jev:h.counters.jev,vector:h.counters.vector,sorted:h.counters.sorted},counters);
     assert.equal(JSON.stringify(h.settings.stlo),before);
 });
@@ -912,8 +915,11 @@ test('readable Jev report keeps partial usage and unconfirmed activation distinc
     }
     const nodes=walk(panel);
     const has=t=>nodes.some(n=>n.textContent===t);
-    const hero=nodes.find(n=>n.className==='stlo-report-hero');
-    assert.equal(hero.children[0].textContent,'Unmeasured');
+    const summary=nodes.find(n=>n.className==='stlo-report-summary-grid');
+    assert.deepEqual(summary.children.map(n=>[n.children[1].textContent,n.children[1].attrs.title]),[['—','Unmeasured'],['—','Unmeasured'],['—','Unmeasured']]);
+    const funnel=nodes.find(n=>n.className==='stlo-report-funnel');
+    assert.deepEqual(funnel.children.map(n=>n.children[1].textContent),['70','4','3','—']);
+    assert.equal(funnel.children[3].children[1].attrs.title,'Unmeasured');
     assert.ok(has('56,494'));assert.ok(has('Reported requests: 1/2'));assert.ok(has('94,218'));
     assert.ok(has('3.47 s'));assert.ok(has('3.76 s'));
     assert.ok(has('Unconfirmed'));assert.ok(has('Confirmed RP Jev memory: rendered individual tokens (host estimate)'));

@@ -174,7 +174,7 @@
   "stlo.metrics.cap": "Had",
   "stlo.metrics.noCap": "Dikongsi / tiada had berasingan",
   "stlo.metrics.usedRemaining": "Diguna / baki",
-  "stlo.metrics.ignored": "Entri yang mengabaikan bajet",
+  "stlo.metrics.ignored": "Entri dikecualikan daripada bajet",
   "stlo.metrics.activated": "Diaktifkan",
   "stlo.metrics.efficiency": "Kecekapan carian dan suntikan",
   "stlo.metrics.searchInput": "Input carian: laporan penyedia / anggaran cubaan",
@@ -452,5 +452,7 @@
   "stlo.report.jevActivated": "Aktif oleh Jev",
   "stlo.report.recentShort": "Larian terkini",
   "stlo.report.historyScope": "Sembang semasa · sesi semasa",
-  "stlo.report.activatedLoreFullText": "Entri aktif · token teks penuh"
+  "stlo.report.activatedLoreFullText": "Entri aktif · token teks penuh",
+  "stlo.report.budgetTokensUsed": "Token bajet digunakan",
+  "stlo.report.sharedBudgetShort": "Bajet dikongsi"
 }

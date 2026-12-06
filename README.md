@@ -252,7 +252,7 @@ It is not a random draw or a separate bonus slot.<br />It simply broadens the se
 
 <p align="left"><img src="assets/readme/stlo-guide/en/budget-report.svg" alt="Lorebook budget report" width="560" /></p>
 
-The Search results tab opens the latest lorebook budget report.<br />The summary shows total activated entries, additional activated entries and scan-budget exclusions. Always-on and additional entries appear in separate groups with their measured full-text tokens; unmeasured values are not treated as zero.<br />Expand the per-book budget and recent-run cards for details. A budget-check record must exist.
+The Search results tab opens the latest lorebook budget report.<br />The summary shows total activated entries, additional activated entries and scan-budget exclusions. Always-on and additional entries appear in separate groups with their measured full-text tokens; unmeasured values are not treated as zero.<br />Expand the per-book budget and recent-run cards for details. Every reported book stays visible, including unused books; its card shows budget tokens used, activations and scan exclusions, plus limits and any budget-exempt entries when applicable. A budget-check record must exist.
 
 **Want to see what actually made it into this RP request?**
 
@@ -782,7 +782,7 @@ Jev 호출 → <b>Jev 고급 설정</b> → 🎁 <b>보너스</b> 행의 스위�
 
 <p align="left"><img src="assets/readme/stlo-guide/ko/budget-report.svg" alt="로어북 예산 보고서" width="560" /></p>
 
-검색 결과 탭에서 최근 로어북 예산 보고서를 엽니다.<br />상단 요약에서 전체 발동, 추가 발동, 스캔 예산 탈락 수를 확인합니다. 상시 발동과 추가 발동 로어를 별도 그룹으로 보여주며, 전문 토큰 미계측 항목은 0으로 표시하지 않습니다.<br />로어북별 예산과 최근 실행 비교 카드를 펼쳐 세부 정보를 확인할 수 있습니다. 예산 검사 기록이 있을 때 사용할 수 있습니다.
+검색 결과 탭에서 최근 로어북 예산 보고서를 엽니다.<br />상단 요약에서 전체 발동, 추가 발동, 스캔 예산 탈락 수를 확인합니다. 상시 발동과 추가 발동 로어를 별도 그룹으로 보여주며, 전문 토큰 미계측 항목은 0으로 표시하지 않습니다.<br />로어북별 예산과 최근 실행 비교 카드를 펼쳐 세부 정보를 확인할 수 있습니다. 사용량이 0인 책도 숨기지 않으며, 책별 카드에서 예산 사용 토큰·발동·탈락 수와 개별 한도 및 예산 면제 내역(해당 시)을 확인합니다. 예산 검사 기록이 있을 때 사용할 수 있습니다.
 
 <b>이번 롤플에 진짜 들어갔는지도 보고 싶다면?</b>
 

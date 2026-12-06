@@ -174,7 +174,7 @@
   "stlo.metrics.cap": "Batas",
   "stlo.metrics.noCap": "Bersama / tanpa batas tersendiri",
   "stlo.metrics.usedRemaining": "Terpakai / tersisa",
-  "stlo.metrics.ignored": "Entri yang mengabaikan anggaran",
+  "stlo.metrics.ignored": "Entri bebas anggaran",
   "stlo.metrics.activated": "Aktif",
   "stlo.metrics.efficiency": "Efisiensi pencarian dan injeksi",
   "stlo.metrics.searchInput": "Masukan pencarian: laporan penyedia / perkiraan percobaan",
@@ -452,5 +452,7 @@
   "stlo.report.jevActivated": "Aktif oleh Jev",
   "stlo.report.recentShort": "Eksekusi terakhir",
   "stlo.report.historyScope": "Obrolan saat ini · sesi saat ini",
-  "stlo.report.activatedLoreFullText": "Entri aktif · token teks lengkap"
+  "stlo.report.activatedLoreFullText": "Entri aktif · token teks lengkap",
+  "stlo.report.budgetTokensUsed": "Token anggaran terpakai",
+  "stlo.report.sharedBudgetShort": "Anggaran bersama"
 }
