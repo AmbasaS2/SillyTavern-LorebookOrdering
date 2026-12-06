@@ -988,3 +988,14 @@ test('exact decision cache is bounded, expires, and invalidates changed original
     const third=key();options.readingMode='two-stage';assert.notEqual(key(),third);
     assert.equal(buildJevDecisionKey({prepared:prepareJevRecall(entries,worlds,messages,options),entries,worlds,messages,options,scope:'chat',settings:[],connection:{id:'test'},contextSize:10000,budget:1000},20),null);
 });
+
+
+test('adaptive recent lane keeps exact stable top three even when later entries tie', async () => {
+    const {coverAdaptiveJevCandidates}=await import('./jevRecall.mjs');
+    const ends=[2,10,10,8,10,10,20,8,20];
+    const entries=ends.map((end,i)=>lore('A',i+1,'A stone arch. '.repeat(70),{STMB_chatId:'chat-a',STMB_start:0,STMB_end:end}));
+    const expected=entries.map((entry,i)=>({entry,end:ends[i]})).sort((a,b)=>b.end-a.end).slice(0,3).map(x=>jevEntryKey(x.entry));
+    const result=coverAdaptiveJevCandidates(entries,new Set(['A']),new Set(),{chatId:'chat-a',cueCache:{matches:()=>false}});
+    assert.deepEqual([...result.candidateKeys],expected);
+    assert.equal(result.recentCount,3);
+});
