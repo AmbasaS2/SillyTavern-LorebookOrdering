@@ -628,7 +628,7 @@ export function prepareJevRecall(entries, worlds, messages, options = {}, candid
     stats.eligibleEntries=eligibleSeen.size;
     stats.sharedEntries = background.length;
     const state=jevSharedState(current,background,opts);
-    return {candidates,stats,...(recheckKeys.size?{recheckKeys}:{}),...(cachedCosts?{cachedCosts}:{}),...(partialPlans.size?{partialPlans}:{}),...(opts.bonus?{bonus:true,...(!opts.prompt?{bonusAssessment:BUILTIN_BONUS_ASSESSMENTS[opts.preset]}:{})}:{}),body:{model:'typesafe/jev-1.14',state,questions}};
+    return {candidates,stats,...(recheckKeys.size?{recheckKeys}:{}),...(cachedCosts?{cachedCosts}:{}),...(partialPlans.size?{partialPlans}:{}),...(opts.bonus?{bonus:true}:{}),body:{model:'typesafe/jev-1.14',state,questions}};
 }
 
 function makeJevBatch(prepared, ids, sharedEstimate, costs) {
@@ -646,16 +646,10 @@ export class JevInputLimitError extends Error {
     constructor(message) { super(message); this.name = 'JevInputLimitError'; }
 }
 
-const BONUS_ASSESSMENT = 'Bonus mode expands what counts as useful in every selection style. Keep including memories that meet the ordinary assessment. Also include a memory if one concrete detail could make the next reply more entertaining, touching, or surprising. Picture an actual line, action, or gesture that makes use of it. An old habit, private joke, or telling contrast can work in a different setting even when it does not help answer the immediate question. The opportunity must fit the characters, tone and facts and let the scene continue towards its goal. In an urgent or solemn scene, skip optional callbacks that distract from the immediate need. Skip generic facts, weak associations and invented links.';
+const BONUS_ASSESSMENT = "BONUS (independent of the ordinary assessment and identical for every selection style): Keep every ordinary include. Also include a distinctive memory if its unexpected appearance now could be funny, charming, touching or surprising, even when the original event has no direct or indirect connection to the current topic, setting or plot. Judge the appeal of the spontaneous recollection, not its topical relevance. An embarrassing incident, absurd shared anecdote, forgotten nickname or vivid personal detail can be worth recalling for its own charm. Do not require a trigger, explicit reference, topical connection or a planned line of dialogue. Prefer memorable details the character actually knows. Skip generic filler, already supplied details, invented memories and callbacks that would derail an urgent or solemn scene. For preview candidates, shortlist potentially good bonus memories even if unrelated; make the final decision on full review. Include if either the ordinary criterion OR the bonus criterion passes; ordinary relevance exclusions do not veto a suitable bonus memory.";
 
-const BUILTIN_BONUS_ASSESSMENTS = Object.freeze({
-    strict: 'Bonus mode adds a narrow exception to STRICT: also include an optional memory when the current dialogue clearly invites a specific fitting joke, touching gesture or surprising callback in the imminent reply. Require a strong, concrete opportunity; skip merely possible or distracting callbacks.',
-    balanced: 'Bonus mode expands BALANCED: also include a memory when a concrete detail could naturally enrich the current scene with humor, tenderness, surprise or an old shared reference. A direct invitation is not required, but the opportunity should fit the characters and the scene.',
-    generous: 'Bonus mode expands GENEROUS: also welcome subtle, grounded echoes of earlier experiences, old jokes, contrasts or emotional details that could enrich this scene or its natural continuation. A specific planned line is not required; even a modest plausible opportunity counts.',
-});
-
-function addJevBonusAssessment(batch, requestTarget, questionTarget, assessment = BONUS_ASSESSMENT) {
-    const state = { ...batch.body.state, assessment: `${batch.body.state.assessment}\n${assessment}` };
+function addJevBonusAssessment(batch, requestTarget, questionTarget) {
+    const state = { ...batch.body.state, assessment: `${batch.body.state.assessment}\n${BONUS_ASSESSMENT}` };
     const sharedEstimate = jevSharedCost(state);
     const estimatedTokens = batch.estimatedTokens + sharedEstimate - batch.sharedEstimate;
     // Optional guidance uses space in the existing batch. It must not cause
@@ -698,7 +692,7 @@ export function planJevRequests(prepared, requestTarget = JEV_REQUEST_TARGET, qu
     if (ids.length) batches.push(makeJevBatch(prepared, ids, sharedEstimate, costs));
     return batches.map(batch => {
         const planned = attachJevExcerptQuestions(batch, prepared.partialPlans, requestTarget, questionTarget);
-        const result=prepared.bonus ? addJevBonusAssessment(planned, requestTarget, questionTarget, prepared.bonusAssessment) : planned;
+        const result=prepared.bonus ? addJevBonusAssessment(planned, requestTarget, questionTarget) : planned;
         return allowLongContext ? markJevLongContext(result) : result;
     });
 }
