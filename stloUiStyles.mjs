@@ -338,11 +338,14 @@ export const popupStyles = `
         .stlo-jev-settings .stlo-jev-field[hidden] { display:none; }
         .stlo-jev-settings .stlo-jev-field .stlo-field-heading { gap:4px; }
         .stlo-jev-settings label { min-width:0; overflow-wrap:anywhere; text-align:left; }
-        .stlo-jev-settings .stlo-jev-mode-options { display:grid; gap:6px; box-sizing:border-box; min-width:0; width:100%; padding:0; margin:4px 0 0; border:0; }
-        .stlo-jev-settings .stlo-jev-mode-options legend { padding:0 0 4px; font-weight:600; }
-        .stlo-jev-settings .stlo-jev-radio { display:flex; align-items:flex-start; gap:8px; box-sizing:border-box; min-height:var(--stlo-control-height); width:100%; padding:6px 8px; margin:0; border:1px solid var(--SmartThemeBorderColor); border-radius:5px; cursor:pointer; font-weight:normal; }
+        .stlo-jev-settings .stlo-jev-mode-options { display:block; flex:none; box-sizing:border-box; min-width:0; width:100%; padding:0; margin:4px 0 0; border:0; }
+        .stlo-jev-settings .stlo-jev-mode-options > .stlo-jev-radio + .stlo-jev-radio,
+        .stlo-jev-settings .stlo-jev-mode-options > small:not([hidden]) { margin-block-start:6px; }
+        .stlo-jev-settings .stlo-jev-mode-options legend { padding:0 0 4px; font-weight:600; max-width:100%; }
+        .stlo-jev-settings .stlo-jev-radio { display:grid; grid-template-columns:1em minmax(0,1fr); align-items:start; gap:8px; box-sizing:border-box; min-width:0; min-height:var(--stlo-control-height); height:auto; max-height:none; width:100%; padding:6px 8px; margin:0; border:1px solid var(--SmartThemeBorderColor); border-radius:5px; cursor:pointer; font-weight:normal; }
         .stlo-jev-settings .stlo-jev-radio:has(input:checked) { border-color:var(--stlo-settings-accent); background:color-mix(in srgb,var(--stlo-settings-accent) 10%,transparent); }
-        .stlo-jev-settings .stlo-jev-radio > span, .stlo-jev-settings #stlo-jev-draft-status { min-width:0; overflow-wrap:anywhere; }
+        .stlo-jev-settings .stlo-jev-radio > span { display:block; min-width:0; white-space:normal; word-break:keep-all; overflow-wrap:anywhere; }
+        .stlo-jev-settings #stlo-jev-draft-status { min-width:0; overflow-wrap:anywhere; }
         .stlo-jev-settings .stlo-jev-radio input { flex:none; margin:.18em 0 0; width:1em; height:1em; accent-color:var(--stlo-settings-accent); }
         .stlo-jev-settings .stlo-jev-radio strong { font-size:1em; font-weight:600; }
         .stlo-jev-settings .stlo-jev-mode-options legend { font-weight:600; line-height:1.32; }
@@ -350,10 +353,12 @@ export const popupStyles = `
         .stlo-modal-ui .stlo-jev-reading-options {
             display:grid; gap:5px; width:100%; min-width:0; padding:0; margin:5px 0 0; border:0; box-sizing:border-box;
         }
+        .stlo-jev-settings .stlo-jev-reading-options { display:block; flex:none; }
+        .stlo-jev-settings .stlo-jev-reading-options > .stlo-jev-radio + .stlo-jev-radio { margin-block-start:5px; }
         .stlo-modal-ui .stlo-jev-reading-options legend { padding:0 0 4px; font-weight:600; max-width:100%; }
         .stlo-modal-ui .stlo-reading-legend { display:flex; align-items:center; gap:4px; min-width:0; }
         .stlo-modal-ui .stlo-jev-reading-options .stlo-jev-radio {
-            display:flex; align-items:flex-start; gap:8px; width:100%; min-width:0; min-height:var(--stlo-control-height); box-sizing:border-box;
+            display:grid; grid-template-columns:1em minmax(0,1fr); align-items:start; gap:8px; width:100%; min-width:0; min-height:var(--stlo-control-height); height:auto; max-height:none; box-sizing:border-box;
             padding:6px 8px; margin:0; border:1px solid var(--SmartThemeBorderColor); border-radius:5px; cursor:pointer; font-weight:normal; text-align:start;
         }
         .stlo-modal-ui .stlo-jev-reading-options .stlo-jev-radio:has(input:checked) {
@@ -361,7 +366,7 @@ export const popupStyles = `
         }
         .stlo-modal-ui .stlo-jev-reading-options .stlo-jev-radio:focus-within { outline:2px solid currentColor; outline-offset:2px; }
         .stlo-modal-ui .stlo-jev-reading-options .stlo-jev-radio input { flex:none; width:1em; height:1em; margin:.18em 0 0; accent-color:var(--stlo-settings-accent); }
-        .stlo-modal-ui .stlo-jev-reading-options .stlo-jev-radio > span { flex:1; min-width:0; overflow-wrap:anywhere; }
+        .stlo-modal-ui .stlo-jev-reading-options .stlo-jev-radio > span { display:block; min-width:0; white-space:normal; word-break:keep-all; overflow-wrap:anywhere; }
         .stlo-modal-ui .stlo-jev-reading-options .stlo-jev-radio strong { display:block; font-weight:600; font-size:1em; }
         .stlo-modal-ui .stlo-jev-reading-options.stlo-jev-reading-book { gap:0; }
         .stlo-modal-ui .stlo-jev-reading-options.stlo-jev-reading-book legend { padding-block-end:2px; }
