@@ -2690,13 +2690,13 @@ With two-stage reading, only the first pass is estimated.</small>
                 <div class="stlo-jev-fields stlo-jev-paired-fields">
                 <div class="stlo-jev-field"><div class="stlo-field-heading"><label for="stlo-jev-recent" data-i18n="stlo.jev.recent">Recent messages</label>${infoHelp('stlo.jev.recentHelp', 'Jev reads this many recent messages in full by default. Default: 20.')}</div><input type="number" id="stlo-jev-recent" class="text_pole textarea_compact" min="1" max="100" step="1" value="${jevOptions.recent}"></div>
                 <div class="stlo-jev-field">
-                    <div class="stlo-field-heading"><label for="stlo-jev-preset" data-i18n="stlo.jev.preset">Default selection style</label>${infoHelp('stlo.jev.presetHelp', 'Strict: essential continuity only. Balanced: useful scene and relationship continuity, even without a direct reference. Generous: subtle grounded connections and possible callbacks too. Changing this selects the built-in prompt.')}</div>
+                    <div class="stlo-field-heading"><label for="stlo-jev-preset" data-i18n="stlo.jev.preset">Default selection style</label>${infoHelp('stlo.jev.presetHelp', 'Strict: essential lore only. Balanced: useful world, character and scene details, even without a direct reference. Generous: subtle grounded connections and enriching lore too. Changing this selects the built-in prompt.')}</div>
                     <select id="stlo-jev-preset" class="text_pole textarea_compact stlo-choice-select stlo-preset-select" aria-label="Default selection style" aria-describedby="stlo-jev-preset-brief" data-i18n="[aria-label]stlo.jev.preset"><option value="strict" data-i18n="stlo.jev.strict">◎  Strict</option><option value="balanced" data-i18n="stlo.jev.balanced">⚖︎  Balanced</option><option value="generous" data-i18n="stlo.jev.generous">✦  Generous</option></select>
                 </div>
                 </div>
                 <small id="stlo-jev-preset-brief"></small>
                 <div class="stlo-jev-switch-row">
-                    <div><strong><i class="fa-solid fa-gift" aria-hidden="true"></i> <span data-i18n="stlo.jev.bonus">Bonus</span></strong><small id="stlo-jev-bonus-brief" data-i18n="stlo.jev.bonusHelp">Jev also looks for unexpected memories that could be fun to recall now, even if unrelated to the current scene.</small></div>
+                    <div><strong><i class="fa-solid fa-gift" aria-hidden="true"></i> <span data-i18n="stlo.jev.bonus">Bonus</span></strong><small id="stlo-jev-bonus-brief" data-i18n="stlo.jev.bonusHelp">Jev also looks for distinctive lore that could be fun to introduce or recall now, even if unrelated to the current scene.</small></div>
                     ${jevSwitch('stlo-jev-bonus', jevOptions.bonus, 'bonus', 'Bonus', 'stlo-jev-bonus-brief')}
                 </div>
                 <div class="stlo-jev-switch-row">
@@ -2856,9 +2856,9 @@ With two-stage reading, only the first pass is estimated.</small>
     const requestSingle = field('request-single');
     const requestUnavailable = field('request-unavailable');
     const presetDescriptions = {
-        strict: tr('Select only memories essential to the next reply or continuity.', 'presetBriefStrict'),
-        balanced: tr('Actively recall relevant relationships, emotions, habits and past events, even without a direct reference.', 'presetBriefBalanced'),
-        generous: tr('Also recall subtly connected experiences and memories that could enrich the scene.', 'presetBriefGenerous'),
+        strict: tr('Select only lore essential to the next reply or continuity.', 'presetBriefStrict'),
+        balanced: tr('Actively select useful world, character, relationship and past-event lore.', 'presetBriefBalanced'),
+        generous: tr('Also select indirectly connected lore that could enrich the scene.', 'presetBriefGenerous'),
     };
     let saved;
     let promptModel;
