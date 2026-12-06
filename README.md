@@ -224,13 +224,13 @@ Jev recall → **Advanced Jev settings** → Turn on the switch in the 🎁 **Bo
 
 <p align="left"><img src="assets/readme/stlo-guide/en/bonus.svg" alt="Bonus settings" width="560" /></p>
 
-**Jev also looks for unexpected memories that could be fun to recall now, even if unrelated to the current scene.**
+**Jev also looks for distinctive lore that could be fun to introduce or recall now, even if unrelated to the current scene.**
 
 - Off by default.<br />Turn it on if you like!
-- Considers memories such as old nicknames or inside jokes that could make the scene more fun.
+- Considers any lore, such as unusual customs, curious objects, old nicknames or inside jokes, that could make the scene more fun.
 - Picks memories that fit the characters and situation.
 
-It is not a random draw or a separate bonus slot.<br />The bonus criterion is independent of Strict, Balanced and Generous. A memory can pass either the ordinary criterion or the bonus criterion. The same candidate scope and budget rules still apply.
+It is not a random draw or a separate bonus slot.<br />The bonus criterion is independent of Strict, Balanced and Generous. A lore entry can pass either the ordinary criterion or the bonus criterion. The same candidate scope and budget rules still apply.
 
 ---
 
@@ -359,11 +359,13 @@ Knowing the defaults makes the advanced options easier to understand.
 
 Choose Strict, Balanced or Generous, or use a custom prompt.<br />Prompts can be named, saved, duplicated, imported and exported.
 
-- **Strict:** Only essential continuity or memories that directly affect the next reply.
-- **Balanced:** Actively recalls relationships, emotional context, habits and past events that could inform the scene, even without a direct reference.
-- **Generous:** Also recalls subtle but grounded connections, shared experiences and possible callbacks.
+All three styles apply to eligible World Info entries of any kind, including worldbuilding, characters, locations, rules, objects and past events.
 
-Bonus applies the same independent criterion in every selection style. It can select an unrelated memory if recalling it now could be entertaining. No fixed recall count is imposed. The existing injection budgets still apply.
+- **Strict:** Only essential lore that directly affects the next reply or continuity.
+- **Balanced:** Actively selects world, character, relationship and past-event details that could inform the scene, even without a direct reference.
+- **Generous:** Also selects indirectly connected lore that could enrich the scene or its natural continuation.
+
+Bonus applies the same independent criterion in every selection style. It can select unrelated lore if introducing or recalling it now could be entertaining. No fixed recall count is imposed. The existing injection budgets still apply.
 
 #### 2. What does Jev read, and how does it choose memories?
 
@@ -774,10 +776,10 @@ Jev 호출 → <b>Jev 고급 설정</b> → 🎁 <b>보너스</b> 행의 스위�
 
 <p align="left"><img src="assets/readme/stlo-guide/ko/bonus.svg" alt="보너스 설정" width="560" /></p>
 
-<b>Jev가 현재 장면과 관계없어도 불쑥 떠오르면 재미있을 기억을 함께 찾습니다.</b>
+<b>Jev가 현재 장면과 관계없어도 불쑥 등장하거나 회상하면 재미있을 로어를 함께 찾습니다.</b>
 
 - 기본 꺼짐.<br />취향에 따라 켜세요!
-- 오래된 별명이나 둘만의 농담처럼 장면을 더 재미있게 만들 기억도 함께 고려합니다.
+- 독특한 세계관 풍습, 신기한 물건, 오래된 별명이나 둘만의 농담처럼 장면을 더 재미있게 만들 로어를 고려합니다.
 - 캐릭터와 상황에 어울리는 기억을 고릅니다.
 
 무작위 추첨이나 별도의 추가 슬롯이 아닙니다.<br />엄격, 균형, 관대와 별개로 동일한 보너스 기준을 적용합니다.<br />일반 판정과 보너스 판정 중 하나라도 충족하면 선택할 수 있으며 기존 후보 범위와 예산 규칙은 그대로 적용됩니다.
@@ -907,11 +909,13 @@ Jev가 읽은 입력, 전문 기준 예산, 실제 RP에 들어간 개별 본문
 
 판정 성향은 엄격/균형/관대 중에서 선택하거나 사용자 프롬프트를 사용할 수 있습니다.<br />프롬프트는 이름을 정해 저장, 복제, 가져오기, 내보내기가 가능해요.
 
-- <b>엄격:</b> 다음 답변이나 설정 유지에 꼭 필요한 기억만 선택합니다.
-- <b>균형:</b> 직접 언급되지 않아도 관계, 감정, 습관, 과거 사건 등 장면에 도움이 되는 기억을 적극적으로 선택합니다.
-- <b>관대:</b> 간접적인 연결, 공유한 경험, 자연스럽게 회상할 만한 기억까지 폭넓게 선택합니다.
+세 성향 모두 메모리뿐 아니라 세계관, 캐릭터, 장소, 규칙, 물건 등 판정 가능한 모든 종류의 로어에 적용됩니다.
 
-보너스는 모든 성향에서 동일한 별도의 기준으로 작동합니다.<br />현재 장면과 관계없는 기억도 불쑥 떠오르면 재미있을 경우 선택할 수 있습니다.<br />개수를 강제하지 않으며 기존 주입 예산은 그대로 적용합니다.
+- <b>엄격:</b> 다음 답변이나 설정 유지에 꼭 필요한 로어만 선택합니다.
+- <b>균형:</b> 직접 언급되지 않아도 세계관, 캐릭터, 관계, 과거 사건 등 장면에 도움이 되는 로어를 적극적으로 선택합니다.
+- <b>관대:</b> 간접적으로 연결되거나 장면과 이후 전개를 풍부하게 할 로어까지 폭넓게 선택합니다.
+
+보너스는 모든 성향에서 동일한 별도의 기준으로 작동합니다.<br />현재 장면과 관계없는 로어도 불쑥 등장하거나 회상하면 재미있을 경우 선택할 수 있습니다.<br />개수를 강제하지 않으며 기존 주입 예산은 그대로 적용합니다.
 
 #### 2. Jev는 대체 뭘 읽고, 어떻게 기억을 고를까?
 
