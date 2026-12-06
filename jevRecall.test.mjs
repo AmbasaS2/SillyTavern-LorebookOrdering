@@ -28,7 +28,7 @@ test('bonus adds shared guidance without extra questions, batches or a separate 
     const [bonus] = planJevRequests(withBonus);
     assert.deepEqual(bonus.body.questions, base.body.questions);
     assert.ok(bonus.body.state.assessment.startsWith(base.body.state.assessment));
-    assert.match(bonus.body.state.assessment, /make the next reply more entertaining/);
+    assert.match(bonus.body.state.assessment, /introducing or recalling it unexpectedly now could be funny, charming, intriguing, touching or surprising/);
     assert.deepEqual(planJevRequests(withBonus, base.estimatedTokens), planJevRequests(ordinary, base.estimatedTokens));
     const { decisions } = await requestJevRecall(bonus, connection, {}, undefined, async () => response({
         answers: Object.fromEntries([...bonus.candidates.keys()].map(id => [id, { choice: 'include' }])),
@@ -307,7 +307,7 @@ test('Jev selects ordinary entries from all enabled books and preserves special 
     const candidateOf = q => JSON.parse(q.instructions.slice(q.instructions.indexOf('{')));
     assert.deepEqual(new Set(Object.values(prepared.body.questions).map(q => candidateOf(q).book)), worlds);
     assert.equal(prepared.candidates.size, 9);
-    assert.match(prepared.body.state.assessment, /established voice.*scene a natural way to move forward/);
+    assert.match(prepared.body.state.assessment, /BALANCED: Optimize the quality and continuity of the CURRENT scene/);
     assert.deepEqual(prepared.body.state.background.map(x=>x.text), ['Always on']);
     assert.equal(prepared.body.state.lore, undefined);
     for (const [id, question] of Object.entries(prepared.body.questions)) {
