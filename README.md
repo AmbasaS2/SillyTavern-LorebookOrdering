@@ -359,6 +359,12 @@ Knowing the defaults makes the advanced options easier to understand.
 
 Choose Strict, Balanced or Generous, or use a custom prompt.<br />Prompts can be named, saved, duplicated, imported and exported.
 
+- **Strict:** Only essential continuity or memories that directly affect the next reply.
+- **Balanced:** Actively recalls relationships, emotional context, habits and past events that could inform the scene, even without a direct reference.
+- **Generous:** Also recalls subtle but grounded connections, shared experiences and possible callbacks.
+
+Bonus broadens each style within its own criteria. No fixed recall count is imposed. The existing injection budgets still apply.
+
 #### 2. What does Jev read, and how does it choose memories?
 
 **① First, it reads.**<br />Recent dialogue + always-on background + candidate lore in the selected reading mode are sent to Jev.<br />Only eligible entries in active lorebooks are considered; disabled entries are excluded.
@@ -900,6 +906,12 @@ Jev가 읽은 입력, 전문 기준 예산, 실제 RP에 들어간 개별 본문
 - <b>부분 주입 (실험):</b> 꺼짐
 
 판정 성향은 엄격/균형/관대 중에서 선택하거나 사용자 프롬프트를 사용할 수 있습니다.<br />프롬프트는 이름을 정해 저장, 복제, 가져오기, 내보내기가 가능해요.
+
+- <b>엄격:</b> 다음 답변이나 설정 유지에 꼭 필요한 기억만 선택합니다.
+- <b>균형:</b> 직접 언급되지 않아도 관계, 감정, 습관, 과거 사건 등 장면에 도움이 되는 기억을 적극적으로 선택합니다.
+- <b>관대:</b> 간접적인 연결, 공유한 경험, 자연스럽게 회상할 만한 기억까지 폭넓게 선택합니다.
+
+보너스는 각 성향의 기준에 맞게 기억 범위를 넓힙니다.<br />개수를 강제하지 않으며 기존 주입 예산은 그대로 적용합니다.
 
 #### 2. Jev는 대체 뭘 읽고, 어떻게 기억을 고를까?
 
