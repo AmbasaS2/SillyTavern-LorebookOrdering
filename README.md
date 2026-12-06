@@ -362,8 +362,8 @@ Choose Strict, Balanced or Generous, or use a custom prompt.<br />Prompts can be
 All three styles apply to eligible World Info entries of any kind, including worldbuilding, characters, locations, rules, objects and past events.
 
 - **Strict:** Only essential lore that directly affects the next reply or continuity.
-- **Balanced:** Actively selects world, character, relationship and past-event details that could inform the scene, even without a direct reference.
-- **Generous:** Also selects indirectly connected lore that could enrich the scene or its natural continuation.
+- **Balanced:** Selects lore with a concrete benefit to the current scene, even if it is not essential or directly mentioned. Skips entries whose present usefulness is unclear.
+- **Generous:** Also selects lore with plausible uses in the scene's natural continuation, even if its present usefulness is unclear. Unrelated but entertaining lore belongs to Bonus.
 
 Bonus applies the same independent criterion in every selection style. It can select unrelated lore if introducing or recalling it now could be entertaining. No fixed recall count is imposed. The existing injection budgets still apply.
 
@@ -912,8 +912,8 @@ Jev가 읽은 입력, 전문 기준 예산, 실제 RP에 들어간 개별 본문
 세 성향 모두 메모리뿐 아니라 세계관, 캐릭터, 장소, 규칙, 물건 등 판정 가능한 모든 종류의 로어에 적용됩니다.
 
 - <b>엄격:</b> 다음 답변이나 설정 유지에 꼭 필요한 로어만 선택합니다.
-- <b>균형:</b> 직접 언급되지 않아도 세계관, 캐릭터, 관계, 과거 사건 등 장면에 도움이 되는 로어를 적극적으로 선택합니다.
-- <b>관대:</b> 간접적으로 연결되거나 장면과 이후 전개를 풍부하게 할 로어까지 폭넓게 선택합니다.
+- <b>균형:</b> 필수이거나 직접 언급되지 않아도 현재 장면에 구체적인 도움이 되는 로어를 선택합니다. 현재 활용 가치가 불확실하면 제외합니다.
+- <b>관대:</b> 당장 도움이 될지 불확실해도 자연스럽게 이어질 장면에 활용할 가능성이 있는 로어까지 선택합니다. 관련성 없이 재미있는 로어는 보너스의 영역입니다.
 
 보너스는 모든 성향에서 동일한 별도의 기준으로 작동합니다.<br />현재 장면과 관계없는 로어도 불쑥 등장하거나 회상하면 재미있을 경우 선택할 수 있습니다.<br />개수를 강제하지 않으며 기존 주입 예산은 그대로 적용합니다.
 
