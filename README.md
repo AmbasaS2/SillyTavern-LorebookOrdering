@@ -256,7 +256,7 @@ The Search results tab opens the latest lorebook budget report.<br />The summary
 
 **Want to see what actually made it into this RP request?**
 
-Use [WorldInfo Info (Sloth)](https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo) alongside it.<br />They share injection evidence and token measurements for the same text.
+Use [WorldInfo Info (Sloth)](https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo) alongside it.<br />They share injection evidence and token measurements for the same text.<br />When WorldInfo Info is active, STLO keeps its budget/Jev statistics here and collapses the activated-entry list and actual-injection details until opened. If its book button is docked in Chat Top Bar, STLO suppresses only its redundant shortcut. STLO's own menu and report remain available.
 
 <details>
 <summary>💡 Want to read the report in more detail?</summary>
@@ -786,7 +786,7 @@ Jev 호출 → <b>Jev 고급 설정</b> → 🎁 <b>보너스</b> 행의 스위�
 
 <b>이번 롤플에 진짜 들어갔는지도 보고 싶다면?</b>
 
-게으름뱅이 월드인포인포를 같이 쓰세요.<br />주입 확인 근거와 동일 본문의 토큰 계측을 공유합니다.
+게으름뱅이 월드인포인포를 같이 쓰세요.<br />주입 확인 근거와 동일 본문의 토큰 계측을 공유합니다.<br />월드인포인포가 활성화되어 있으면 STLO는 예산·Jev 통계를 유지하고 발동 목록과 실제 주입 상세는 기본적으로 접어 둡니다. 월드인포인포의 책 버튼을 챗탑바에 표시하면 STLO의 중복 바로가기만 사라지며, 자체 메뉴와 보고서는 그대로 이용할 수 있습니다.
 
 <details>
 <summary>💡 보고서를 더 자세히 읽고 싶을 때</summary>
