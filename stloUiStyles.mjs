@@ -191,6 +191,22 @@ export const popupStyles = `
         .stlo-report-row { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,42%); align-items:baseline; gap:6px; padding-block:2px; font-size:.95em; line-height:1.4; min-width:0; }
         .stlo-report-row > span:first-child { min-width:0; overflow-wrap:anywhere; }
         .stlo-report-value { min-width:0; text-align:end; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; font-weight:500; }
+        .stlo-report-book-budget-list { display:grid; gap:7px; min-width:0; margin-block-start:5px; }
+        .stlo-report-book-budget-card {
+            display:grid; gap:5px; min-width:0; padding:9px 10px;
+            border-radius:8px; background:var(--stlo-report-tint);
+        }
+        .stlo-jev-report .stlo-report-book-budget-card > h4 {
+            font-size:.95em; font-weight:600; line-height:1.35; overflow-wrap:anywhere;
+        }
+        .stlo-report-book-budget-card > .stlo-report-note { font-size:.83em; }
+        .stlo-report-book-budget-grid { display:grid; grid-template-columns:minmax(0,1.45fr) repeat(2,minmax(0,1fr)); gap:0; min-width:0; margin-block:2px; }
+        .stlo-report-book-budget-grid > .stlo-report-stat { text-align:center; gap:2px; padding-inline:4px; }
+        .stlo-report-book-budget-grid > .stlo-report-stat:not(:last-child) { border-inline-end:1px solid var(--stlo-report-rule); }
+        .stlo-report-book-budget-grid .stlo-report-stat > small { font-size:.8em; line-height:1.35; }
+        .stlo-report-book-budget-grid .stlo-report-stat > strong { font-size:1.16em; line-height:1.25; font-weight:600; }
+        .stlo-report-book-budget-grid .stlo-report-stat > .stlo-report-note { font-size:.76em; }
+        .stlo-report-book-budget-card > .stlo-report-row { font-size:.85em; }
         .stlo-report-book-card { display:grid; gap:2px; min-width:0; padding:8px 0; border-bottom:1px solid var(--stlo-report-rule); }
         .stlo-report-book-card:last-child { border-bottom:0; }
         .stlo-report-book-card > strong { overflow-wrap:anywhere; line-height:1.4; margin-bottom:3px; }

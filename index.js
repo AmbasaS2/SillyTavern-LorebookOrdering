@@ -620,6 +620,43 @@ function appendActivatedTotals(panel,grouped){
         if(group.entries.length)reportLine(panel,labels[i],reportMemoryTokens(group));
     });
 }
+// Compact book budget cards use the existing scan receipt only.
+function appendBookBudgetCard(parent,book){
+    const tr=(label,key)=>translate(label,'stlo.metrics.'+key);
+    const item=reportNode(parent,'div','stlo-report-book-budget-card');
+    reportNode(item,'h4','',book.world);
+    const amount=value=>Number.isFinite(value)?reportNum(value)+' '+reportLabel('tokens','tokens'):reportNum(null);
+    const hasCap=book.capKnown&&Number.isFinite(book.cap);
+    const shared=book.capKnown&&book.cap===null;
+    if(shared){
+        const mode=reportNote(item,reportLabel('sharedBudgetShort','Shared budget'));
+        mode.title=tr('Shared / no separate cap','noCap');
+    }else{
+        reportNote(item,tr('Cap','cap')+' '+amount(hasCap?book.cap:null)+(hasCap?' · '+reportLabel('remaining','Remaining budget')+' '+amount(book.remaining):''));
+    }
+    if(hasCap&&book.budgetUnknown===0)reportBudgetBar(item,book.cap,book.budgetUsedKnown);
+    const grid=reportNode(item,'div','stlo-report-book-budget-grid');
+    const used=book.budgetUsedKnown;
+    const unmeasured=Number.isFinite(book.budgetUnknown)&&book.budgetUnknown>0;
+    const usage=Number.isFinite(used)&&!(unmeasured&&used===0)?(unmeasured?'≥ ':'')+reportNum(used):'—';
+    const usedTally=reportStat(grid,reportLabel('budgetTokensUsed','Budget tokens used'),usage,
+        unmeasured?tKey('stlo.report.entriesUnmeasured','${0} entries unmeasured',reportNum(book.budgetUnknown)):undefined);
+    if(usage==='—')usedTally.title=reportNum(null);
+    for(const [label,value] of [
+        [tr('Activated','activated'),book.activated],
+        [reportLabel('scanExcluded','Budget exclusions'),book.scanDropped],
+    ]){
+        const tally=reportStat(grid,label,Number.isFinite(value)?reportNum(value):'—');
+        if(!Number.isFinite(value))tally.title=reportNum(null);
+    }
+    const notes=[];
+    if(book.ignored>0)notes.push(tr('Budget-exempt entries','ignored')+' '+reportEntryCount(book.ignored));
+    if(book.over>0)notes.push(tr('Over budget','over')+' '+amount(book.over));
+    if(notes.length)reportNote(item,notes.join(' · '));
+    if(book.recalled>0)reportLine(item,reportLabel('recalledTokens','Activated Jev lore · full-text tokens'),
+        amount(book.recalledBudgetUnknown?null:book.recalledBudgetKnown));
+    return item;
+}
 function appendMemoryMetrics(panel,report,grouped){
     if(!report||report.metricsId===undefined)return;
     const unknown=translate('Unmeasured','stlo.metrics.unmeasured');
@@ -639,18 +676,8 @@ function appendMemoryMetrics(panel,report,grouped){
         note(budgets,reportLabel('budgetBasis','Estimated from full original text; actual injected tokens may differ.'));
         if(report.sharedJevBudget!==undefined)row(budgets,tr('Shared Jev budget / used / remaining','sharedBudget'),[report.sharedJevBudget,report.sharedJevUsed,report.sharedJevRemaining].map(num).join(' / '));
         if(!budgetOnly)appendActivatedTotals(budgets,grouped);
-        for(const book of report.bookBudgets){
-            const item=card(budgets,book.world);
-            row(item,tr('Cap','cap'),book.capKnown?(book.cap===null?tr('Shared / no separate cap','noCap'):num(book.cap)):unknown);
-            if(book.capKnown&&book.cap!==null&&book.budgetUnknown===0)reportBudgetBar(item,book.cap,book.budgetUsedKnown);
-            row(item,tr('Used / remaining','usedRemaining'),num(book.budgetUsedKnown)+(book.budgetUnknown?' + '+book.budgetUnknown+' '+unknown:'')+' / '+(book.capKnown&&book.cap===null?'—':num(book.remaining)));
-            if(book.over>0)row(item,tr('Over budget','over'),num(book.over));
-            row(item,tr('Ignored budget entries','ignored'),num(book.ignored));
-            row(item,tr('Activated','activated'),num(book.activated));
-            if(book.recalled>0)row(item,reportLabel('recalledTokens','Activated Jev lore · full-text tokens'),
-                num(book.recalledBudgetUnknown?null:book.recalledBudgetKnown));
-            row(item,tr('Removed by STLO scan budget','scanDropped'),num(book.scanDropped));
-        }
+        const books=reportNode(budgets,'div','stlo-report-book-budget-list');
+        for(const book of report.bookBudgets)appendBookBudgetCard(books,book);
         });
     }
     if(metricsHistory.length){

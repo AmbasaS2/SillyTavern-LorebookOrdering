@@ -335,7 +335,7 @@
   "stlo.metrics.cap": "Cap",
   "stlo.metrics.noCap": "Shared / no separate cap",
   "stlo.metrics.usedRemaining": "Used / remaining",
-  "stlo.metrics.ignored": "Ignored budget entries",
+  "stlo.metrics.ignored": "Budget-exempt entries",
   "stlo.metrics.activated": "Activated",
   "stlo.metrics.efficiency": "Search and injection efficiency",
   "stlo.metrics.searchInput": "Jev input tokens: provider-reported / attempted-request estimate",
@@ -452,5 +452,7 @@
   "stlo.report.jevActivated": "Jev activated",
   "stlo.report.recentShort": "Recent runs",
   "stlo.report.historyScope": "Current chat · current session",
-  "stlo.report.activatedLoreFullText": "Activated lore · full-text tokens"
+  "stlo.report.activatedLoreFullText": "Activated lore · full-text tokens",
+  "stlo.report.budgetTokensUsed": "Budget tokens used",
+  "stlo.report.sharedBudgetShort": "Shared budget"
 }
