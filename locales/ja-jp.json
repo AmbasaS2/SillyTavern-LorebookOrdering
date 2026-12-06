@@ -439,5 +439,18 @@
   "stlo.jev.readingModeSummaryDescription": "タイトルとSummary/Resultから選択します。",
   "stlo.jev.readingModeTwoStageDescription": "要約で候補を絞り、原文を読んで最終判断します。",
   "stlo.manager.reorder": "ドラッグまたは上下キーで並べ替え（表示順のみ）",
-  "stlo.manager.linkedLocked": "現在のキャラクター・グループに関連付け済み：削除・初期化不可"
+  "stlo.manager.linkedLocked": "現在のキャラクター・グループに関連付け済み：削除・初期化不可",
+  "stlo.report.totalActivated": "全発動",
+  "stlo.report.additionalActivated": "追加発動",
+  "stlo.report.scanExcluded": "予算除外",
+  "stlo.report.alwaysOnGroup": "常時発動",
+  "stlo.report.additionalGroup": "追加発動",
+  "stlo.report.entryCount": "${0}件",
+  "stlo.report.tokensUnmeasured": "トークン未計測",
+  "stlo.report.entriesUnmeasured": "${0}件未計測",
+  "stlo.report.incompleteMemories": "発動した一部の項目を特定できません。",
+  "stlo.report.jevActivated": "Jev 実際の発動",
+  "stlo.report.recentShort": "最近の実行",
+  "stlo.report.historyScope": "現在のチャット・セッション",
+  "stlo.report.activatedLoreFullText": "発動したロア・全文トークン"
 }

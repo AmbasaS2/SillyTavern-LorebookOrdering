@@ -439,5 +439,18 @@
   "stlo.jev.readingModeSummaryDescription": "제목과 요약(Summary/Result)으로 선택합니다.",
   "stlo.jev.readingModeTwoStageDescription": "요약으로 후보를 고른 뒤 전문을 읽고 최종 선택합니다.",
   "stlo.manager.reorder": "드래그하거나 위·아래 방향키로 로어북 순서 변경 (표시 순서만)",
-  "stlo.manager.linkedLocked": "현재 캐릭터 또는 그룹에 연결된 로어북: 제거·초기화 불가"
+  "stlo.manager.linkedLocked": "현재 캐릭터 또는 그룹에 연결된 로어북: 제거·초기화 불가",
+  "stlo.report.totalActivated": "전체 발동",
+  "stlo.report.additionalActivated": "추가 발동",
+  "stlo.report.scanExcluded": "예산 탈락",
+  "stlo.report.alwaysOnGroup": "상시 발동",
+  "stlo.report.additionalGroup": "추가 발동",
+  "stlo.report.entryCount": "${0}개",
+  "stlo.report.tokensUnmeasured": "토큰 미계측",
+  "stlo.report.entriesUnmeasured": "${0}개 미계측",
+  "stlo.report.incompleteMemories": "일부 발동 항목의 정보를 확인할 수 없습니다.",
+  "stlo.report.jevActivated": "Jev 실제 발동",
+  "stlo.report.recentShort": "최근 실행 비교",
+  "stlo.report.historyScope": "현재 채팅 · 현재 세션",
+  "stlo.report.activatedLoreFullText": "발동한 로어 · 전문 토큰"
 }

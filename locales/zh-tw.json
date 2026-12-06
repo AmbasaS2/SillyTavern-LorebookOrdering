@@ -439,5 +439,18 @@
   "stlo.jev.readingModeSummaryDescription": "根據標題和 Summary/Result 進行選擇。",
   "stlo.jev.readingModeTwoStageDescription": "先用摘要篩選候選，再閱讀原文作最終選擇。",
   "stlo.manager.reorder": "拖曳或使用上下方向鍵調整書籍順序（僅顯示順序）",
-  "stlo.manager.linkedLocked": "已連結目前角色或群組：不可移除或重設"
+  "stlo.manager.linkedLocked": "已連結目前角色或群組：不可移除或重設",
+  "stlo.report.totalActivated": "全部啟用",
+  "stlo.report.additionalActivated": "額外啟用",
+  "stlo.report.scanExcluded": "預算排除",
+  "stlo.report.alwaysOnGroup": "常駐啟用",
+  "stlo.report.additionalGroup": "額外啟用",
+  "stlo.report.entryCount": "${0} 項",
+  "stlo.report.tokensUnmeasured": "權杖未計量",
+  "stlo.report.entriesUnmeasured": "${0} 項未計量",
+  "stlo.report.incompleteMemories": "無法識別部分已啟用項目。",
+  "stlo.report.jevActivated": "Jev 實際啟用",
+  "stlo.report.recentShort": "最近執行",
+  "stlo.report.historyScope": "目前聊天 · 目前工作階段",
+  "stlo.report.activatedLoreFullText": "已啟用項目 · 全文權杖"
 }

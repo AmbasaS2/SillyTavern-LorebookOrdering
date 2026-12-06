@@ -439,5 +439,18 @@
   "stlo.jev.readingModeSummaryDescription": "Pilih berdasarkan judul dan Summary/Result.",
   "stlo.jev.readingModeTwoStageDescription": "Saring dari ringkasan, lalu tinjau teks asli.",
   "stlo.manager.reorder": "Seret atau gunakan panah atas/bawah untuk mengurutkan buku (tampilan saja)",
-  "stlo.manager.linkedLocked": "Terhubung ke karakter atau grup ini: tidak dapat dihapus atau diatur ulang"
+  "stlo.manager.linkedLocked": "Terhubung ke karakter atau grup ini: tidak dapat dihapus atau diatur ulang",
+  "stlo.report.totalActivated": "Total aktif",
+  "stlo.report.additionalActivated": "Aktif tambahan",
+  "stlo.report.scanExcluded": "Dikeluarkan oleh anggaran",
+  "stlo.report.alwaysOnGroup": "Selalu aktif",
+  "stlo.report.additionalGroup": "Tambahan",
+  "stlo.report.entryCount": "${0} entri",
+  "stlo.report.tokensUnmeasured": "Token belum diukur",
+  "stlo.report.entriesUnmeasured": "${0} entri belum diukur",
+  "stlo.report.incompleteMemories": "Sebagian entri aktif tidak dapat diidentifikasi.",
+  "stlo.report.jevActivated": "Aktif oleh Jev",
+  "stlo.report.recentShort": "Eksekusi terakhir",
+  "stlo.report.historyScope": "Obrolan saat ini · sesi saat ini",
+  "stlo.report.activatedLoreFullText": "Entri aktif · token teks lengkap"
 }
