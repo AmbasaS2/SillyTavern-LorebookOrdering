@@ -673,8 +673,10 @@ export function planJevRequests(prepared, requestTarget = JEV_REQUEST_TARGET, qu
     }
     // Keep the regular mode when all mandatory questions already fit.
     // Optional bonus/excerpt guidance alone must not trigger long context.
-    if (allowLongContext && sharedEstimate + [...costs.values()].reduce((n,c)=>n+c,0)<=JEV_REQUEST_TARGET &&
-        [...costs.values()].every(cost=>sharedEstimate+cost<=JEV_QUESTION_TARGET)) {
+    let totalCost=0,maxCost=0;
+    if(allowLongContext)for(const cost of costs.values()){totalCost+=cost;maxCost=Math.max(maxCost,cost);}
+    if (allowLongContext && sharedEstimate + totalCost<=JEV_REQUEST_TARGET &&
+        (!costs.size||sharedEstimate+maxCost<=JEV_QUESTION_TARGET)) {
         requestTarget=JEV_REQUEST_TARGET;
         questionTarget=JEV_QUESTION_TARGET;
     }
@@ -854,13 +856,19 @@ export function coverAdaptiveJevCandidates(entries, worlds, nativeKeys, {chatId,
             candidateKeys.add(key);anchorCount++;sources.set(key,'adaptive-anchors');
         }
         const end=adaptiveSourceEnd(entry,chatId);
-        if(end!==null)dated.push({key,end});
+        if(end!==null){
+            // Keep only the three newest comparable scenes. Insert after ties
+            // to preserve the previous stable-sort order exactly.
+            const index=dated.findIndex(item=>item.end<end);
+            if(index>=0)dated.splice(index,0,{key,end});
+            else if(dated.length<3)dated.push({key,end});
+            if(dated.length>3)dated.pop();
+        }
     }
     // Keep at most three additional chronologically comparable scenes as
     // candidates (not as automatic injections); retain ALL durable cues.
-    dated.sort((a,b)=>b.end-a.end);
     let recentCount=0;
-    for(const {key} of dated.slice(0,3)){
+    for(const {key} of dated){
         if(!candidateKeys.has(key)){candidateKeys.add(key);recentCount++;sources.set(key,'adaptive-recent');}
     }
     return {candidateKeys,sources,eligibleCount:eligible.size,nativeCount,

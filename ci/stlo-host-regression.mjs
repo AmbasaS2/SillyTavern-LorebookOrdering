@@ -1192,7 +1192,7 @@ try{
        await page.locator('#stlo-jev-topbar').evaluate(button=>button.click());
        const panel=page.locator('#stlo-panel-report');
        assert.equal(await page.locator('#stlo-tab-report').getAttribute('aria-selected'),'true');
-       const populated=panel.locator('.stlo-activated-list');
+       const populated=panel.locator('.stlo-activated-list').filter({hasText:'HARBOR_PROMISE'});
        await populated.waitFor();
        assert.match(await populated.innerText(),/HARBOR_PROMISE/);
        assert.deepEqual(await panel.locator('.stlo-report-rp-grid strong').allTextContents(),['—','—','2']);

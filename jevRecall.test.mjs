@@ -28,7 +28,7 @@ test('bonus adds shared guidance without extra questions, batches or a separate 
     const [bonus] = planJevRequests(withBonus);
     assert.deepEqual(bonus.body.questions, base.body.questions);
     assert.ok(bonus.body.state.assessment.startsWith(base.body.state.assessment));
-    assert.match(bonus.body.state.assessment, /make the next reply more entertaining/);
+    assert.match(bonus.body.state.assessment, /introducing or recalling it unexpectedly now could be funny, charming, intriguing, touching or surprising/);
     assert.deepEqual(planJevRequests(withBonus, base.estimatedTokens), planJevRequests(ordinary, base.estimatedTokens));
     const { decisions } = await requestJevRecall(bonus, connection, {}, undefined, async () => response({
         answers: Object.fromEntries([...bonus.candidates.keys()].map(id => [id, { choice: 'include' }])),
@@ -307,7 +307,7 @@ test('Jev selects ordinary entries from all enabled books and preserves special 
     const candidateOf = q => JSON.parse(q.instructions.slice(q.instructions.indexOf('{')));
     assert.deepEqual(new Set(Object.values(prepared.body.questions).map(q => candidateOf(q).book)), worlds);
     assert.equal(prepared.candidates.size, 9);
-    assert.match(prepared.body.state.assessment, /established voice.*scene a natural way to move forward/);
+    assert.match(prepared.body.state.assessment, /BALANCED: Optimize the quality and continuity of the CURRENT scene/);
     assert.deepEqual(prepared.body.state.background.map(x=>x.text), ['Always on']);
     assert.equal(prepared.body.state.lore, undefined);
     for (const [id, question] of Object.entries(prepared.body.questions)) {
@@ -987,4 +987,15 @@ test('exact decision cache is bounded, expires, and invalidates changed original
     const second=key();messages[0].mes='Different scene';assert.notEqual(key(),second);
     const third=key();options.readingMode='two-stage';assert.notEqual(key(),third);
     assert.equal(buildJevDecisionKey({prepared:prepareJevRecall(entries,worlds,messages,options),entries,worlds,messages,options,scope:'chat',settings:[],connection:{id:'test'},contextSize:10000,budget:1000},20),null);
+});
+
+
+test('adaptive recent lane keeps exact stable top three even when later entries tie', async () => {
+    const {coverAdaptiveJevCandidates}=await import('./jevRecall.mjs');
+    const ends=[2,10,10,8,10,10,20,8,20];
+    const entries=ends.map((end,i)=>lore('A',i+1,'A stone arch. '.repeat(70),{STMB_chatId:'chat-a',STMB_start:0,STMB_end:end}));
+    const expected=entries.map((entry,i)=>({entry,end:ends[i]})).sort((a,b)=>b.end-a.end).slice(0,3).map(x=>jevEntryKey(x.entry));
+    const result=coverAdaptiveJevCandidates(entries,new Set(['A']),new Set(),{chatId:'chat-a',cueCache:{matches:()=>false}});
+    assert.deepEqual([...result.candidateKeys],expected);
+    assert.equal(result.recentCount,3);
 });
