@@ -236,11 +236,12 @@ It is not a random draw or a separate bonus slot.<br />It simply broadens the se
 
 ### ③ Back to RP! Check recall results only when you're curious (for control freaks)
 
-**Lorebook Budget Management → Search results**<br />Or use the ⚖️ icon beside Memory Books on a compatible chat top bar.
+**Lorebook Budget Management → Search results**<br />
+The ⚖️ shortcut is also available on a compatible Chat Top Bar when WorldInfo Info is not docked there.
 
 **Using Jev?**
 
-<p align="left"><img src="assets/readme/stlo-guide/en/jev-report.svg" alt="Jev search results" width="560" /></p>
+<p align="left"><img src="assets/readme/stlo-guide/en/jev-report-mobile.svg" alt="Jev search results example" width="360" /></p>
 
 - **Memory search results:** Check the number of entries at each stage: Assessed, Jev selected, Within budget, Activated.
 - **Jev injection budget usage:** Check how many tokens of the configured injection budget were used and how many remain. (Full-text estimate)
@@ -250,13 +251,26 @@ It is not a random draw or a separate bonus slot.<br />It simply broadens the se
 
 **Not using Jev?**
 
-<p align="left"><img src="assets/readme/stlo-guide/en/budget-report.svg" alt="Lorebook budget report" width="560" /></p>
+<p align="left"><img src="assets/readme/stlo-guide/en/budget-report-mobile.svg" alt="Book budgets example" width="360" /></p>
 
-The Search results tab opens the latest lorebook budget report.<br />The summary shows total activated entries, additional activated entries and scan-budget exclusions. Always-on and additional entries appear in separate groups with their measured full-text tokens; unmeasured values are not treated as zero.<br />Expand the per-book budget and recent-run cards for details. Every reported book stays visible, including unused books; its card shows budget tokens used, activations and scan exclusions, plus limits and any budget-exempt entries when applicable. A budget-check record must exist.
+The Search results tab opens the latest lorebook budget report.<br />
+The summary shows total activations, additional activations and scan budget exclusions.<br />
+Always-on and additional lore appear in separate groups.<br />
+Unmeasured tokens are not displayed as zero.<br />
+Expand Book budgets and Recent runs for details.<br />
+Each book card shows budget tokens used, activations and exclusions.<br />
+Unused books are also visible.<br />
+Individual limits, remaining tokens and budget exemptions are shown when applicable.<br />
+A budget-check record must exist.
 
 **Want to see what actually made it into this RP request?**
 
-Use [WorldInfo Info (Sloth)](https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo) alongside it.<br />They share injection evidence and token measurements for the same text.<br />When WorldInfo Info is active, STLO keeps its budget/Jev statistics here and collapses the activated-entry list and actual-injection details until opened. If its book button is docked in Chat Top Bar, STLO suppresses only its redundant shortcut. STLO's own menu and report remain available.
+Use [WorldInfo Info (Sloth)](https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo) alongside it.<br />
+They share injection evidence and token measurements for the same text.<br />
+STLO keeps budget statistics, Jev AI usage and recent runs in Search results.<br />
+When WorldInfo Info is active, the overlapping lore list and actual-injection details are collapsed by default.<br />
+Docking its book in Chat Top Bar removes only the redundant STLO shortcut.<br />
+STLO's own menu and report remain available.
 
 <details>
 <summary>💡 Want to read the report in more detail?</summary>
@@ -766,11 +780,12 @@ Jev 호출 → <b>Jev 고급 설정</b> → 🎁 <b>보너스</b> 행의 스위�
 
 ### ③ 다시 롤플! 궁금할 때만 호출 결과 확인하기 (통제광 전용)
 
-<b>로어북 예산 관리기 → 검색 결과</b><br />또는 호환 챗탑바의 메모리북 옆 ⚖️ 아이콘을 누르세요.
+<b>로어북 예산 관리기 → 검색 결과</b><br />
+월드인포인포의 책 버튼을 챗탑바에 표시하지 않은 경우 호환 챗탑바의 ⚖️ 아이콘으로도 열 수 있습니다.
 
 <b>Jev를 쓴다면?</b>
 
-<p align="left"><img src="assets/readme/stlo-guide/ko/jev-report.svg" alt="Jev 검색 결과" width="560" /></p>
+<p align="left"><img src="assets/readme/stlo-guide/ko/jev-report-mobile.svg" alt="Jev 검색 결과 예시" width="360" /></p>
 
 - <b>기억 검색 결과:</b> 판정 완료, Jev 선택, 예산 내 선택, 실제 발동 순으로 각 단계의 로어 수를 확인합니다.
 - <b>Jev 주입 예산 사용량:</b> 설정한 주입 예산 중 몇 토큰을 사용했고 얼마나 남았는지 확인합니다. (원문 전체 기준 추정치)
@@ -780,13 +795,26 @@ Jev 호출 → <b>Jev 고급 설정</b> → 🎁 <b>보너스</b> 행의 스위�
 
 <b>Jev를 안 쓴다면?</b>
 
-<p align="left"><img src="assets/readme/stlo-guide/ko/budget-report.svg" alt="로어북 예산 보고서" width="560" /></p>
+<p align="left"><img src="assets/readme/stlo-guide/ko/budget-report-mobile.svg" alt="로어북별 예산 예시" width="360" /></p>
 
-검색 결과 탭에서 최근 로어북 예산 보고서를 엽니다.<br />상단 요약에서 전체 발동, 추가 발동, 스캔 예산 탈락 수를 확인합니다. 상시 발동과 추가 발동 로어를 별도 그룹으로 보여주며, 전문 토큰 미계측 항목은 0으로 표시하지 않습니다.<br />로어북별 예산과 최근 실행 비교 카드를 펼쳐 세부 정보를 확인할 수 있습니다. 사용량이 0인 책도 숨기지 않으며, 책별 카드에서 예산 사용 토큰·발동·탈락 수와 개별 한도 및 예산 면제 내역(해당 시)을 확인합니다. 예산 검사 기록이 있을 때 사용할 수 있습니다.
+검색 결과 탭에서 최근 로어북 예산 보고서를 엽니다.<br />
+상단에서 전체 발동, 추가 발동, 예산 탈락 수를 확인합니다.<br />
+상시 발동과 추가 발동 로어는 별도 그룹으로 표시합니다.<br />
+미계측 토큰은 0으로 표시하지 않습니다.<br />
+로어북별 예산과 최근 실행 비교를 펼쳐 세부 정보를 확인합니다.<br />
+책별 카드에는 예산 사용 토큰, 발동 수, 탈락 수를 표시합니다.<br />
+사용량이 0인 책도 숨기지 않습니다.<br />
+개별 한도와 잔여량, 예산 면제 항목은 해당하는 경우 표시합니다.<br />
+예산 검사 기록이 있을 때 사용할 수 있습니다.
 
 <b>이번 롤플에 진짜 들어갔는지도 보고 싶다면?</b>
 
-게으름뱅이 월드인포인포를 같이 쓰세요.<br />주입 확인 근거와 동일 본문의 토큰 계측을 공유합니다.<br />월드인포인포가 활성화되어 있으면 STLO는 예산·Jev 통계를 유지하고 발동 목록과 실제 주입 상세는 기본적으로 접어 둡니다. 월드인포인포의 책 버튼을 챗탑바에 표시하면 STLO의 중복 바로가기만 사라지며, 자체 메뉴와 보고서는 그대로 이용할 수 있습니다.
+게으름뱅이 월드인포인포를 같이 쓰세요.<br />
+주입 확인 근거와 동일 본문의 토큰 계측을 공유합니다.<br />
+예산 통계, Jev AI 사용량, 최근 실행 비교는 STLO 검색 결과에 유지됩니다.<br />
+월드인포인포가 활성화되어 있으면 겹치는 발동 목록과 실제 주입 상세는 기본적으로 접어 둡니다.<br />
+월드인포인포의 책 버튼을 챗탑바에 표시하면 STLO의 중복 바로가기만 사라집니다.<br />
+STLO 자체 메뉴와 검색 결과는 그대로 이용할 수 있습니다.
 
 <details>
 <summary>💡 보고서를 더 자세히 읽고 싶을 때</summary>
