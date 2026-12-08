@@ -551,7 +551,7 @@ Copyright © 2026 AmbasaS2<br />Licensed under the GNU Affero General Public Lic
 
 ---
 
-> If you encounter an error, please copy the debug log and send it to me.
+> 🐞 If you encounter an error, open **Debug logs** at the bottom right of the shared settings window, copy the log and send it to me.
 
 <a name="korean"></a>
 
@@ -1111,4 +1111,4 @@ Copyright © 2026 AmbasaS2. Licensed under the GNU Affero General Public License
 
 Thank you to the original STLO creator and contributors for making this work possible.
 
-> 오류가 생기면 디버그 로그를 복사해서 제보해 주세요.
+> 🐞 오류가 생기면 통합 설정창 오른쪽 아래의 **디버그 로그** 버튼에서 로그를 복사해 제보해 주세요.
