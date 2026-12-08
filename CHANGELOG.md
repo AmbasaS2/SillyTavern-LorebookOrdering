@@ -1,5 +1,10 @@
 # 📚 Lorebook Ordering - Version History
 
+## 2.2.4-ambasa.35
+
+- Add bounded, on-demand diagnostic logs with filtering, copy and clear.
+- Keep raw conversation and API data out of diagnostics.
+
 **← [Back to README](README.md)**
 
 ## Unreleased — Persistent book manager list

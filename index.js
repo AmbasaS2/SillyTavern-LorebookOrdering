@@ -1,3 +1,4 @@
+import { slothDebug, mountSlothDebugPanel, copySlothDebugText } from './slothDebug.mjs';
 import { withSlothLorebookWriteLane } from './slothWriteLane.js';
 import { selectedNativeWorld, rebindNativeWorldAfterWrite } from './native-editor-sync.js';
 import { event_types, eventSource } from '../../../events.js';
@@ -136,6 +137,18 @@ function updateJevReport(run, changes = {}) {
     const previousPhase = run.report?.phase;
     run.report = { ...run.report, ...changes, elapsedMs: Math.round(performance.now() - run.startedAt) };
     lastJevReport = { chatId: run.chatId, ...run.report };
+    if (previousPhase !== run.report.phase || (changes.phase === 'done' && Number.isFinite(changes.injected))) {
+        const report = run.report;
+        typeof slothDebug !== "undefined" && slothDebug.record('jev.' + (report.phase || 'progress'), {
+            mode: report.mode, phase: report.phase, preset: run.options?.preset,
+            eligibleEntries: report.eligibleEntries, selected: report.selected,
+            accepted: report.accepted, injected: report.injected, assessed: report.assessed,
+            unassessed: report.unassessed, requestMs: report.requestMs, elapsedMs: report.elapsedMs,
+            actualInputTokens: report.actualInputTokens, actualOutputTokens: report.actualOutputTokens,
+            budget: report.budget, plannedBatches: report.plannedBatches,
+            partialSelected: report.partialSelected, reason: report.adaptiveReason,
+        });
+    }
     try {
         if (previousPhase !== run.report.phase) syncJevTopBar();
     } catch (error) { stloDebug('Jev report UI:', error); }
@@ -1566,6 +1579,7 @@ async function openStloSettings(initialTab = 'budget', worldName = null) {
         views.get(entries[next][0]).button.focus();
     };
 
+    typeof mountSlothDebugPanel !== "undefined" && mountSlothDebugPanel(root, slothDebug);
     const popup = new Popup(root, POPUP_TYPE.TEXT, '', {
         okButton: translate('Close', 'stlo.jev.close'),
         leftAlign: true,
@@ -1966,6 +1980,7 @@ async function handleWorldInfoEntriesLoaded(eventData) {
         // Older hosts lack a structured budget hook. Do not pre-disable
         // unactivated lore simply because the default global budget is finite.
     } catch (error) {
+        typeof slothDebug !== "undefined" && slothDebug.record('budget.scan.failed', null, 'warning');
         console.warn('🦥 STLO', '[STLO] handleWorldInfoEntriesLoaded error:', error);
     }
 }
@@ -2048,6 +2063,7 @@ function cancelJevReply(run, abort) {
 }
 async function abortJevPreparation(run, abort, error) {
     if (!isCurrentJev(run)) { abort(true); return; }
+    typeof slothDebug !== "undefined" && slothDebug.record('jev.prepare.failed', null, 'warning');
     console.warn('🦥 STLO', '[STLO] Jev preparation failed:', error?.name ?? 'Error');
     try {
         await askJevRetry(run, error, false);
@@ -2468,6 +2484,7 @@ async function setLorebookSettings(worldName, settings, original = null) {
             if (optimistic && worldInfoCache.has(worldName) && equalBookSetting(worldInfoCache.get(worldName), optimistic)) {
                 worldInfoCache.delete(worldName);
             }
+            typeof slothDebug !== "undefined" && slothDebug.record('budget.save.failed', null, 'error');
             console.error('🦥 STLO', '[STLO] Error saving or verifying lorebook settings:', worldName, error);
             return false;
         } finally {
@@ -3456,6 +3473,7 @@ function mountLorebookBudget(root, worldName = null) {
             card.state.textContent = card.membershipDirty ? tr('Modified','modified') : '';
         } catch (error) {
             if (!alive || !cards.has(card.element)) return;
+            typeof slothDebug !== "undefined" && slothDebug.record('budget.load.failed', null, 'error');
             console.error('🦥 STLO', '[STLO] Could not open book settings:', name, error);
             if (!alive || !cards.has(card.element)) return;
             card.membershipDirty = false;
@@ -4146,6 +4164,7 @@ async function applyPriorityOrdering(eventData, stillCurrent = () => true) {
         }
         return true;
     } catch (error) {
+        typeof slothDebug !== "undefined" && slothDebug.record('priority.apply.failed', null, 'error');
         console.error('🦥 STLO', 'Error applying priority ordering:', error);
         return false;
     }
@@ -4609,7 +4628,7 @@ function registerPerLoopBudgetTrimmer() {
                     if(isCurrentJev(run))stageScanMetrics(run,entries.values(),originallyIgnored);
                 }
                 finishOrder();
-                if (dropped) stloDebug('Trimmed WI entries structurally:', dropped);
+                if (dropped) { typeof slothDebug !== "undefined" && slothDebug.record('budget.trimmed', { dropped }); stloDebug('Trimmed WI entries structurally:', dropped); }
                 if (run?.selection && args?.state?.next === 0 && isCurrentJev(run)) {
                     if(jev?.excerpts?.size){
                         const {applied,savedChars}=applyJevExcerpts(entries,jev.accepted,jev.excerptAppliedKeys,jev.excerpts);
@@ -4618,6 +4637,7 @@ function registerPerLoopBudgetTrimmer() {
                     recordJevActivated([...entries.values()],true);
                 }
             } catch (e) {
+                typeof slothDebug !== "undefined" && slothDebug.record('budget.trim.failed', null, 'warning');
                 console.warn('🦥 STLO', '[STLO] per-loop budget trimmer error:', e);
             }
         };

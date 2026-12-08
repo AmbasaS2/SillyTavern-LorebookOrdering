@@ -551,6 +551,12 @@ Copyright © 2026 AmbasaS2<br />Licensed under the GNU Affero General Public Lic
 
 ---
 
+### Debug logs
+
+Open **Debug logs** at the bottom right of the shared settings window if something goes wrong.
+Use the filter or refresh the list, then copy the full log.
+Only recent diagnostic events are held in memory. Chat text, prompts and API keys are not included.
+
 <a name="korean"></a>
 
 # ⚖️ 게으름뱅이 로어북 예산 관리기
@@ -1108,3 +1114,9 @@ Copyright © 2026 AmbasaS2<br />Licensed under the GNU Affero General Public Lic
 Copyright © 2026 AmbasaS2. Licensed under the GNU Affero General Public License v3.0.
 
 Thank you to the original STLO creator and contributors for making this work possible.
+
+### 디버그 로그
+
+통합 설정창 맨 아래 오른쪽에 있는 **디버그 로그**를 열어주세요.
+일반, 경고, 오류를 구분해서 볼 수 있고 로그 복사로 전체 기록을 보낼 수 있어요.
+최근 기록만 메모리에 남기며 대화 원문, 프롬프트, API 키는 포함하지 않아요.
