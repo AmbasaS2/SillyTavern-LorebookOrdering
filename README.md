@@ -553,7 +553,9 @@ Copyright © 2026 AmbasaS2<br />Licensed under the GNU Affero General Public Lic
 
 ### Debug logs
 
-Open **Debug logs** at the bottom right of the shared settings window if something goes wrong.
+Click the **Debug logs** button at the bottom right of the shared settings window if something goes wrong.
+
+It opens in a separate SillyTavern popup without expanding the settings panel.
 
 Filter by level or refresh the list. Copy logs copies all records, even when a filter is active.
 
@@ -1119,7 +1121,9 @@ Thank you to the original STLO creator and contributors for making this work pos
 
 ### 디버그 로그
 
-통합 설정창 맨 아래 오른쪽에 있는 **디버그 로그**를 열어주세요.
+통합 설정창 맨 아래 오른쪽에 있는 **디버그 로그** 버튼을 눌러주세요.
+
+설정창 안에서 펼쳐지지 않고 실리태번의 별도 팝업으로 열립니다.
 
 일반, 경고, 오류 중 필요한 기록을 골라 보세요.<br />
 새로고침으로 최신 기록을 확인하고, 로그 복사로 전체 기록을 공유할 수 있습니다.

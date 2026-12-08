@@ -1579,7 +1579,7 @@ async function openStloSettings(initialTab = 'budget', worldName = null) {
         views.get(entries[next][0]).button.focus();
     };
 
-    typeof mountSlothDebugPanel !== "undefined" && mountSlothDebugPanel(root, slothDebug);
+    typeof mountSlothDebugPanel !== "undefined" && mountSlothDebugPanel(root, slothDebug, {getPopup:()=>({Popup,POPUP_TYPE}),getLocale:()=>getCurrentLocale()});
     const popup = new Popup(root, POPUP_TYPE.TEXT, '', {
         okButton: translate('Close', 'stlo.jev.close'),
         leftAlign: true,
