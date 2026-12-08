@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {fitJevRecall,jevEntryKey} from './jevRecall.mjs';
-import {summarizeBookBudgets} from './jevMetrics.mjs';
+import {fitJevRecall,jevEntryKey} from '../jevRecall.mjs';
+import {summarizeBookBudgets} from '../jevMetrics.mjs';
 
 function registerTests(test, assert, source, fitJevRecall, jevEntryKey, summarizeBookBudgets) {
     const production=(name,context)=>{
@@ -60,10 +60,10 @@ function registerTests(test, assert, source, fitJevRecall, jevEntryKey, summariz
     });
 }
 
-registerTests(test,assert,readFileSync(new URL('./index.js',import.meta.url),'utf8'),fitJevRecall,jevEntryKey,summarizeBookBudgets);
+registerTests(test,assert,readFileSync(new URL('../index.js',import.meta.url),'utf8'),fitJevRecall,jevEntryKey,summarizeBookBudgets);
 
 test('an empty scan cannot report zero activations to a newer generation after its budget await',async()=>{
-    const source=readFileSync(new URL('./index.js',import.meta.url),'utf8');
+    const source=readFileSync(new URL('../index.js',import.meta.url),'utf8');
     const body=source.match(/^function registerPerLoopBudgetTrimmer\(\) \{[^]*?^}/m)?.[0];
     assert.ok(body);
     async function exercise(switchGeneration){

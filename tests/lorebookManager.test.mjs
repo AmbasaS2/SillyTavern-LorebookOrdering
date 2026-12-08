@@ -2,11 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
-import { withSlothLorebookWriteLane } from './slothWriteLane.js';
-import { selectedNativeWorld, rebindNativeWorldAfterWrite } from './native-editor-sync.js';
-import { createManagerBookIndex } from './stloManagerBookIndex.mjs';
+import { withSlothLorebookWriteLane } from '../slothWriteLane.js';
+import { selectedNativeWorld, rebindNativeWorldAfterWrite } from '../native-editor-sync.js';
+import { createManagerBookIndex } from '../stloManagerBookIndex.mjs';
 
-const source = readFileSync(new URL('./index.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+const source = readFileSync(new URL('../index.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 function extract(start, end) {
     const a = source.indexOf(start), b = source.indexOf(end, a);
     assert.ok(a >= 0 && b > a, start);
@@ -125,7 +125,7 @@ test('Ordering waits for a same-page memory write and reads the fresh book insid
     let release, started;
     const gate = new Promise(resolve => { release = resolve; });
     const ready = new Promise(resolve => { started = resolve; });
-    const memoryLane = (await import('./slothWriteLane.js?memory-books')).withSlothLorebookWriteLane;
+    const memoryLane = (await import('../slothWriteLane.js?memory-books')).withSlothLorebookWriteLane;
     const memory = memoryLane('Book', async () => {
         started(); await gate;
         const next = structuredClone(h.disk.get('Book'));

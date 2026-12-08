@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createTokenLedger,extractJevUsage,createUsageTracker,summarizeBookBudgets,summarizeFunnel,summarizeScanTrims,summarizeInjection,historyRow} from './jevMetrics.mjs';
+import {createTokenLedger,extractJevUsage,createUsageTracker,summarizeBookBudgets,summarizeFunnel,summarizeScanTrims,summarizeInjection,historyRow} from '../jevMetrics.mjs';
 
 test('provider usage retains zero vs missing, cache read/write are not added to input',()=>{
     const usage=extractJevUsage({prompt_tokens:123,completion_tokens:0,prompt_tokens_details:{cached_tokens:90},cache_creation_input_tokens:10});

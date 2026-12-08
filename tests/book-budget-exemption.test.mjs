@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {fitJevRecall,jevEntryKey} from './jevRecall.mjs';
+import {fitJevRecall,jevEntryKey} from '../jevRecall.mjs';
 
 function registerTests(test, assert, source, fitJevRecall, jevEntryKey) {
     function production(name, context) {
@@ -149,4 +149,4 @@ function registerTests(test, assert, source, fitJevRecall, jevEntryKey) {
 
 }
 
-registerTests(test,assert,readFileSync(new URL('./index.js',import.meta.url),'utf8'),fitJevRecall,jevEntryKey);
+registerTests(test,assert,readFileSync(new URL('../index.js',import.meta.url),'utf8'),fitJevRecall,jevEntryKey);

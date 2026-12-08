@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 
-const source=readFileSync(new URL('./index.js',import.meta.url),'utf8');
-const ko=JSON.parse(readFileSync(new URL('./locales/ko-kr.json',import.meta.url),'utf8'));
+const source=readFileSync(new URL('../index.js',import.meta.url),'utf8');
+const ko=JSON.parse(readFileSync(new URL('../locales/ko-kr.json',import.meta.url),'utf8'));
 class Element {
     constructor(tag){this.tag=tag;this.children=[];this.attributes={};this.textContent='';}
     append(child){child.parentElement=this;this.children.push(child);}

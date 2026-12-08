@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
-import {fitJevRecall,jevEntryKey,isDefinitelyInactiveConstant} from './jevRecall.mjs';
-const source=readFileSync(new URL('./index.js',import.meta.url),'utf8');
+import {fitJevRecall,jevEntryKey,isDefinitelyInactiveConstant} from '../jevRecall.mjs';
+const source=readFileSync(new URL('../index.js',import.meta.url),'utf8');
 const extract=name=>{
     const match=source.match(new RegExp('^(?:async )?function '+name+'\\([^]*?^}','m'));
     assert.ok(match,name);

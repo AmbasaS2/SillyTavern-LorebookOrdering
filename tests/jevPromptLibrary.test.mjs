@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createJevPromptLibrary } from './jevPromptLibrary.mjs';
-import { JEV_PRESETS, normalizeJevOptions, prepareJevRecall } from './jevRecall.mjs';
+import { createJevPromptLibrary } from '../jevPromptLibrary.mjs';
+import { JEV_PRESETS, normalizeJevOptions, prepareJevRecall } from '../jevRecall.mjs';
 
 function model(opts={}, stored={}) {
     let count=0;

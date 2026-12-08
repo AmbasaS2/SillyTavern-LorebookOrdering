@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
-import { applyJevRecall, fitJevRecall, getNanoJevConnection, getJevProfileConnection, getStoredTypeSafeJevConnection, saveJevDirectKey, jevEntryKey, normalizeJevBudget, prepareJevRecall, requestJevRecall, planJevRequests, planJevRequestsForConnection, JEV_LONG_CONTEXT_TARGET, splitJevBatch, rankJevDecisions, estimateJevTokens, JEV_REQUEST_TARGET, JEV_QUESTION_TARGET } from './jevRecall.mjs';
+import { applyJevRecall, fitJevRecall, getNanoJevConnection, getJevProfileConnection, getStoredTypeSafeJevConnection, saveJevDirectKey, jevEntryKey, normalizeJevBudget, prepareJevRecall, requestJevRecall, planJevRequests, planJevRequestsForConnection, JEV_LONG_CONTEXT_TARGET, splitJevBatch, rankJevDecisions, estimateJevTokens, JEV_REQUEST_TARGET, JEV_QUESTION_TARGET } from '../jevRecall.mjs';
 
 const lore = (world, uid, text, flags = {}) => ({
     world, uid, comment: world+' '+uid, key: ['lantern'], content: text, vectorized: true, constant: false, ...flags,
@@ -40,7 +40,7 @@ test('bonus adds shared guidance without extra questions, batches or a separate 
 });
 
 test('budget token counts share an async request and retry a failed count', async () => {
-    const source = readFileSync(new URL('./index.js', import.meta.url), 'utf8');
+    const source = readFileSync(new URL('../index.js', import.meta.url), 'utf8');
     const start = source.indexOf('let TOKEN_COUNT_CACHE = new WeakMap();');
     const end = source.indexOf('\n}', source.indexOf('function getEntryTokenCountCached', start)) + 2;
     assert.ok(start >= 0 && end > start);
@@ -529,7 +529,7 @@ test('A missing decision or unavailable provider fails without substituting inco
 });
 
 test('Jev defaults, custom criteria and explicit candidate scope', async () => {
-    const { getJevWorlds, normalizeJevOptions, JEV_PRESETS, DEFAULT_JEV_PROMPT } = await import('./jevRecall.mjs');
+    const { getJevWorlds, normalizeJevOptions, JEV_PRESETS, DEFAULT_JEV_PROMPT } = await import('../jevRecall.mjs');
     const settings = new Map([
         ['A', { jevRecall: true }],
         ['B', { jevRecall: false }],
@@ -595,7 +595,7 @@ test('constants that cannot fit their own book or total cap do not reserve phant
 });
 
 test('adaptive durable cues, explicit same-chat recency, eligibility and cache invalidation',async()=>{
-    const {createAdaptiveCueCache,coverAdaptiveJevCandidates}=await import('./jevRecall.mjs');
+    const {createAdaptiveCueCache,coverAdaptiveJevCandidates}=await import('../jevRecall.mjs');
     const worlds=new Set(['A','B']);
     const native=lore('A',1,'a native match');
     const promise=lore('A',2,'오래전 둘만의 약속을 했다.');
@@ -637,7 +637,7 @@ function excerptScene(repetitions=24){
 }
 
 test('partial questions preserve binary decisions, fit existing batches, and fail open to full text',async()=>{
-    const {applyJevExcerpts,normalizeJevOptions}=await import('./jevRecall.mjs');
+    const {applyJevExcerpts,normalizeJevOptions}=await import('../jevRecall.mjs');
     const e=lore('A',1,excerptScene());
     const pinned=lore('A',2,'Always-on Core: the captain keeps the archive seal.',{constant:true});
     const worlds=new Set(['A']);
@@ -713,7 +713,7 @@ test('partial questions preserve binary decisions, fit existing batches, and fai
 });
 
 test('adaptive retains concise implicit memories without relying on titles or keywords',async()=>{
-    const {coverAdaptiveJevCandidates}=await import('./jevRecall.mjs');
+    const {coverAdaptiveJevCandidates}=await import('../jevRecall.mjs');
     const worlds=new Set(['A']);
     const rule=lore('A',1,'The lantern signals departure.');
     const habit=lore('A',2,'Mara counts three quiet breaths before answering a difficult question, then touches the blue ring.');
@@ -729,7 +729,7 @@ test('adaptive retains concise implicit memories without relying on titles or ke
 });
 
 test('adaptive estimate cache matches the exact full planner, invalidates edited inputs and avoids warm full serialization',async()=>{
-    const {createAdaptivePlanCache,estimateAdaptiveJevPlan,routeAdaptiveJevEstimate,selectAdaptiveJevMode}=await import('./jevRecall.mjs');
+    const {createAdaptivePlanCache,estimateAdaptiveJevPlan,routeAdaptiveJevEstimate,selectAdaptiveJevMode}=await import('../jevRecall.mjs');
     const cache=createAdaptivePlanCache({maxEntries:2000,maxChars:2000000});
     const worlds=new Set(['A','B']);
     const pinned=lore('A',9999,'Always-on background. 한글',{constant:true});
@@ -821,7 +821,7 @@ test('partial offers are skipped when local saving cannot cover extra input, and
 
 
 test('adaptive metadata lanes recover long implicit memories without names alone or inactive books',async()=>{
-    const {coverAdaptiveJevCandidates}=await import('./jevRecall.mjs');
+    const {coverAdaptiveJevCandidates}=await import('../jevRecall.mjs');
     const long='The room was painted blue and its windows faced a courtyard. '.repeat(24);
     const make=(uid,comment,extra={})=>({world:'W',uid,comment,content:long,key:[],...extra});
     const native=make(1,'Other');
@@ -848,7 +848,7 @@ test('adaptive metadata lanes recover long implicit memories without names alone
 });
 
 test('metadata anchor cache notices title and keyword edits without touching full lore',async()=>{
-    const {coverAdaptiveJevCandidates,createAdaptiveCueCache}=await import('./jevRecall.mjs');
+    const {coverAdaptiveJevCandidates,createAdaptiveCueCache}=await import('../jevRecall.mjs');
     const cache=createAdaptiveCueCache();
     const entry=lore('W',1,'Plain walls and a tiled floor. '.repeat(30),{comment:'Golden lantern',key:[]});
     const entries=[entry];
@@ -865,7 +865,7 @@ test('metadata anchor cache notices title and keyword edits without touching ful
 
 
 test('adaptive cue and plan caches stay bounded and useful over repeated oversized book scans',async()=>{
-    const {createAdaptiveCueCache,createAdaptivePlanCache,estimateAdaptiveJevPlan,coverAdaptiveJevCandidates}=await import('./jevRecall.mjs');
+    const {createAdaptiveCueCache,createAdaptivePlanCache,estimateAdaptiveJevPlan,coverAdaptiveJevCandidates}=await import('../jevRecall.mjs');
     const entries=Array.from({length:1600},(_,i)=>({world:'large',uid:i,comment:'Archive '+i,key:[],content:i%137===0?'Mara made a promise. '+('Plain wall. ').repeat(48):('An ordinary stone terrace '+i+'. ').repeat(26)}));
     const worlds=new Set(['large']),native=new Set([jevEntryKey(entries[10])]);
     const messages=[{mes:'Mara examines the seal.'}];
@@ -938,7 +938,7 @@ test('transient tokenizer failure retries only the failed measurement and preser
 
 
 test('reading modes preserve unstructured text, source keys, and exact adaptive estimates',async()=>{
-    const {extractJevSummary,compactJevKeys,withJevBookReadingModes,createAdaptivePlanCache,estimateAdaptiveJevPlan}=await import('./jevRecall.mjs');
+    const {extractJevSummary,compactJevKeys,withJevBookReadingModes,createAdaptivePlanCache,estimateAdaptiveJevPlan}=await import('../jevRecall.mjs');
     const text='**Timeline**: 1981/10/22\n\n**Scene**\nThe old bell rang in the blue room. '+ 'Long scene. '.repeat(50)+'\n\n**Result**\nThe captain kept the bell.\n';
     const structured=lore('A',1,text,{key:['Cafe','cafe','/\\bcafe\\b/i','/\\bCafe\\b/i','/\\b(cafe|bar)\\b/i','카페']});
     const npc=lore('B',2,'A quiet person with many habits.');
@@ -972,7 +972,7 @@ test('reading modes preserve unstructured text, source keys, and exact adaptive 
 });
 
 test('exact decision cache is bounded, expires, and invalidates changed original, settings, dialogue and profile',async()=>{
-    const {createJevDecisionCache,buildJevDecisionKey}=await import('./jevRecall.mjs');
+    const {createJevDecisionCache,buildJevDecisionKey}=await import('../jevRecall.mjs');
     const cache=createJevDecisionCache({ttl:60});
     const entries=[lore('A',1,'**Scene**\nOriginal.\n**Result**\nOutcome.')], worlds=new Set(['A']), messages=[{name:'User',mes:'Scene'}],options={readingMode:'summary',recent:20};
     const key=()=>buildJevDecisionKey({prepared:prepareJevRecall(entries,worlds,messages,options),entries,worlds,messages,options,scope:'chat',settings:[],connection:{id:'test',endpoint:'https://api.nano-gpt.com/api/v1'},contextSize:10000,budget:1000});
@@ -991,7 +991,7 @@ test('exact decision cache is bounded, expires, and invalidates changed original
 
 
 test('adaptive recent lane keeps exact stable top three even when later entries tie', async () => {
-    const {coverAdaptiveJevCandidates}=await import('./jevRecall.mjs');
+    const {coverAdaptiveJevCandidates}=await import('../jevRecall.mjs');
     const ends=[2,10,10,8,10,10,20,8,20];
     const entries=ends.map((end,i)=>lore('A',i+1,'A stone arch. '.repeat(70),{STMB_chatId:'chat-a',STMB_start:0,STMB_end:end}));
     const expected=entries.map((entry,i)=>({entry,end:ends[i]})).sort((a,b)=>b.end-a.end).slice(0,3).map(x=>jevEntryKey(x.entry));

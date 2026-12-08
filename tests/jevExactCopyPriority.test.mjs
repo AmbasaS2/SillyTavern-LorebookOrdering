@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {fitJevRecall,jevEntryKey} from './jevRecall.mjs';
+import {fitJevRecall,jevEntryKey} from '../jevRecall.mjs';
 
 const first={uid:1,world:'Archive',position:0,comment:'The cave gate',content:'Ada heard the warning.'};
 const fit=async(rows,budget=20,deferExactCopies=true)=>{

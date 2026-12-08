@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
-const code=readFileSync(new URL('./index.js',import.meta.url),'utf8');
+const code=readFileSync(new URL('../index.js',import.meta.url),'utf8');
 const start=code.indexOf('async function applyPriorityOrdering(');
 const end=code.indexOf('\n// Extension initialization',start);
 assert.ok(start>=0&&end>start);

@@ -4,7 +4,7 @@ import {readFileSync,readdirSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 
 test('all eleven shipped locales contain every English UI translation key',()=>{
-    const base=new URL('./locales/',import.meta.url);
+    const base=new URL('../locales/',import.meta.url);
     const en=JSON.parse(readFileSync(new URL('en.json',base),'utf8'));
     const keys=Object.keys(en);
     assert.ok(keys.length>=301);
@@ -21,11 +21,11 @@ test('all eleven shipped locales contain every English UI translation key',()=>{
 });
 
 test('locale loading uses the shipped English catalog and retains regional Chinese', async()=>{
-    const source=readFileSync(new URL('./index.js',import.meta.url),'utf8');
+    const source=readFileSync(new URL('../index.js',import.meta.url),'utf8');
     const start=source.indexOf('async function loadStloLocale()');
     const end=source.indexOf("// SillyTavern's applyLocale",start);
     assert.ok(start>=0&&end>start);
-    const base=new URL('./',import.meta.url);
+    const base=new URL('../',import.meta.url);
     const shipped=new Set(readdirSync(new URL('locales/',base)));
 
     for(const [locale,expected] of [['en-US',['en.json']],['en_GB',['en.json']],['zh-Hant',['zh-hant.json','zh-tw.json']],['ko-KR',['ko-kr.json']]]){
@@ -47,8 +47,8 @@ test('locale loading uses the shipped English catalog and retains regional Chine
 });
 
 test('the single STLO menu opens the localized budget, Jev and results tabs',()=>{
-    const source=readFileSync(new URL('./index.js',import.meta.url),'utf8');
-    const ko=JSON.parse(readFileSync(new URL('./locales/ko-kr.json',import.meta.url),'utf8'));
+    const source=readFileSync(new URL('../index.js',import.meta.url),'utf8');
+    const ko=JSON.parse(readFileSync(new URL('../locales/ko-kr.json',import.meta.url),'utf8'));
     const menu=source.slice(source.indexOf('function addLorebookBudgetMenuItem()'),source.indexOf('/**',source.indexOf('function addLorebookBudgetMenuItem()')));
     assert.ok(menu.includes("const item = document.createElement('div');"));
     assert.ok(menu.includes("item.className = 'list-group-item flex-container flexGap5 interactable'"));

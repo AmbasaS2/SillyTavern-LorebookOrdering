@@ -2,11 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
-import * as recall from './jevRecall.mjs';
-import * as metrics from './jevMetrics.mjs';
-import { markStloPopup } from './stloPopupLayout.mjs';
+import * as recall from '../jevRecall.mjs';
+import * as metrics from '../jevMetrics.mjs';
+import { markStloPopup } from '../stloPopupLayout.mjs';
 
-const source = readFileSync(new URL('./index.js',import.meta.url),'utf8');
+const source = readFileSync(new URL('../index.js',import.meta.url),'utf8');
 const entry = (world,uid,content,extra={}) => ({world,uid,content,key:['lantern'],comment:world+uid,order:100,constant:false,...extra});
 const raw = [
     entry('A',1,'Relevant vector memory',{vectorized:true}),
@@ -988,7 +988,7 @@ test('an explicit host stop still cancels paid recall and prevents injection',as
 
 test('all shipped STLO locales have matching keys and interpolation placeholders',()=>{
     const locales=['en','ko-kr','ja-jp','zh-cn','zh-tw','es-es','de-de','fr-fr','id-id','ms-my','ru-ru'];
-    const dictionary=locale=>JSON.parse(readFileSync(new URL('./locales/'+locale+'.json',import.meta.url),'utf8'));
+    const dictionary=locale=>JSON.parse(readFileSync(new URL('../locales/'+locale+'.json',import.meta.url),'utf8'));
     const en=dictionary('en'),keys=Object.keys(en).sort();
     const placeholders=value=>[...value.matchAll(/\$\{\d+\}/g)].map(m=>m[0]).sort();
     for(const locale of locales){
@@ -1006,7 +1006,7 @@ test('STLO toast title, report mode, number formatting and HTTP errors follow th
         return match[0];
     }).join('\n');
     for(const locale of ['ko-kr','fr-fr','ja-jp','de-de']){
-        const data=JSON.parse(readFileSync(new URL('./locales/'+locale+'.json',import.meta.url),'utf8'));
+        const data=JSON.parse(readFileSync(new URL('../locales/'+locale+'.json',import.meta.url),'utf8'));
         const translate=(fallback,key)=>data[key]??fallback;
         const out=runInNewContext(fragments+"\n({title:slothToastTitle(),mode:reportModeLabel('filtered'),status:jevFailureReason(new Error('Jev is unavailable (503).')),number:(1234.5).toLocaleString(stloDisplayLocale())})",{translate,getCurrentLocale:()=>locale});
         assert.equal(out.title,'🦥 '+data['stlo.menu.budget']);
