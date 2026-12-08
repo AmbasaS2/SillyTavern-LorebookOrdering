@@ -1,5 +1,9 @@
 # 📚 Lorebook Ordering - Version History
 
+## 2.2.4-ambasa.36
+
+- Open debug logs in a native SillyTavern popup instead of expanding the settings panel.
+
 ## 2.2.4-ambasa.35
 
 - Add bounded, on-demand diagnostic logs with filtering, copy and clear.
