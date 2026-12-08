@@ -554,8 +554,10 @@ Copyright © 2026 AmbasaS2<br />Licensed under the GNU Affero General Public Lic
 ### Debug logs
 
 Open **Debug logs** at the bottom right of the shared settings window if something goes wrong.
-Use the filter or refresh the list, then copy the full log.
-Only recent diagnostic events are held in memory. Chat text, prompts and API keys are not included.
+
+Filter by level or refresh the list. Copy logs copies all records, even when a filter is active.
+
+Up to 200 records are kept in memory and cleared on page reload. Chat text, prompts and API keys are not logged.
 
 <a name="korean"></a>
 
@@ -1118,5 +1120,9 @@ Thank you to the original STLO creator and contributors for making this work pos
 ### 디버그 로그
 
 통합 설정창 맨 아래 오른쪽에 있는 **디버그 로그**를 열어주세요.
-일반, 경고, 오류를 구분해서 볼 수 있고 로그 복사로 전체 기록을 보낼 수 있어요.
-최근 기록만 메모리에 남기며 대화 원문, 프롬프트, API 키는 포함하지 않아요.
+
+일반, 경고, 오류 중 필요한 기록을 골라 보세요.<br />
+새로고침으로 최신 기록을 확인하고, 로그 복사로 전체 기록을 공유할 수 있습니다.
+
+최대 200건만 페이지 메모리에 남으며 새로고침하면 사라집니다.<br />
+대화 원문, 프롬프트, API 키는 기록하지 않습니다.
