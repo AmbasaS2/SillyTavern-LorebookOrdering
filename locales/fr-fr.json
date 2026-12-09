@@ -454,5 +454,10 @@
   "stlo.report.historyScope": "Chat actuel · session actuelle",
   "stlo.report.activatedLoreFullText": "Entrées activées · jetons du texte intégral",
   "stlo.report.budgetTokensUsed": "Jetons de budget utilisés",
-  "stlo.report.sharedBudgetShort": "Budget partagé"
+  "stlo.report.sharedBudgetShort": "Budget partagé",
+  "stlo.budget.context": "Contexte RP maximal",
+  "stlo.budget.percent": "Budget du contexte (%)",
+  "stlo.budget.cap": "Plafond (tokens ; 0 = sans plafond)",
+  "stlo.budget.nativeHelp": "Les changements mettent immédiatement à jour les réglages globaux de World Info de SillyTavern. Le contexte dépend du préréglage RP actuel.",
+  "stlo.budget.nativeUnavailable": "Les commandes World Info natives sont indisponibles."
 }

@@ -454,5 +454,10 @@
   "stlo.report.historyScope": "Current chat · current session",
   "stlo.report.activatedLoreFullText": "Activated lore · full-text tokens",
   "stlo.report.budgetTokensUsed": "Budget tokens used",
-  "stlo.report.sharedBudgetShort": "Shared budget"
+  "stlo.report.sharedBudgetShort": "Shared budget",
+  "stlo.budget.context": "Current RP context",
+  "stlo.budget.percent": "Context budget (%)",
+  "stlo.budget.cap": "Budget cap (tokens; 0 = no cap)",
+  "stlo.budget.nativeHelp": "Changes here immediately update the global World Info settings in SillyTavern. The context limit comes from the current RP preset.",
+  "stlo.budget.nativeUnavailable": "Native World Info controls are unavailable."
 }

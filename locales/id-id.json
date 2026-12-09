@@ -454,5 +454,10 @@
   "stlo.report.historyScope": "Obrolan saat ini · sesi saat ini",
   "stlo.report.activatedLoreFullText": "Entri aktif · token teks lengkap",
   "stlo.report.budgetTokensUsed": "Token anggaran terpakai",
-  "stlo.report.sharedBudgetShort": "Anggaran bersama"
+  "stlo.report.sharedBudgetShort": "Anggaran bersama",
+  "stlo.budget.context": "Konteks RP maksimum",
+  "stlo.budget.percent": "Anggaran konteks (%)",
+  "stlo.budget.cap": "Batas anggaran (token; 0 = tanpa batas)",
+  "stlo.budget.nativeHelp": "Perubahan langsung memperbarui pengaturan global World Info di SillyTavern. Batas konteks mengikuti preset RP aktif.",
+  "stlo.budget.nativeUnavailable": "Kontrol World Info bawaan tidak tersedia."
 }

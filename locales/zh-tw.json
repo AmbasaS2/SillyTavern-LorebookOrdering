@@ -454,5 +454,10 @@
   "stlo.report.historyScope": "目前聊天 · 目前工作階段",
   "stlo.report.activatedLoreFullText": "已啟用項目 · 全文權杖",
   "stlo.report.budgetTokensUsed": "預算已用權杖",
-  "stlo.report.sharedBudgetShort": "共用預算"
+  "stlo.report.sharedBudgetShort": "共用預算",
+  "stlo.budget.context": "目前 RP 最大上下文",
+  "stlo.budget.percent": "上下文預算 (%)",
+  "stlo.budget.cap": "預算上限（權杖，0 = 無上限）",
+  "stlo.budget.nativeHelp": "變更會立即同步到 SillyTavern 的全域世界資訊設定。上下文上限取自目前 RP 預設。",
+  "stlo.budget.nativeUnavailable": "無法使用原生世界資訊設定。"
 }

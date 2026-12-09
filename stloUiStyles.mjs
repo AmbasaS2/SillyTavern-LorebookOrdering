@@ -561,6 +561,12 @@ export const popupStyles = `
             .stlo-modal-ui .stlo-group-card .stlo-group-priority { grid-template-columns:minmax(0,1fr); }
         }
 
+        .stlo-global-budget-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px 10px; margin-bottom:8px; }
+        .stlo-global-budget-fields label { display:grid; gap:4px; min-width:0; font-size:.92em; }
+        .stlo-global-budget-fields input { width:100%; min-width:0; max-width:100%; box-sizing:border-box; }
+        .stlo-global-budget-context { grid-column:1/-1; display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:.9em; }
+        .stlo-global-budget-fields small { grid-column:1/-1; line-height:1.4; }
+        .stlo-global-budget-fields small:empty { display:none; }
         /* Native popup action labels must remain legible on light and dark themes. */
         .popup:is(.stlo-settings-popup,.stlo-popup-shell) .popup-controls :is(.popup-button-ok,.popup-button-cancel,.popup-button-close) {
             color:var(--SmartThemeBodyColor,inherit) !important;

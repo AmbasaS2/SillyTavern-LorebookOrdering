@@ -454,5 +454,10 @@
   "stlo.report.historyScope": "当前聊天 · 当前会话",
   "stlo.report.activatedLoreFullText": "已激活条目 · 全文令牌",
   "stlo.report.budgetTokensUsed": "预算已用令牌",
-  "stlo.report.sharedBudgetShort": "共享预算"
+  "stlo.report.sharedBudgetShort": "共享预算",
+  "stlo.budget.context": "当前 RP 最大上下文",
+  "stlo.budget.percent": "上下文预算 (%)",
+  "stlo.budget.cap": "预算上限（令牌，0 = 无上限）",
+  "stlo.budget.nativeHelp": "更改会立即同步到 SillyTavern 的全局世界信息设置。上下文上限取自当前 RP 预设。",
+  "stlo.budget.nativeUnavailable": "无法使用原生世界信息设置。"
 }

@@ -1517,6 +1517,8 @@ async function openStloSettings(initialTab = 'budget', worldName = null) {
         }
         if (active && currentTab === tab && !book && (tab !== 'budget' || budgetView?.handle)) {
             if (tab === 'report') updateReport();
+            if (tab === 'budget') budgetView?.handle?.refreshGlobalBudget?.();
+            if (tab === 'jev') updateStloJevGlobalBudget(root);
             return;
         }
         const previous = views.get(currentTab);
@@ -1535,8 +1537,10 @@ async function openStloSettings(initialTab = 'budget', worldName = null) {
         if (tab === 'budget') {
             if (!next.handle) next.handle = mountLorebookBudget(next.panel, book);
             else if (book) void next.handle.openBook(book);
+            next.handle.refreshGlobalBudget?.();
         } else if (tab === 'jev') {
             if (!next.handle) next.handle = mountJevSettings(next.panel, listeners, () => active);
+            updateStloJevGlobalBudget(root);
         } else {
             if (!reportView) {
                 overview = reportNode(next.panel, 'div', 'stlo-report-view');
@@ -2617,6 +2621,13 @@ function jevReadingOptions(value, { book = false, prefix = '' } = {}) {
     </fieldset>`;
 }
 
+function updateStloJevGlobalBudget(root) {
+    const target = root?.querySelector('[data-stlo-jev-global-budget]');
+    if (!target) return;
+    const budget = calculateTotalWIBudget();
+    target.textContent = budget > 0 ? budget.toLocaleString(stloDisplayLocale()) + ' ' + translate('tokens','stlo.manager.tokens') : '—';
+}
+
 function mountJevSettings(panel, listeners, isOpen) {
     const avatar = getJevCharacterAvatar();
     const characterName = avatar ? characters?.[this_chid]?.name || avatar : '';
@@ -2663,6 +2674,7 @@ function mountJevSettings(panel, listeners, isOpen) {
                     <summary title="These settings apply to every character and group chat that uses Jev." data-i18n="[title]stlo.jev.sharedScope"><i class="fa-solid fa-sliders" aria-hidden="true"></i> <span data-i18n="stlo.jev.injectionSettings">Jev injection settings</span><small class="stlo-jev-inline-note" data-i18n="stlo.jev.sharedScopeLabel">Shared settings</small></summary>
                     <div class="stlo-jev-shared-body">
                     <div class="stlo-jev-fields stlo-jev-shared-fields">
+                        <div class="stlo-global-budget-context"><span data-i18n="stlo.budget.total">Total lorebook budget</span><strong data-stlo-jev-global-budget></strong></div>
                         <div class="stlo-jev-field"><div class="stlo-field-heading"><label for="stlo-jev-budget" data-i18n="stlo.jev.budget">Total Jev injection budget (tokens)</label>${infoHelp('stlo.jev.budgetHelp', 'Maximum lore tokens admitted across Jev-managed books, including always-on entries. World Info and individual book limits still apply.')}</div><input type="number" id="stlo-jev-budget" class="text_pole textarea_compact" min="1" step="1" aria-describedby="stlo-jev-budget-brief" value="${normalizeJevBudget(extension_settings[EXTENSION_NAME]?.jevBudget)}"><small id="stlo-jev-budget-brief" data-i18n="stlo.jev.budgetBrief">Maximum injected lore, including always-on entries.</small></div>
                     </div>
                 <fieldset class="stlo-jev-mode-options">
@@ -3245,8 +3257,8 @@ function mountLorebookBudget(root, worldName = null) {
         return current.scope === scope && !current.linked.has(name);
     };
     const showBookJev = HAS_WORLDINFO_SCAN_DONE;
-    const maxContext = Number(getMaxContextSize());
-    const totalBudget = calculateTotalWIBudget(maxContext);
+    let maxContext = Number(getMaxContextSize());
+    let totalBudget = calculateTotalWIBudget(maxContext);
     const tr = (fallback, key) => translate(fallback, 'stlo.manager.' + key);
     const missingBook = () => tr('This lorebook was removed or renamed. Add it again under its current name.', 'missingBook');
     let listSource, names = new Set();
@@ -3294,6 +3306,13 @@ function mountLorebookBudget(root, worldName = null) {
     const markIndex = changed => { if (changed) indexChanged = true; };
     root.innerHTML = `
         <div class="stlo-section stlo-manager-top">
+            <div class="stlo-global-budget-fields">
+                <div class="stlo-global-budget-context"><span data-i18n="stlo.budget.context">Current RP context</span><strong data-stlo-global-context></strong></div>
+                <label><span data-i18n="stlo.budget.percent">Context budget (%)</span><input type="number" class="text_pole" data-stlo-global-percent min="1" max="100" step="1"></label>
+                <label><span data-i18n="stlo.budget.cap">Budget cap (tokens; 0 = no cap)</span><input type="number" class="text_pole" data-stlo-global-cap min="0" max="65536" step="1"></label>
+                <small data-i18n="stlo.budget.nativeHelp">Changes here immediately update the global World Info settings in SillyTavern. The context limit comes from the current RP preset.</small>
+                <small data-stlo-global-status role="status" aria-live="polite"></small>
+            </div>
             <div class="stlo-manager-total-row">
                 <span class="stlo-manager-total-label" data-i18n="stlo.budget.total">Total lorebook budget</span>
                 <span class="stlo-manager-total"></span>
@@ -3339,7 +3358,18 @@ function mountLorebookBudget(root, worldName = null) {
     const status = root.querySelector('.stlo-manager-status');
     const empty = root.querySelector('.stlo-manager-empty');
     const formatTokens = value => value.toLocaleString(stloDisplayLocale()) + ' ' + tr('tokens', 'tokens');
-    root.querySelector('.stlo-manager-total').textContent = totalBudget > 0 ? formatTokens(totalBudget) : '—';
+    const globalPercent = root.querySelector('[data-stlo-global-percent]');
+    const globalCap = root.querySelector('[data-stlo-global-cap]');
+    const nativePercent = document.getElementById('world_info_budget');
+    const nativeCap = document.getElementById('world_info_budget_cap');
+    const globalStatus = root.querySelector('[data-stlo-global-status]');
+    const nativeBudgetControls = [[globalPercent,nativePercent],[globalCap,nativeCap]];
+    for (const [control,native] of nativeBudgetControls) {
+        control.disabled = !native;
+        if (native?.min) control.min = native.min;
+        if (native?.max) control.max = native.max;
+    }
+    if (!nativePercent || !nativeCap) globalStatus.textContent = translate('Native World Info controls are unavailable.', 'stlo.budget.nativeUnavailable');
 
     const eligible = () => [...available()].filter(name => showAll.checked || activeExtras.has(name));
     let addNames;
@@ -3390,6 +3420,30 @@ function mountLorebookBudget(root, worldName = null) {
         card.preview.textContent = denominator > 0 && Number.isInteger(value) && value >= 1 && value <= 100
             ? '≈ ' + formatTokens(Math.floor((value / 100) * denominator)) : '';
     };
+    const refreshGlobalBudget = () => {
+        if (!alive) return;
+        maxContext = Number(getMaxContextSize());
+        totalBudget = calculateTotalWIBudget(maxContext);
+        globalPercent.value = String(world_info_budget);
+        globalCap.value = String(world_info_budget_cap);
+        root.querySelector('[data-stlo-global-context]').textContent = maxContext > 0 ? formatTokens(maxContext) : '—';
+        root.querySelector('.stlo-manager-total').textContent = totalBudget > 0 ? formatTokens(totalBudget) : '—';
+        for (const card of cards.values()) updatePreview(card);
+        updateStloJevGlobalBudget(root.closest('.stlo-settings'));
+    };
+    for (const [control,native] of nativeBudgetControls) {
+        if (!native) continue;
+        control.addEventListener('change', () => {
+            if (!Number.isSafeInteger(control.valueAsNumber) || !control.checkValidity() || control.value === '') {
+                refreshGlobalBudget();
+                return;
+            }
+            // Native handler owns the actual setting, counter and persistence.
+            $(native).val(String(control.valueAsNumber)).trigger('input');
+            refreshGlobalBudget();
+        }, { signal:listeners.signal });
+        $(native).on('input.stloGlobalBudget change.stloGlobalBudget', refreshGlobalBudget);
+    }
     const applyBudgetMode = card => {
         const mode = card.mode.value;
         if (modeHasAmount(card.activeMode) && card.activeMode !== mode) {
@@ -3744,12 +3798,14 @@ function mountLorebookBudget(root, worldName = null) {
     mounting = false;
     updateChoices();
     updateChanges();
+    refreshGlobalBudget();
     return {
-        openBook, hasUnsavedChanges, isBusy: () => saving, isCurrent: currentScope,
+        openBook, hasUnsavedChanges, refreshGlobalBudget, isBusy: () => saving, isCurrent: currentScope,
         dispose() {
             persistIndex();
             alive = false;
             listeners.abort();
+            for (const [,native] of nativeBudgetControls) if (native) $(native).off('input.stloGlobalBudget change.stloGlobalBudget', refreshGlobalBudget);
             for (const card of cards.values()) removeModalListeners(card.editorListeners);
             cards.clear();
             byName.clear();

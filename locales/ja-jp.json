@@ -454,5 +454,10 @@
   "stlo.report.historyScope": "現在のチャット・セッション",
   "stlo.report.activatedLoreFullText": "発動したロア・全文トークン",
   "stlo.report.budgetTokensUsed": "予算使用トークン",
-  "stlo.report.sharedBudgetShort": "共有予算"
+  "stlo.report.sharedBudgetShort": "共有予算",
+  "stlo.budget.context": "現在のRP最大コンテキスト",
+  "stlo.budget.percent": "コンテキストに対する予算 (%)",
+  "stlo.budget.cap": "予算上限 (トークン、0 = 上限なし)",
+  "stlo.budget.nativeHelp": "変更はSillyTavernの共通World Info設定にすぐ反映されます。コンテキスト上限は現在のRPプリセットに従います。",
+  "stlo.budget.nativeUnavailable": "標準のWorld Info設定を利用できません。"
 }

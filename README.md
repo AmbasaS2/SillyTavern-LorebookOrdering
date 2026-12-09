@@ -65,6 +65,8 @@ Edit the priority score and maximum injection below each book name, then save.
 
 **Priority score:** Higher scores are processed first (5 highest, 1 lowest; default 3); see i for help.<br />Edit priority score and maximum injection directly below the lorebook name.
 
+**Overall budget:** The Budget tab now shows the current RP context and lets you adjust SillyTavern's shared World Info percentage and token cap directly. Changes apply immediately to the native settings; 0 removes only the token cap.
+
 **Injection budget:** The maximum number of tokens allowed for one book.<br />Choose No individual limit or Ignore budget to hide the number field.<br />Percentage modes show the converted token amount.
 
 **Always-on entry management:** Set independently for each lorebook under Advanced settings.
@@ -724,6 +726,7 @@ Outlet은 Jev 총예산에서 제외됩니다.<br />
 <p align="left"><img src="assets/readme/stlo-guide/ko/budget-modes.svg" alt="최대 주입량 선택 메뉴" width="480" /><br /><sub>최대 주입량 선택 메뉴 확대</sub></p>
 
 - <b>개별 제한 없음:</b> 다른 책과 전체 예산 공유
+- <b>전체 로어북 예산:</b> 예산 관리 탭 맨 위에서 실리태번의 공통 예산 비율과 토큰 상한을 바로 변경할 수 있습니다. 상한 0은 토큰 상한만 없다는 뜻입니다. 최대 컨텍스트는 RP 프리셋을 따릅니다.
 - <b>전체 로어북 예산에서 n%:</b> 위에 표시된 전체 로어북 예산의 비율로 최대 주입량을 정합니다.<br />예를 들어 전체 예산이 8,000토큰이면 25%는 최대 2,000토큰입니다.
 - <b>최대 컨텍스트에서 n%:</b> 모델의 최대 컨텍스트 크기를 기준으로 최대 주입량을 정합니다.
 - <b>토큰:</b> 원하는 최대 토큰 수 직접 입력

@@ -454,5 +454,10 @@
   "stlo.report.historyScope": "Текущий чат · текущая сессия",
   "stlo.report.activatedLoreFullText": "Активированные записи · токены полного текста",
   "stlo.report.budgetTokensUsed": "Токены бюджета",
-  "stlo.report.sharedBudgetShort": "Общий бюджет"
+  "stlo.report.sharedBudgetShort": "Общий бюджет",
+  "stlo.budget.context": "Максимальный контекст RP",
+  "stlo.budget.percent": "Бюджет контекста (%)",
+  "stlo.budget.cap": "Лимит (токены; 0 = без лимита)",
+  "stlo.budget.nativeHelp": "Изменения сразу обновляют общие настройки World Info в SillyTavern. Контекст определяется текущим пресетом RP.",
+  "stlo.budget.nativeUnavailable": "Нативные настройки World Info недоступны."
 }

@@ -454,5 +454,10 @@
   "stlo.report.historyScope": "현재 채팅 · 현재 세션",
   "stlo.report.activatedLoreFullText": "발동한 로어 · 전문 토큰",
   "stlo.report.budgetTokensUsed": "예산 사용 토큰",
-  "stlo.report.sharedBudgetShort": "공통 예산 사용"
+  "stlo.report.sharedBudgetShort": "공통 예산 사용",
+  "stlo.budget.context": "현재 RP 최대 컨텍스트",
+  "stlo.budget.percent": "컨텍스트 대비 예산 (%)",
+  "stlo.budget.cap": "예산 상한 (토큰, 0 = 상한 없음)",
+  "stlo.budget.nativeHelp": "변경 즉시 실리태번의 공통 로어북 예산에 반영됩니다. 최대 컨텍스트는 현재 RP 프리셋을 따릅니다.",
+  "stlo.budget.nativeUnavailable": "실리태번의 기본 월드 인포 설정을 사용할 수 없습니다."
 }
