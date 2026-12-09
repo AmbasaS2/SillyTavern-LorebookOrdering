@@ -560,4 +560,21 @@ export const popupStyles = `
         @media (max-width:360px) {
             .stlo-modal-ui .stlo-group-card .stlo-group-priority { grid-template-columns:minmax(0,1fr); }
         }
+
+        /* Native popup action labels must remain legible on light and dark themes. */
+        .popup:is(.stlo-settings-popup,.stlo-popup-shell) .popup-controls :is(.popup-button-ok,.popup-button-cancel,.popup-button-close) {
+            color:var(--SmartThemeBodyColor,inherit) !important;
+            background:color-mix(in srgb,var(--SmartThemeBodyColor,currentColor) 9%,var(--SmartThemeBlurTintColor,transparent)) !important;
+            border-color:color-mix(in srgb,var(--SmartThemeBodyColor,currentColor) 40%,var(--SmartThemeBorderColor,transparent)) !important;
+            text-shadow:none !important;
+        }
+        .popup:is(.stlo-settings-popup,.stlo-popup-shell) .popup-controls :is(.popup-button-ok,.popup-button-cancel,.popup-button-close):not(:disabled) {
+            opacity:1; filter:none;
+        }
+        .popup:is(.stlo-settings-popup,.stlo-popup-shell) .popup-controls :is(.popup-button-ok,.popup-button-cancel,.popup-button-close):is(:hover,:focus-visible):not(:disabled) {
+            background:color-mix(in srgb,var(--SmartThemeBodyColor,currentColor) 17%,var(--SmartThemeBlurTintColor,transparent)) !important;
+        }
+        .popup:is(.stlo-settings-popup,.stlo-popup-shell) .popup-controls :is(.popup-button-ok,.popup-button-cancel,.popup-button-close) :is(i,span) {
+            color:inherit !important;
+        }
 `;
