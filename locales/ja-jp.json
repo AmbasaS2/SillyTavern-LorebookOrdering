@@ -419,7 +419,7 @@
   "stlo.manager.missingBook": "ロアブックが削除されたか、名前が変わりました。現在の名前で追加し直してください。",
   "stlo.manager.saveConflict": "別のエディターで設定が変更されました。ロアブックを開き直して読み込んでください。",
   "stlo.budget.total": "ロアブック総予算",
-  "stlo.budget.totalHelp": "SillyTavern の現在の最大コンテキストとワールド情報の設定に基づきます。",
+  "stlo.budget.totalHelp": "最大コンテキスト × 割合。より小さいトークン上限が優先されます。0 はトークン上限のみ解除します。",
   "stlo.manager.editorReloadFailed": "ロアブックは保存されましたが、エディターを再読み込みできませんでした。編集前にロアブックを開き直してください。",
   "stlo.jev.unavailableHttp": "Jev を利用できません（${0}）。",
   "stlo.budget.randomTrim": "予算超過時に項目をランダムに除外",
@@ -456,8 +456,8 @@
   "stlo.report.budgetTokensUsed": "予算使用トークン",
   "stlo.report.sharedBudgetShort": "共有予算",
   "stlo.budget.context": "現在のRP最大コンテキスト",
-  "stlo.budget.percent": "コンテキストに対する予算 (%)",
-  "stlo.budget.cap": "予算上限 (トークン、0 = 上限なし)",
+  "stlo.budget.percent": "コンテキスト (%)",
+  "stlo.budget.cap": "予算上限 (トークン)",
   "stlo.budget.nativeHelp": "変更はSillyTavernの共通World Info設定にすぐ反映されます。コンテキスト上限は現在のRPプリセットに従います。",
   "stlo.budget.nativeUnavailable": "標準のWorld Info設定を利用できません。"
 }

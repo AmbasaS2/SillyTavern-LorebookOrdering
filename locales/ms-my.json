@@ -419,7 +419,7 @@
   "stlo.manager.missingBook": "Lorebook ini telah dipadam atau dinamakan semula. Tambah semula dengan nama semasanya.",
   "stlo.manager.saveConflict": "Tetapan ini telah berubah dalam penyunting lain. Buka semula lorebook untuk memuatkan tetapan terkini.",
   "stlo.budget.total": "Jumlah bajet lorebook",
-  "stlo.budget.totalHelp": "Dikira daripada konteks maksimum dan tetapan World Info semasa dalam SillyTavern.",
+  "stlo.budget.totalHelp": "Konteks maksimum × peratusan. Had token yang lebih rendah diutamakan; 0 hanya membuang had token.",
   "stlo.manager.editorReloadFailed": "Lorebook telah disimpan, tetapi editor gagal dimuat semula. Buka semula lorebook sebelum menyunting.",
   "stlo.jev.unavailableHttp": "Jev tidak tersedia (${0}).",
   "stlo.budget.randomTrim": "Pemangkasan rawak (buang entri secara rawak apabila melebihi bajet)",
@@ -456,8 +456,8 @@
   "stlo.report.budgetTokensUsed": "Token bajet digunakan",
   "stlo.report.sharedBudgetShort": "Bajet dikongsi",
   "stlo.budget.context": "Konteks RP maksimum",
-  "stlo.budget.percent": "Bajet konteks (%)",
-  "stlo.budget.cap": "Had bajet (token; 0 = tiada had)",
+  "stlo.budget.percent": "Konteks (%)",
+  "stlo.budget.cap": "Had (token)",
   "stlo.budget.nativeHelp": "Perubahan terus mengemas kini tetapan global World Info dalam SillyTavern. Had konteks mengikut pratetap RP semasa.",
   "stlo.budget.nativeUnavailable": "Kawalan World Info asal tidak tersedia."
 }

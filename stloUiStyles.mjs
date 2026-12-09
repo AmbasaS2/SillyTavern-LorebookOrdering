@@ -511,6 +511,8 @@ export const popupStyles = `
         .stlo-book-manager .stlo-book-vector { display:flex; flex-direction:column; gap:4px; width:100%; min-width:0; margin-top:4px; }
         .stlo-book-manager .stlo-book-vector input { width:min(100%,156px) !important; margin:0 !important; }
         .stlo-book-manager .stlo-manager-filter { width:100%; min-width:0; margin-block-start:2px; }
+        .stlo-book-manager .stlo-manager-filter .stlo-option-line { display:flex; align-items:center; gap:3px; }
+        .stlo-book-manager .stlo-manager-filter .stlo-checkrow { width:auto; flex:0 1 auto; }
         .stlo-book-manager .stlo-manager-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; width:100%; margin-block-start:2px; }
         .stlo-book-manager .stlo-manager-add-row { display:contents; }
         .stlo-book-manager .stlo-manager-add-select { grid-column:1/-1; }
@@ -535,7 +537,7 @@ export const popupStyles = `
             .stlo-book-manager :is(.stlo-book-priority,.stlo-book-limit) { display:contents; }
             .stlo-book-manager .stlo-book-priority > .stlo-row-label { display:flex; grid-column:1; grid-row:2; }
             .stlo-book-manager .stlo-book-priority > input { grid-column:1; grid-row:3; }
-            .stlo-book-manager .stlo-book-limit > .stlo-row-label { grid-column:2 / -1; grid-row:2; }
+            .stlo-book-manager .stlo-book-limit > .stlo-row-label { display:flex; grid-column:2 / -1; grid-row:2; }
             .stlo-book-manager .stlo-book-limit > .stlo-budget-unit { grid-column:2 / -1; grid-row:3; }
             .stlo-book-manager .stlo-book-limit > .stlo-budget-preview { grid-column:2 / -1; grid-row:4; }
             .stlo-book-manager .stlo-row-label { display:block; font-size:.9em; font-weight:400; line-height:1.32; align-self:end; overflow-wrap:anywhere; }
@@ -562,8 +564,8 @@ export const popupStyles = `
         }
 
         .stlo-global-budget-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px 10px; margin-bottom:8px; }
-        .stlo-global-budget-fields label { display:grid; gap:4px; min-width:0; font-size:.92em; }
-        .stlo-global-budget-fields input { width:100%; min-width:0; max-width:100%; box-sizing:border-box; }
+        .stlo-global-budget-fields label { display:grid; grid-template-rows:1fr auto; align-items:end; gap:4px; min-width:0; font-size:.92em; line-height:1.35; }
+        .stlo-global-budget-fields input { width:100%; min-width:0; max-width:100%; min-height:var(--stlo-control-height); margin:0!important; box-sizing:border-box; }
         .stlo-global-budget-context { grid-column:1/-1; display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:.9em; }
         .stlo-global-budget-fields small { grid-column:1/-1; line-height:1.4; }
         .stlo-global-budget-fields small:empty { display:none; }

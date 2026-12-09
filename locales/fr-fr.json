@@ -419,7 +419,7 @@
   "stlo.manager.missingBook": "Ce livre de lore a été supprimé ou renommé. Ajoutez-le à nouveau sous son nom actuel.",
   "stlo.manager.saveConflict": "Ces paramètres ont changé dans un autre éditeur. Rouvrez le livre pour les actualiser.",
   "stlo.budget.total": "Budget total des lorebooks",
-  "stlo.budget.totalHelp": "Calculé d’après le contexte maximal et les paramètres actuels des infos du monde dans SillyTavern.",
+  "stlo.budget.totalHelp": "Contexte maximal × pourcentage. Un plafond inférieur s’applique en priorité ; 0 désactive uniquement le plafond de tokens.",
   "stlo.manager.editorReloadFailed": "Le livre de lore a été enregistré, mais l’éditeur n’a pas pu se recharger. Rouvrez le livre avant de le modifier.",
   "stlo.jev.unavailableHttp": "Jev est indisponible (${0}).",
   "stlo.budget.randomTrim": "Réduction aléatoire (retirer des entrées au hasard si le budget est dépassé)",
@@ -456,8 +456,8 @@
   "stlo.report.budgetTokensUsed": "Jetons de budget utilisés",
   "stlo.report.sharedBudgetShort": "Budget partagé",
   "stlo.budget.context": "Contexte RP maximal",
-  "stlo.budget.percent": "Budget du contexte (%)",
-  "stlo.budget.cap": "Plafond (tokens ; 0 = sans plafond)",
+  "stlo.budget.percent": "Contexte (%)",
+  "stlo.budget.cap": "Plafond (tokens)",
   "stlo.budget.nativeHelp": "Les changements mettent immédiatement à jour les réglages globaux de World Info de SillyTavern. Le contexte dépend du préréglage RP actuel.",
   "stlo.budget.nativeUnavailable": "Les commandes World Info natives sont indisponibles."
 }

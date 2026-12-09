@@ -3309,25 +3309,22 @@ function mountLorebookBudget(root, worldName = null) {
             <div class="stlo-global-budget-fields">
                 <div class="stlo-global-budget-context"><span data-i18n="stlo.budget.context">Current RP context</span><strong data-stlo-global-context></strong></div>
                 <label><span data-i18n="stlo.budget.percent">Context budget (%)</span><input type="number" class="text_pole" data-stlo-global-percent min="1" max="100" step="1"></label>
-                <label><span data-i18n="stlo.budget.cap">Budget cap (tokens; 0 = no cap)</span><input type="number" class="text_pole" data-stlo-global-cap min="0" max="65536" step="1"></label>
-                <small data-i18n="stlo.budget.nativeHelp">Changes here immediately update the global World Info settings in SillyTavern. The context limit comes from the current RP preset.</small>
+                <label><span data-i18n="stlo.budget.cap">Budget cap (tokens)</span><input type="number" class="text_pole" data-stlo-global-cap min="0" max="65536" step="1"></label>
                 <small data-stlo-global-status role="status" aria-live="polite"></small>
             </div>
             <div class="stlo-manager-total-row">
                 <span class="stlo-manager-total-label" data-i18n="stlo.budget.total">Total lorebook budget</span>
                 <span class="stlo-manager-total"></span>
                 <details class="stlo-info"><summary aria-label="Show help" data-i18n="[aria-label]stlo.ui.showHelp">i</summary><div class="stlo-info-body">
-                    <small data-i18n="stlo.budget.totalHelp">Based on the current maximum context and World Info settings in SillyTavern.</small>
-                    <small data-i18n="stlo.manager.limitHelp">Lorebook budget % is based on the total lorebook budget above. Each lorebook can use up to its limit. Unused capacity is shared.</small>
-                    <small data-i18n="stlo.modal.priority.help">Higher scores are processed first: 5 is highest, 1 is lowest, and 3 is the default.</small>
-                    <small data-i18n="stlo.manager.filterHelp">Only active global, chat and persona lorebooks are offered by default. Show all lorebooks only expands the add picker.</small>
+                    <small data-i18n="stlo.budget.totalHelp">Max context × context %. A lower nonzero token cap takes precedence. A cap of 0 removes only the token cap.</small>
+                    <small data-i18n="stlo.budget.nativeHelp">Changes are saved directly to SillyTavern's World Info settings. Max context follows the current RP preset.</small>
                 </div></details>
             </div>
         </div>
         <div class="stlo-book-list-heading stlo-book-row">
             <span data-i18n="stlo.manager.columnBook">Lorebook</span>
             <div class="stlo-priority-heading"><span data-i18n="stlo.priority.label">Priority score</span>${infoHelp('stlo.modal.priority.help', 'Higher scores are processed first: 5 is highest, 1 is lowest, and 3 is the default.')}</div>
-            <span data-i18n="stlo.manager.columnLimit">Maximum injection</span>
+            <div class="stlo-priority-heading"><span data-i18n="stlo.manager.columnLimit">Maximum injection</span>${infoHelp('stlo.manager.limitHelp', 'A book can use up to this limit, not a reserved share. Unused budget is shared.')}</div>
             <span></span>
         </div>
         <div class="stlo-book-cards"></div>
@@ -3338,6 +3335,7 @@ function mountLorebookBudget(root, worldName = null) {
                     <input type="checkbox" id="stlo-manager-all">
                     <span class="checkmark"></span><span data-i18n="stlo.manager.all">Show all lorebooks</span>
                 </label>
+                ${infoHelp('stlo.manager.filterHelp', 'Show all lorebooks expands the add list only. It does not activate them.')}
             </div>
         </div>
         <div class="stlo-manager-actions">
@@ -3567,7 +3565,7 @@ function mountLorebookBudget(root, worldName = null) {
                     <input class="text_pole textarea_compact" id="${prefix}priority" data-stlo-field="${SELECTORS.LOREBOOK_PRIORITY_SELECT}" type="number" min="1" max="5" step="1" inputmode="numeric" required aria-label="Priority score" data-i18n="[aria-label]stlo.priority.label">
                 </div>
                 <div class="stlo-book-limit" hidden>
-                    <span class="stlo-row-label" aria-hidden="true" data-i18n="stlo.manager.columnLimit">Maximum injection</span>
+                    <div class="stlo-row-label stlo-priority-heading"><span data-i18n="stlo.manager.columnLimit">Maximum injection</span>${infoHelp('stlo.manager.limitHelp', 'A book can use up to this limit, not a reserved share. Unused budget is shared.')}</div>
                     <div class="stlo-budget-unit">
                         <input type="number" class="text_pole textarea_compact stlo-budget-number" id="${prefix}budget" min="1" step="1" inputmode="numeric" required aria-label="Maximum injection" data-i18n="[aria-label]stlo.manager.columnLimit" aria-describedby="${prefix}preview">
                         <select class="text_pole textarea_compact stlo-budget-mode-select" aria-label="Budget unit" data-i18n="[aria-label]stlo.manager.unit">
