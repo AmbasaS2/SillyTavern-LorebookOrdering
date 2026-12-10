@@ -106,6 +106,7 @@
   "stlo.tabs.report": "検索結果",
   "stlo.tabs.discard": "このウィンドウの未保存の変更を破棄しますか？",
   "stlo.tabs.discardButton": "変更を破棄",
+  "stlo.tabs.closeWithoutSave": "保存せずに閉じる",
   "stlo.tabs.keepEditing": "編集を続ける",
   "stlo.report.otherSharedTokens": "常時有効な項目など",
   "stlo.report.refresh": "レポートを更新",
@@ -458,6 +459,6 @@
   "stlo.budget.context": "現在のRP最大コンテキスト",
   "stlo.budget.percent": "コンテキスト (%)",
   "stlo.budget.cap": "予算上限 (トークン)",
-  "stlo.budget.nativeHelp": "変更はSillyTavernの共通World Info設定にすぐ反映されます。コンテキスト上限は現在のRPプリセットに従います。",
+  "stlo.budget.nativeHelp": "設定を保存すると、SillyTavernのワールド情報設定に反映されます。最大コンテキストは現在のRPプリセットに従います。",
   "stlo.budget.nativeUnavailable": "標準のWorld Info設定を利用できません。"
 }
