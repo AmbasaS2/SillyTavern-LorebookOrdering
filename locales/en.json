@@ -272,6 +272,7 @@
   "stlo.tabs.report": "Search results",
   "stlo.tabs.discard": "Discard unsaved changes in this window?",
   "stlo.tabs.discardButton": "Discard changes",
+  "stlo.tabs.closeWithoutSave": "Close without saving",
   "stlo.tabs.keepEditing": "Keep editing",
   "stlo.report.otherSharedTokens": "Always-on and other entries",
   "stlo.report.refresh": "Refresh report",
@@ -458,6 +459,6 @@
   "stlo.budget.context": "Current RP context",
   "stlo.budget.percent": "Context %",
   "stlo.budget.cap": "Budget cap (tokens)",
-  "stlo.budget.nativeHelp": "Changes are saved directly to SillyTavern's World Info settings. Max context follows the current RP preset.",
+  "stlo.budget.nativeHelp": "Save Settings applies these values to SillyTavern’s World Info settings. Max context follows the current RP preset.",
   "stlo.budget.nativeUnavailable": "Native World Info controls are unavailable."
 }
