@@ -1495,6 +1495,32 @@ async function openStloSettings(initialTab = 'budget', worldName = null) {
     let reportSnapshot;
     let overview;
     let disposeHelp;
+    let footerSaving = false;
+    const footerSave = reportNode(null, 'button', 'menu_button stlo-footer-save', translate('Save Settings', 'stlo.modal.save.ok'));
+    footerSave.type = 'button';
+    footerSave.disabled = true;
+    const pendingViews = () => ['budget', 'jev'].map(key => [key, views.get(key)?.handle])
+        .filter(([key, handle]) => key === 'budget' ? handle?.hasUnsavedChanges?.() : handle?.isDirty?.());
+    function syncFooter() {
+        const pending = pendingViews();
+        footerSave.disabled = footerSaving || !pending.length || pending.some(([, handle]) => !handle.canSave?.());
+    }
+    footerSave.addEventListener('click', async () => {
+        if (footerSave.disabled || footerSaving) return;
+        const previousTab = currentTab;
+        footerSaving = true;
+        syncFooter();
+        try {
+            for (const [key, handle] of pendingViews()) {
+                showTab(key);
+                if (await handle.save() !== true) return;
+            }
+            showTab(previousTab);
+        } finally {
+            footerSaving = false;
+            syncFooter();
+        }
+    });
 
     function updateReport(force = false) {
         const next = currentJevReport();
@@ -1535,11 +1561,11 @@ async function openStloSettings(initialTab = 'budget', worldName = null) {
         next.button.tabIndex = 0;
         next.panel.hidden = false;
         if (tab === 'budget') {
-            if (!next.handle) next.handle = mountLorebookBudget(next.panel, book);
+            if (!next.handle) next.handle = mountLorebookBudget(next.panel, book, syncFooter);
             else if (book) void next.handle.openBook(book);
             next.handle.refreshGlobalBudget?.();
         } else if (tab === 'jev') {
-            if (!next.handle) next.handle = mountJevSettings(next.panel, listeners, () => active);
+            if (!next.handle) next.handle = mountJevSettings(next.panel, listeners, () => active, syncFooter);
             updateStloJevGlobalBudget(root);
         } else {
             if (!reportView) {
@@ -1548,6 +1574,7 @@ async function openStloSettings(initialTab = 'budget', worldName = null) {
             }
             updateReport();
         }
+        syncFooter();
     }
 
     for (const [key, label] of entries) {
@@ -1583,15 +1610,15 @@ async function openStloSettings(initialTab = 'budget', worldName = null) {
         views.get(entries[next][0]).button.focus();
     };
 
-    typeof mountSlothDebugPanel !== "undefined" && mountSlothDebugPanel(root, slothDebug, {getPopup:()=>({Popup,POPUP_TYPE}),getLocale:()=>getCurrentLocale()});
+    const debugButton = typeof mountSlothDebugPanel !== "undefined" && mountSlothDebugPanel(root, slothDebug, {getPopup:()=>({Popup,POPUP_TYPE}),getLocale:()=>getCurrentLocale()});
     const popup = new Popup(root, POPUP_TYPE.TEXT, '', {
-        okButton: translate('Close', 'stlo.jev.close'),
+        okButton: translate('Close without saving', 'stlo.tabs.closeWithoutSave'),
         leftAlign: true,
         allowVerticalScrolling: true,
         async onClosing() {
             const budget = views.get('budget').handle;
             const jev = views.get('jev').handle;
-            if (closePrompt || budget?.isBusy?.() || jev?.isBusy?.()) return false;
+            if (footerSaving || closePrompt || budget?.isBusy?.() || jev?.isBusy?.()) return false;
             if (!budget?.hasUnsavedChanges?.() && !jev?.isDirty?.()) return true;
             closePrompt = true;
             try {
@@ -1614,6 +1641,17 @@ async function openStloSettings(initialTab = 'budget', worldName = null) {
         },
     });
     popup.dlg.classList.add('stlo-settings-popup');
+    const controls = popup.dlg.querySelector('.popup-controls');
+    if (debugButton) {
+        debugButton.classList.add('stlo-footer-debug');
+        debugButton.style.margin = '0';
+    }
+    if (controls) {
+        controls.prepend(footerSave);
+        if (debugButton) controls.prepend(debugButton);
+    } else {
+        root.append(footerSave);
+    }
     showTab(initialTab, worldName);
     const closed = popup.show();
     stloSettingsDialog = { showTab, closed };
@@ -2628,7 +2666,7 @@ function updateStloJevGlobalBudget(root) {
     target.textContent = budget > 0 ? budget.toLocaleString(stloDisplayLocale()) + ' ' + translate('tokens','stlo.manager.tokens') : '—';
 }
 
-function mountJevSettings(panel, listeners, isOpen) {
+function mountJevSettings(panel, listeners, isOpen, onChange = () => {}) {
     const avatar = getJevCharacterAvatar();
     const characterName = avatar ? characters?.[this_chid]?.name || avatar : '';
     const enabled = getCharacterJevRecall(avatar) === true;
@@ -2765,10 +2803,7 @@ With two-stage reading, only the first pass is estimated.</small>
                 </details>
                 <div class="stlo-jev-actions"><button type="button" class="menu_button" id="stlo-jev-reset" data-i18n="stlo.jev.reset">Restore defaults</button></div></div></details>
                 </div>
-                <div class="stlo-jev-actions stlo-jev-save-row">
-                    <button type="button" class="menu_button stlo-primary-action" id="stlo-jev-save" data-i18n="stlo.modal.save.ok">Save settings</button>
-                    <small id="stlo-jev-draft-status" role="status"></small>
-                </div>` : ''}
+                <small id="stlo-jev-draft-status" role="status"></small>` : ''}
             </div>`;
     applyStloLocale(panel);
     if (!HAS_WORLDINFO_SCAN_DONE) return { isDirty: () => false, save: () => false };
@@ -2875,7 +2910,7 @@ With two-stage reading, only the first pass is estimated.</small>
         loreLength: field('lore-length'),
     };
     const budget = field('budget');
-    const saveButton = field('save');
+    let saveEnabled = false;
     const status = field('draft-status');
     const adaptiveField = field('adaptive-field');
     const readingStatus = field('reading-status');
@@ -2951,11 +2986,12 @@ With two-stage reading, only the first pass is estimated.</small>
         const pending = changeScopes(read());
         const clean = !pending.character && !pending.shared;
         const blockSave = clean || busy || (directMode && (!keyStored || Boolean(directKey.value.trim())));
-        if (saveButton.disabled !== blockSave) saveButton.disabled = blockSave;
+        saveEnabled = !blockSave;
         const state = pending.character && pending.shared ? tr('Unsaved for this character and for all Jev users.', 'draftBoth')
             : pending.character ? tr('Unsaved for this character.', 'draftCharacter')
                 : pending.shared ? tr('Unsaved shared settings.', 'draftShared') : '';
         if (status.textContent !== state) status.textContent = state;
+        onChange();
     };
     const advanced = field('advanced');
     const initializePrompt = () => {
@@ -3065,13 +3101,12 @@ With two-stage reading, only the first pass is estimated.</small>
         toastr.success(tr('Settings saved.', 'settingsSaved'), slothToastTitle());
         return true;
     };
-    listen(saveButton, 'click', save);
     refresh();
     if (jevDirectKeySaving) {
         const pending = jevDirectKeySaving;
         pending.then(() => {}, () => {}).then(() => { if (isOpen()) refresh(); });
     }
-    return { isDirty, save };
+    return { isDirty, save, canSave: () => saveEnabled, isBusy: () => Boolean(jevDirectKeySaving || directTestBusy || promptUi?.isBusy()) };
 }
 
 // All IDs inside a book row are namespaced so several editors, including
@@ -3245,7 +3280,7 @@ function openLorebookSettings(worldName = null) {
     return openStloSettings('budget', worldName);
 }
 
-function mountLorebookBudget(root, worldName = null) {
+function mountLorebookBudget(root, worldName = null, onChange = () => {}) {
     root.classList.add('stlo-modal-ui', 'stlo-book-manager');
     const context = getContext();
     const characterAvatar = getJevCharacterAvatar(context);
@@ -3306,19 +3341,21 @@ function mountLorebookBudget(root, worldName = null) {
     const markIndex = changed => { if (changed) indexChanged = true; };
     root.innerHTML = `
         <div class="stlo-section stlo-manager-top">
-            <div class="stlo-global-budget-fields">
+            <div class="stlo-budget-overview">
                 <div class="stlo-global-budget-context"><span data-i18n="stlo.budget.context">Current RP context</span><strong data-stlo-global-context></strong></div>
-                <label><span data-i18n="stlo.budget.percent">Context budget (%)</span><input type="number" class="text_pole" data-stlo-global-percent min="1" max="100" step="1"></label>
-                <label><span data-i18n="stlo.budget.cap">Budget cap (tokens)</span><input type="number" class="text_pole" data-stlo-global-cap min="0" max="65536" step="1"></label>
-                <small data-stlo-global-status role="status" aria-live="polite"></small>
+                <div class="stlo-manager-total-row">
+                    <span class="stlo-manager-total-label" data-i18n="stlo.budget.total">Total lorebook budget</span>
+                    <details class="stlo-info"><summary aria-label="Show help" data-i18n="[aria-label]stlo.ui.showHelp">i</summary><div class="stlo-info-body">
+                        <small data-i18n="stlo.budget.totalHelp">Max context × context %. A lower nonzero token cap takes precedence. A cap of 0 removes only the token cap.</small>
+                        <small data-i18n="stlo.budget.nativeHelp">Save Settings applies the budget to SillyTavern's World Info settings. Max context follows the current RP preset.</small>
+                    </div></details>
+                    <strong class="stlo-manager-total"></strong>
+                </div>
             </div>
-            <div class="stlo-manager-total-row">
-                <span class="stlo-manager-total-label" data-i18n="stlo.budget.total">Total lorebook budget</span>
-                <span class="stlo-manager-total"></span>
-                <details class="stlo-info"><summary aria-label="Show help" data-i18n="[aria-label]stlo.ui.showHelp">i</summary><div class="stlo-info-body">
-                    <small data-i18n="stlo.budget.totalHelp">Max context × context %. A lower nonzero token cap takes precedence. A cap of 0 removes only the token cap.</small>
-                    <small data-i18n="stlo.budget.nativeHelp">Changes are saved directly to SillyTavern's World Info settings. Max context follows the current RP preset.</small>
-                </div></details>
+            <div class="stlo-global-budget-fields">
+                <label><span data-i18n="stlo.budget.percent">Context budget (%)</span><input type="number" class="text_pole" data-stlo-global-percent min="1" max="100" step="1" required></label>
+                <label><span data-i18n="stlo.budget.cap">Budget cap (tokens)</span><input type="number" class="text_pole" data-stlo-global-cap min="0" max="65536" step="1" required></label>
+                <small data-stlo-global-status role="status" aria-live="polite"></small>
             </div>
         </div>
         <div class="stlo-book-list-heading stlo-book-row">
@@ -3343,7 +3380,6 @@ function mountLorebookBudget(root, worldName = null) {
                 <select class="text_pole stlo-manager-add-select" aria-label="Choose a lorebook" data-i18n="[aria-label]stlo.manager.choose"></select>
                 <button type="button" class="menu_button stlo-manager-add"><i class="fa-solid fa-plus" aria-hidden="true"></i><span data-i18n="stlo.manager.add">Add lorebook</span></button>
             </div>
-            <button type="button" class="menu_button stlo-manager-save stlo-primary-action" data-i18n="stlo.modal.save.ok">Save Settings</button>
         </div>
         <small class="stlo-manager-status" role="status" aria-live="polite"></small>`;
     applyStloLocale(root);
@@ -3351,7 +3387,7 @@ function mountLorebookBudget(root, worldName = null) {
     const heading = root.querySelector('.stlo-book-list-heading');
     const add = root.querySelector('.stlo-manager-add');
     const addPicker = root.querySelector('.stlo-manager-add-select');
-    const save = root.querySelector('.stlo-manager-save');
+    let saveEnabled = false;
     const showAll = root.querySelector('#stlo-manager-all');
     const status = root.querySelector('.stlo-manager-status');
     const empty = root.querySelector('.stlo-manager-empty');
@@ -3362,6 +3398,9 @@ function mountLorebookBudget(root, worldName = null) {
     const nativeCap = document.getElementById('world_info_budget_cap');
     const globalStatus = root.querySelector('[data-stlo-global-status]');
     const nativeBudgetControls = [[globalPercent,nativePercent],[globalCap,nativeCap]];
+    const globalBaseline = new Map();
+    const nativeBudgetValue = control => String(control === globalPercent ? world_info_budget : world_info_budget_cap);
+    const globalDirty = () => nativeBudgetControls.some(([control,native]) => native && control.value !== nativeBudgetValue(control));
     for (const [control,native] of nativeBudgetControls) {
         control.disabled = !native;
         if (native?.min) control.min = native.min;
@@ -3371,13 +3410,14 @@ function mountLorebookBudget(root, worldName = null) {
 
     const eligible = () => [...available()].filter(name => showAll.checked || activeExtras.has(name));
     let addNames;
-    const hasUnsavedChanges = () => [...cards.values()].some(card => card.dirty || card.membershipDirty);
+    const hasUnsavedChanges = () => globalDirty() || [...cards.values()].some(card => card.dirty || card.membershipDirty);
     const updateChanges = (message = '') => {
         if (mounting) return;
         const dirty = hasUnsavedChanges();
-        save.disabled = saving || !dirty || [...cards.values()].some(card => card.loading);
+        saveEnabled = !saving && dirty && currentScope() && ![...cards.values()].some(card => card.loading);
         const statusText = message || (dirty ? tr('Unsaved changes', 'dirtyStatus') : '');
         if (status.textContent !== statusText) status.textContent = statusText;
+        onChange();
     };
     const updateChoices = () => {
         if (mounting) return;
@@ -3418,28 +3458,30 @@ function mountLorebookBudget(root, worldName = null) {
         card.preview.textContent = denominator > 0 && Number.isInteger(value) && value >= 1 && value <= 100
             ? '≈ ' + formatTokens(Math.floor((value / 100) * denominator)) : '';
     };
-    const refreshGlobalBudget = () => {
-        if (!alive) return;
+    const validGlobal = control => control.value !== '' && Number.isSafeInteger(control.valueAsNumber) && control.checkValidity();
+    const previewGlobalBudget = () => {
         maxContext = Number(getMaxContextSize());
-        totalBudget = calculateTotalWIBudget(maxContext);
-        globalPercent.value = String(world_info_budget);
-        globalCap.value = String(world_info_budget_cap);
+        const valid = nativeBudgetControls.every(([control,native]) => !native || validGlobal(control));
+        totalBudget = valid ? calculateTotalWIBudget(maxContext, nativePercent ? globalPercent.valueAsNumber : world_info_budget, nativeCap ? globalCap.valueAsNumber : world_info_budget_cap) : 0;
         root.querySelector('[data-stlo-global-context]').textContent = maxContext > 0 ? formatTokens(maxContext) : '—';
         root.querySelector('.stlo-manager-total').textContent = totalBudget > 0 ? formatTokens(totalBudget) : '—';
         for (const card of cards.values()) updatePreview(card);
+        updateChanges();
+    };
+    const refreshGlobalBudget = () => {
+        if (!alive) return;
+        for (const [control] of nativeBudgetControls) {
+            const next = nativeBudgetValue(control);
+            if (!globalBaseline.has(control) || control.value === globalBaseline.get(control)) control.value = next;
+            globalBaseline.set(control, next);
+        }
+        previewGlobalBudget();
         updateStloJevGlobalBudget(root.closest('.stlo-settings'));
     };
     for (const [control,native] of nativeBudgetControls) {
         if (!native) continue;
-        control.addEventListener('change', () => {
-            if (!Number.isSafeInteger(control.valueAsNumber) || !control.checkValidity() || control.value === '') {
-                refreshGlobalBudget();
-                return;
-            }
-            // Native handler owns the actual setting, counter and persistence.
-            $(native).val(String(control.valueAsNumber)).trigger('input');
-            refreshGlobalBudget();
-        }, { signal:listeners.signal });
+        control.addEventListener('input', previewGlobalBudget, { signal:listeners.signal });
+        control.addEventListener('change', previewGlobalBudget, { signal:listeners.signal });
         $(native).on('input.stloGlobalBudget change.stloGlobalBudget', refreshGlobalBudget);
     }
     const applyBudgetMode = card => {
@@ -3624,7 +3666,11 @@ function mountLorebookBudget(root, worldName = null) {
         }
     };
     const saveAll = async () => {
-        if (saving || save.disabled || !currentScope()) return;
+        if (saving || !saveEnabled || !currentScope()) return false;
+        const globalEdits = nativeBudgetControls.filter(([control,native]) => native && control.value !== nativeBudgetValue(control));
+        for (const [control] of globalEdits) {
+            if (!validGlobal(control)) { control.reportValidity(); return false; }
+        }
         const jobs = [];
         for (const card of cards.values()) {
             if (!card.dirty && !card.membershipDirty) continue;
@@ -3650,6 +3696,7 @@ function mountLorebookBudget(root, worldName = null) {
         }
         saving = true;
         list.inert = true;
+        root.querySelector('.stlo-manager-top').inert = true;
         showAll.disabled = true;
         updateChoices();
         updateChanges(tr('Saving settings…', 'saving'));
@@ -3681,12 +3728,18 @@ function mountLorebookBudget(root, worldName = null) {
                 toastr.error(message, slothToastTitle());
                 return;
             }
-            message = translate('Settings saved.', 'stlo.jev.settingsSaved');
-            toastr.success(message, slothToastTitle());
+            for (const [control,native] of globalEdits) {
+                // Native handler owns the actual setting, counter and persistence.
+                $(native).val(String(control.valueAsNumber)).trigger('input');
+            }
+            refreshGlobalBudget();
+            toastr.success(translate('Settings saved.', 'stlo.jev.settingsSaved'), slothToastTitle());
+            return true;
         } finally {
             persistIndex();
             saving = false;
             list.inert = false;
+            root.querySelector('.stlo-manager-top').inert = false;
             showAll.disabled = false;
             updateChoices();
             updateChanges(message);
@@ -3746,7 +3799,6 @@ function mountLorebookBudget(root, worldName = null) {
         if (saving || !currentScope()) return;
         const button = event.target.closest?.('button');
         if (button === add && !add.disabled && addPicker.value) addCard(addPicker.value,true);
-        else if (button === save) void saveAll();
         else if (button?.classList.contains('stlo-book-remove')) {
             const card = cardFor(button);
             if (!card || card.loading || !canRemove(card.name)) return;
@@ -3798,7 +3850,7 @@ function mountLorebookBudget(root, worldName = null) {
     updateChanges();
     refreshGlobalBudget();
     return {
-        openBook, hasUnsavedChanges, refreshGlobalBudget, isBusy: () => saving, isCurrent: currentScope,
+        openBook, hasUnsavedChanges, refreshGlobalBudget, save: saveAll, canSave: () => saveEnabled, isBusy: () => saving, isCurrent: currentScope,
         dispose() {
             persistIndex();
             alive = false;
@@ -4272,17 +4324,17 @@ function resetBudgetState() {
 }
 
 // Compute total World Info budget (tokens) from base ST config
-function calculateTotalWIBudget(contextSize = null) {
+function calculateTotalWIBudget(contextSize = null, percent = world_info_budget, budgetCap = world_info_budget_cap) {
     try {
         const usableContext = Number(contextSize ?? (typeof getMaxContextSize === 'function' ? getMaxContextSize() : 0));
         if (!Number.isFinite(usableContext) || usableContext <= 0) {
             return 0; // no trimming without a valid prevailing context
         }
 
-        const wiPercent = (typeof world_info_budget === 'number' && world_info_budget > 0) ? world_info_budget : 25;
+        const wiPercent = (typeof percent === 'number' && percent > 0) ? percent : 25;
         let totalBudget = Math.round(usableContext * (wiPercent / 100));
 
-        const cap = (typeof world_info_budget_cap === 'number' && world_info_budget_cap > 0) ? world_info_budget_cap : 0;
+        const cap = (typeof budgetCap === 'number' && budgetCap > 0) ? budgetCap : 0;
         if (cap > 0 && totalBudget > cap) totalBudget = cap;
 
         return (Number.isFinite(totalBudget) && totalBudget > 0) ? totalBudget : 0;
