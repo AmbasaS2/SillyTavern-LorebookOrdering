@@ -106,6 +106,7 @@
   "stlo.tabs.report": "搜索结果",
   "stlo.tabs.discard": "要放弃此窗口中未保存的更改吗？",
   "stlo.tabs.discardButton": "放弃更改",
+  "stlo.tabs.closeWithoutSave": "不保存并关闭",
   "stlo.tabs.keepEditing": "继续编辑",
   "stlo.report.otherSharedTokens": "常驻及其他条目",
   "stlo.report.refresh": "刷新报告",
@@ -458,6 +459,6 @@
   "stlo.budget.context": "当前 RP 最大上下文",
   "stlo.budget.percent": "上下文 (%)",
   "stlo.budget.cap": "预算上限（令牌）",
-  "stlo.budget.nativeHelp": "更改会立即同步到 SillyTavern 的全局世界信息设置。上下文上限取自当前 RP 预设。",
+  "stlo.budget.nativeHelp": "点击保存设置后，这些值将应用到 SillyTavern 的世界信息设置。最大上下文取决于当前 RP 预设。",
   "stlo.budget.nativeUnavailable": "无法使用原生世界信息设置。"
 }
