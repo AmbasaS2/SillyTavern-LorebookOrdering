@@ -273,6 +273,7 @@
   "stlo.tabs.report": "검색 결과",
   "stlo.tabs.discard": "이 창의 저장되지 않은 변경을 버릴까요?",
   "stlo.tabs.discardButton": "변경 버리기",
+  "stlo.tabs.closeWithoutSave": "저장 없이 닫기",
   "stlo.tabs.keepEditing": "계속 편집",
   "stlo.report.otherSharedTokens": "상시 항목 등",
   "stlo.report.refresh": "보고서 새로고침",
@@ -458,6 +459,6 @@
   "stlo.budget.context": "현재 RP 최대 컨텍스트",
   "stlo.budget.percent": "컨텍스트 %",
   "stlo.budget.cap": "예산 한도 (토큰)",
-  "stlo.budget.nativeHelp": "여기서 바꾼 값은 실리태번의 월드 인포 설정에 바로 저장됩니다. 최대 컨텍스트는 현재 RP 프리셋을 따릅니다.",
+  "stlo.budget.nativeHelp": "설정 저장을 누르면 실리태번의 월드 인포 설정에 반영됩니다. 최대 컨텍스트는 현재 RP 프리셋을 따릅니다.",
   "stlo.budget.nativeUnavailable": "실리태번의 기본 월드 인포 설정을 사용할 수 없습니다."
 }
