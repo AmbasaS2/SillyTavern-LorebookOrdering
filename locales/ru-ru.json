@@ -106,6 +106,7 @@
   "stlo.tabs.report": "Результаты",
   "stlo.tabs.discard": "Отменить несохранённые изменения в этом окне?",
   "stlo.tabs.discardButton": "Отменить изменения",
+  "stlo.tabs.closeWithoutSave": "Закрыть без сохранения",
   "stlo.tabs.keepEditing": "Продолжить редактирование",
   "stlo.report.otherSharedTokens": "Постоянные и прочие записи",
   "stlo.report.refresh": "Обновить отчёт",
@@ -458,6 +459,6 @@
   "stlo.budget.context": "Максимальный контекст RP",
   "stlo.budget.percent": "Контекст (%)",
   "stlo.budget.cap": "Лимит (токены)",
-  "stlo.budget.nativeHelp": "Изменения сразу обновляют общие настройки World Info в SillyTavern. Контекст определяется текущим пресетом RP.",
+  "stlo.budget.nativeHelp": "Сохранение настроек применяет эти значения к настройкам World Info в SillyTavern. Максимальный контекст определяется текущим пресетом RP.",
   "stlo.budget.nativeUnavailable": "Нативные настройки World Info недоступны."
 }
