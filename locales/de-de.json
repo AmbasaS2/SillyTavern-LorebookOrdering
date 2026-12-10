@@ -106,6 +106,7 @@
   "stlo.tabs.report": "Suchtreffer",
   "stlo.tabs.discard": "Nicht gespeicherte Änderungen in diesem Fenster verwerfen?",
   "stlo.tabs.discardButton": "Änderungen verwerfen",
+  "stlo.tabs.closeWithoutSave": "Ohne Speichern schließen",
   "stlo.tabs.keepEditing": "Weiter bearbeiten",
   "stlo.report.otherSharedTokens": "Dauerhafte und weitere Einträge",
   "stlo.report.refresh": "Bericht aktualisieren",
@@ -458,6 +459,6 @@
   "stlo.budget.context": "Maximaler RP-Kontext",
   "stlo.budget.percent": "Kontextbudget (%)",
   "stlo.budget.cap": "Obergrenze (Tokens)",
-  "stlo.budget.nativeHelp": "Änderungen aktualisieren sofort die globalen World-Info-Einstellungen in SillyTavern. Der Kontext folgt der aktuellen RP-Voreinstellung.",
+  "stlo.budget.nativeHelp": "Beim Speichern werden diese Werte in die Weltinfo-Einstellungen von SillyTavern übernommen. Der maximale Kontext folgt dem aktuellen RP-Preset.",
   "stlo.budget.nativeUnavailable": "Die nativen World-Info-Einstellungen sind nicht verfügbar."
 }
