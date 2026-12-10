@@ -106,6 +106,7 @@
   "stlo.tabs.report": "Hasil carian",
   "stlo.tabs.discard": "Buang perubahan yang belum disimpan dalam tetingkap ini?",
   "stlo.tabs.discardButton": "Buang perubahan",
+  "stlo.tabs.closeWithoutSave": "Tutup tanpa menyimpan",
   "stlo.tabs.keepEditing": "Teruskan suntingan",
   "stlo.report.otherSharedTokens": "Entri sentiasa aktif dan entri lain",
   "stlo.report.refresh": "Segar semula laporan",
@@ -458,6 +459,6 @@
   "stlo.budget.context": "Konteks RP maksimum",
   "stlo.budget.percent": "Konteks (%)",
   "stlo.budget.cap": "Had (token)",
-  "stlo.budget.nativeHelp": "Perubahan terus mengemas kini tetapan global World Info dalam SillyTavern. Had konteks mengikut pratetap RP semasa.",
+  "stlo.budget.nativeHelp": "Simpan Tetapan menggunakan nilai ini pada tetapan World Info SillyTavern. Konteks maksimum mengikut pratetap RP semasa.",
   "stlo.budget.nativeUnavailable": "Kawalan World Info asal tidak tersedia."
 }
