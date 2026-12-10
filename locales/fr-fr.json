@@ -106,6 +106,7 @@
   "stlo.tabs.report": "Résultats",
   "stlo.tabs.discard": "Ignorer les modifications non enregistrées dans cette fenêtre ?",
   "stlo.tabs.discardButton": "Ignorer les modifications",
+  "stlo.tabs.closeWithoutSave": "Fermer sans enregistrer",
   "stlo.tabs.keepEditing": "Continuer la modification",
   "stlo.report.otherSharedTokens": "Entrées permanentes et autres",
   "stlo.report.refresh": "Actualiser le rapport",
@@ -458,6 +459,6 @@
   "stlo.budget.context": "Contexte RP maximal",
   "stlo.budget.percent": "Contexte (%)",
   "stlo.budget.cap": "Plafond (tokens)",
-  "stlo.budget.nativeHelp": "Les changements mettent immédiatement à jour les réglages globaux de World Info de SillyTavern. Le contexte dépend du préréglage RP actuel.",
+  "stlo.budget.nativeHelp": "L’enregistrement applique ces valeurs aux paramètres d’informations du monde de SillyTavern. Le contexte maximal suit le préréglage RP actuel.",
   "stlo.budget.nativeUnavailable": "Les commandes World Info natives sont indisponibles."
 }
