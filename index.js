@@ -3731,6 +3731,7 @@ function mountLorebookBudget(root, worldName = null, onChange = () => {}) {
             for (const [control,native] of globalEdits) {
                 // Native handler owns the actual setting, counter and persistence.
                 $(native).val(String(control.valueAsNumber)).trigger('input');
+                control.value = nativeBudgetValue(control);
             }
             refreshGlobalBudget();
             toastr.success(translate('Settings saved.', 'stlo.jev.settingsSaved'), slothToastTitle());
