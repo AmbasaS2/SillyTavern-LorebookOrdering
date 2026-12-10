@@ -106,6 +106,7 @@
   "stlo.tabs.report": "搜尋結果",
   "stlo.tabs.discard": "要捨棄此視窗中未儲存的變更嗎？",
   "stlo.tabs.discardButton": "捨棄變更",
+  "stlo.tabs.closeWithoutSave": "不儲存並關閉",
   "stlo.tabs.keepEditing": "繼續編輯",
   "stlo.report.otherSharedTokens": "常駐及其他項目",
   "stlo.report.refresh": "重新整理報告",
@@ -458,6 +459,6 @@
   "stlo.budget.context": "目前 RP 最大上下文",
   "stlo.budget.percent": "上下文 (%)",
   "stlo.budget.cap": "預算上限（權杖）",
-  "stlo.budget.nativeHelp": "變更會立即同步到 SillyTavern 的全域世界資訊設定。上下文上限取自目前 RP 預設。",
+  "stlo.budget.nativeHelp": "點擊儲存設定後，這些值將套用至 SillyTavern 的世界資訊設定。最大上下文取決於目前的 RP 預設。",
   "stlo.budget.nativeUnavailable": "無法使用原生世界資訊設定。"
 }
