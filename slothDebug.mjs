@@ -211,17 +211,19 @@ export async function openSlothDebugPopup(log, {doc=document, getPopup, getLocal
 }
 
 // Mount a small native-themed button, never an inline log panel.
-export function mountSlothDebugPanel(host,log,{getPopup,getLocale,beforeOpen}={}){
+export function mountSlothDebugPanel(host,log,{getPopup,getLocale,beforeOpen,iconOnly=false}={}){
     if(!host||host.querySelector(':scope > [data-sloth-debug]'))return;
     const doc=host.ownerDocument;
     const w=WORDS[debugLocale(doc,getLocale).toLowerCase().startsWith('ko')?'ko':'en'];
     const button=doc.createElement('button');
-    button.type='button';button.className='menu_button';
+    button.type='button';button.className=iconOnly?'sloth-debug-icon-button':'menu_button';
     button.dataset.slothDebug='true';
     button.setAttribute('aria-haspopup','dialog');
-    button.style.cssText='display:flex;align-items:center;justify-content:center;gap:5px;width:auto;max-width:100%;min-height:30px;min-width:0;box-sizing:border-box;margin:6px 0 0 auto;padding:3px 9px;font-size:.88em;opacity:.85;';
+    if(!iconOnly)button.style.cssText='display:flex;align-items:center;justify-content:center;gap:5px;width:auto;max-width:100%;min-height:30px;min-width:0;box-sizing:border-box;margin:6px 0 0 auto;padding:3px 9px;font-size:.88em;opacity:.85;';
     const icon=doc.createElement('i');icon.className='fa-solid fa-bug';icon.setAttribute('aria-hidden','true');
-    button.append(icon,doc.createTextNode(w[0]));
+    button.append(icon);
+    if(iconOnly){button.title=w[0];button.setAttribute('aria-label',w[0]);}
+    else button.append(doc.createTextNode(w[0]));
     button.addEventListener('click',async()=>{
         if(activePopups.has(log))return;
         try {

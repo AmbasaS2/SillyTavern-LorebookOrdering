@@ -1476,7 +1476,8 @@ async function openStloSettings(initialTab = 'budget', worldName = null) {
         return stloSettingsDialog.closed;
     }
     const root = reportNode(null, 'div', 'stlo-settings');
-    const title = reportNode(root, 'h3', 'stlo-settings-title', slothToastTitle());
+    const header = reportNode(root, 'div', 'stlo-settings-header');
+    const title = reportNode(header, 'h3', 'stlo-settings-title', slothToastTitle());
     title.id = 'stlo-settings-title';
     const tabs = reportNode(root, 'div', 'stlo-tabs');
     tabs.setAttribute('role', 'tablist');
@@ -1610,7 +1611,7 @@ async function openStloSettings(initialTab = 'budget', worldName = null) {
         views.get(entries[next][0]).button.focus();
     };
 
-    const debugButton = typeof mountSlothDebugPanel !== "undefined" && mountSlothDebugPanel(root, slothDebug, {getPopup:()=>({Popup,POPUP_TYPE}),getLocale:()=>getCurrentLocale()});
+    mountSlothDebugPanel(header, slothDebug, {getPopup:()=>({Popup,POPUP_TYPE}),getLocale:()=>getCurrentLocale(),iconOnly:true});
     const popup = new Popup(root, POPUP_TYPE.TEXT, '', {
         okButton: translate('Close without saving', 'stlo.tabs.closeWithoutSave'),
         leftAlign: true,
@@ -1642,13 +1643,8 @@ async function openStloSettings(initialTab = 'budget', worldName = null) {
     });
     popup.dlg.classList.add('stlo-settings-popup');
     const controls = popup.dlg.querySelector('.popup-controls');
-    if (debugButton) {
-        debugButton.classList.add('stlo-footer-debug');
-        debugButton.style.margin = '0';
-    }
     if (controls) {
         controls.prepend(footerSave);
-        if (debugButton) controls.prepend(debugButton);
     } else {
         root.append(footerSave);
     }

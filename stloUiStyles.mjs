@@ -41,7 +41,17 @@ export const popupStyles = `
             font-size:var(--mainFontSize,1rem); line-height:1.32;
             -webkit-text-size-adjust:100%; text-size-adjust:100%;
         }
-        .stlo-settings .stlo-settings-title { margin:0; font-size:1.08em; line-height:1.25; text-align:start; }
+        .stlo-settings .stlo-settings-header { display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0; }
+        .stlo-settings .stlo-settings-title { flex:1; min-width:0; margin:0; font-size:1.08em; line-height:1.25; text-align:start; }
+        .stlo-settings .sloth-debug-icon-button {
+            display:inline-flex; align-items:center; justify-content:center; flex:0 0 auto;
+            width:28px !important; height:28px; min-width:0; min-height:0; box-sizing:border-box;
+            margin:0 !important; padding:0 !important; border:0 !important; background:transparent !important;
+            box-shadow:none !important; color:inherit; cursor:pointer; opacity:.55;
+        }
+        .stlo-settings .sloth-debug-icon-button > i { font-size:.9em; }
+        .stlo-settings .sloth-debug-icon-button:is(:hover,:focus-visible) { opacity:1; }
+        @media (pointer:coarse) { .stlo-settings .sloth-debug-icon-button { width:32px !important; height:32px; } }
         .stlo-settings :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea,button) {
             font-family:inherit; font-size:var(--mainFontSize,1rem) !important; line-height:1.32;
         }
@@ -595,7 +605,6 @@ export const popupStyles = `
         .stlo-book-manager .stlo-book-advanced > summary { padding-block:2px; }
         .stlo-book-manager .stlo-budget-preview { font-size:.82em; line-height:1.25; }
         .popup.stlo-settings-popup .popup-controls { justify-content:flex-end; gap:6px; }
-        .popup.stlo-settings-popup .popup-controls .stlo-footer-debug.menu_button { margin-inline-end:auto !important; min-height:var(--stlo-control-height); }
         .popup.stlo-settings-popup .stlo-footer-save.menu_button {
             width:auto !important; min-width:0; min-height:var(--stlo-control-height); padding:3px 12px; margin:0 !important;
             font-family:inherit; font-size:var(--mainFontSize,1rem); font-weight:600; line-height:1.32; white-space:normal; overflow-wrap:anywhere;
