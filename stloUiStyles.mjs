@@ -560,6 +560,8 @@ export const popupStyles = `
             .stlo-book-manager .stlo-book-limit:has(option:is([value="percentage_budget"],[value="percentage_context"]):checked) > .stlo-row-label { grid-column:1/-1; grid-row:4; }
             .stlo-book-manager .stlo-book-limit:has(option:is([value="percentage_budget"],[value="percentage_context"]):checked) > .stlo-budget-unit { grid-column:1/-1; grid-row:5; }
             .stlo-book-manager .stlo-book-limit:has(option:is([value="percentage_budget"],[value="percentage_context"]):checked) > .stlo-budget-preview { grid-column:1/-1; grid-row:6; }
+        }
+        @container (max-width: 360px) {
             .stlo-book-manager .stlo-manager-add-row { grid-template-columns:minmax(0,1fr); }
         }
         @media (max-width: 480px) {
