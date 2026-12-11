@@ -999,3 +999,52 @@ test('adaptive recent lane keeps exact stable top three even when later entries 
     assert.deepEqual([...result.candidateKeys],expected);
     assert.equal(result.recentCount,3);
 });
+
+test('named outlet candidates use normal Jev decisions and budget, preserve the route, and never shorten their body',async()=>{
+    const {isJevCandidate,applyJevExcerpts}=await import('../jevRecall.mjs');
+    const worlds=new Set(['A']), messages=[{mes:'The captain returns for the bell.'}];
+    const outlet=lore('A',1,'{{char}} remembers {{user}}.',{position:7,outletName:'weave'});
+    const longer=lore('A',2,excerptScene(),{position:'7',outletName:'weave',order:25});
+    const pinned=lore('A',3,'Always on.',{position:7,outletName:'weave',constant:true});
+    const invalid=[lore('A',4,'Missing name',{position:7}),lore('A',5,'Blank name',{position:7,outletName:'  '}),
+        lore('A',6,'Disabled',{position:7,outletName:'weave',disable:true}),
+        lore('A',7,'Native sticky',{position:7,outletName:'weave',sticky:2}),
+        lore('A',8,'Native filter',{position:7,outletName:'weave',characterFilter:{names:['Bot']}})];
+    const normal=lore('A',9,'Ordinary',{position:0,outletName:'stale'});
+    const entries=[outlet,longer,pinned,...invalid,normal];
+    const source=structuredClone(entries);
+    assert.equal(isJevCandidate(outlet,worlds),true);
+    assert.equal(isJevCandidate(longer,worlds),true);
+    assert.equal(isJevCandidate(normal,worlds),true);
+    for(const e of [pinned,...invalid])assert.equal(isJevCandidate(e,worlds),false);
+    const prepared=prepareJevRecall(entries,worlds,messages,{partialInjection:true});
+    assert.deepEqual([...prepared.candidates.values()],[outlet,longer,normal].map(jevEntryKey));
+    assert.deepEqual(prepared.body.state.background.map(x=>x.text),[pinned.content]);
+    assert.equal(prepared.partialPlans,undefined);
+    const batch=planJevRequests(prepared)[0];
+    const result=await requestJevRecall(batch,connection,{},undefined,async()=>response({answers:Object.fromEntries([...batch.candidates].map(([id,key])=>[id,{choice:key===jevEntryKey(normal)?'skip':'include',probabilities:{include:.9}}]))}));
+    const ranked=rankJevDecisions(prepared,result.decisions);
+    assert.deepEqual(ranked,[outlet,longer].map(jevEntryKey));
+    const fit=(budget,worldInfoBudget,bookBudgets)=>fitJevRecall(entries,worlds,ranked,{budget,worldInfoBudget,bookBudgets,countTokens:async()=>10});
+    assert.deepEqual([...await fit(20,100,new Map())].map(([key])=>key),[jevEntryKey(outlet)],'constant and selected outlet share the Jev cap');
+    assert.equal((await fit(100,20,new Map([['A',10]]))).size,0,'outlets must respect per-book caps');
+    const accepted=await fit(30,30,new Map([['A',30]]));
+    assert.equal(accepted.size,2);
+    const copies=entries.slice(),keys=new Set();
+    applyJevRecall(copies,worlds,accepted,keys);
+    assert.deepEqual([...keys],ranked);
+    assert.equal(copies.some(e=>e.uid===9),false);
+    for(const original of [outlet,longer]){
+        const selected=copies.find(e=>e.uid===original.uid);
+        assert.equal(selected.content,'@@activate\n'+original.content);
+        assert.equal(selected.position,original.position);
+        assert.equal(selected.outletName,original.outletName);
+        assert.equal(selected.constant,false);
+        assert.equal(selected.vectorized,false);
+    }
+    for(const original of [pinned,...invalid])assert.equal(copies.find(e=>e.uid===original.uid),original);
+    assert.deepEqual(entries,source);
+    const key=jevEntryKey(longer),active=new Map([[key,longer]]);
+    assert.equal(applyJevExcerpts(active,accepted,keys,new Map([[key,{source:longer.content,text:'shortened'}]])).applied,0);
+    assert.equal(active.get(key),longer);
+});

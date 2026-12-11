@@ -138,7 +138,10 @@ export async function saveJevDirectKey(value, inactiveWriteSupported, headers, s
 }
 
 export const jevEntryKey = entry => JSON.stringify([entry.world, entry.uid]);
-const injectable = entry => !entry.disable && !entry.outletName && Number(entry.position) !== 7 &&
+// A named Outlet is a normal native activation route. Its use in the final
+// prompt is decided by SillyTavern's macro/preset assembly, not by Jev.
+const injectable = entry => !entry.disable &&
+    (Number(entry.position) !== 7 || (typeof entry.outletName === 'string' && Boolean(entry.outletName.trim()))) &&
     typeof entry.content === 'string' && Boolean(entry.content.trim());
 
 export function isJevCandidate(entry, worlds) {
@@ -416,6 +419,9 @@ export function routeAdaptiveJevEstimate(estimate,{threshold=DEFAULT_JEV_ADAPTIV
 const JEV_EXCERPT_CONFIDENCE = 0.85;
 const EXCERPT_CRITICAL_CUE = /\b(?:not yet|no longer|misunderst\w*|mistak\w*|refus\w*|apologi\w*|reveal\w*|confess\w*|did not know|didn't know|unaware|consent\w*)\b|아직|더 이상|오해|거절|사과|고백|밝혔|몰랐|알지 못|まだ|誤解|拒否|謝罪|告白|知らな|误解|誤解|拒绝|拒絕|道歉|不知/iu;
 function buildJevExcerptPlan(entry) {
+    // Outlets can contain complete prompt/control blocks. Do not offer or
+    // spend an excerpt question on a route that must retain its full body.
+    if(entry.outletName||Number(entry.position)===7)return null;
     const source=entry.content;
     if(source.length<1500||/\{\{|\}\}|(?:^|\n)[ \t]*@@/.test(source))return null;
     // Keep explicit headings; reject ambiguous/duplicated sections.
