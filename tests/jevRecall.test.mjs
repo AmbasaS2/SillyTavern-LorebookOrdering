@@ -544,6 +544,9 @@ test('Jev defaults, custom criteria and explicit candidate scope', async () => {
     assert.equal(normalizeJevOptions({inputVersion:2,recent:6,messageLength:1400,loreLength:960}).messageLength,1400);
     assert.equal(normalizeJevOptions({recent:10,messageLength:2500,loreLength:1500}).loreLength,1500);
     assert.equal(JEV_PRESETS.balanced, DEFAULT_JEV_PROMPT);
+    assert.deepEqual(Object.keys(JEV_PRESETS), ['strict','cautious','balanced','generous']);
+    assert.equal(normalizeJevOptions({preset:'cautious'}).preset, 'cautious');
+    assert.equal(normalizeJevOptions({preset:'unknown'}).preset, 'balanced');
     const entries = [lore('A',1,'a'.repeat(1200)), lore('B',1,'b'), lore('C',1,'c')];
     const keys = new Set([jevEntryKey(entries[0]),jevEntryKey(entries[2])]);
     const messages = [{mes:'old'},{mes:'recent'.repeat(50)},{mes:'hidden',is_system:true}];
@@ -557,6 +560,29 @@ test('Jev defaults, custom criteria and explicit candidate scope', async () => {
     assert.match(prepared.body.state.assessment,/Prefer relationship details/);
     assert.match(prepared.body.state.assessment,/include\/skip/);
     assert.equal(prepareJevRecall(entries,getJevWorlds(settings,true),messages,{},new Set()),null);
+});
+
+test('cautious selection reaches the actual Jev request and leaves bonus independent', async () => {
+    const { JEV_PRESETS, normalizeJevOptions } = await import('../jevRecall.mjs');
+    const entries = [lore('A',1,'A character dislikes crowds.')];
+    const worlds = new Set(['A']);
+    const messages = [{mes:'We are approaching a crowded station.'}];
+    const prepare = (opts) => prepareJevRecall(entries, worlds, messages, opts);
+    const cautious = prepare({preset:'cautious'});
+    assert.ok(cautious.body.state.assessment.startsWith(JEV_PRESETS.cautious));
+    assert.match(cautious.body.state.assessment,/clear, specific and direct benefit to the imminent reply/);
+    for (const preset of ['strict','balanced','generous']) {
+        assert.notEqual(cautious.body.state.assessment, prepare({preset}).body.state.assessment);
+    }
+    const custom = prepare({preset:'cautious',prompt:'Custom selection rule.'});
+    assert.ok(custom.body.state.assessment.startsWith('Custom selection rule.'));
+    const normal = planJevRequests(cautious);
+    const bonus = planJevRequests(prepare({preset:'cautious',bonus:true}));
+    assert.ok(normal[0].body.state.assessment.startsWith(JEV_PRESETS.cautious));
+    assert.ok(bonus[0].body.state.assessment.startsWith(JEV_PRESETS.cautious));
+    assert.ok(!normal[0].body.state.assessment.includes('BONUS (independent'));
+    assert.ok(bonus[0].body.state.assessment.includes('BONUS (independent of ordinary relevance'));
+    assert.equal(normalizeJevOptions({preset:'cautious',bonus:true}).bonus,true);
 });
 
 test('preferred budgets share unused space, obey limits and only select Jev-approved entries', async () => {

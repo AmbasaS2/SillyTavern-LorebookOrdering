@@ -1573,7 +1573,7 @@ async function openStloSettings(initialTab = 'budget', worldName = null) {
                 reportNode(panel,"h4","stlo-recommend-section",translate("Jev recall","stlo.tabs.jev"));
                 row(translate("Total Jev injection budget (tokens)","stlo.jev.budget"),change(num(normalizeJevBudget(extension_settings[EXTENSION_NAME]?.jevBudget)),num(plan.jev.budget)));
                 const opts=getJevOptions();
-                const selection=opts.prompt?recommendText("Custom prompt","customPrompt"):translate(({strict:"Strict",balanced:"Balanced",generous:"Generous"})[opts.preset],"stlo.jev."+opts.preset);
+                const selection=opts.prompt?recommendText("Custom prompt","customPrompt"):translate(({strict:"Strict",cautious:"Cautious",balanced:"Balanced",generous:"Generous"})[opts.preset],"stlo.jev."+opts.preset);
                 const options=reportNode(panel,"div","stlo-recommend-options");
                 const option=(label,value)=>{
                     const item=reportNode(options,"div","stlo-recommend-option");
@@ -2841,8 +2841,8 @@ With two-stage reading, only the first pass is estimated.</small>
                 <div class="stlo-jev-fields stlo-jev-paired-fields">
                 <div class="stlo-jev-field"><div class="stlo-field-heading"><label for="stlo-jev-recent" data-i18n="stlo.jev.recent">Recent messages</label>${infoHelp('stlo.jev.recentHelp', 'Jev reads this many recent messages in full by default. Default: 20.')}</div><input type="number" id="stlo-jev-recent" class="text_pole textarea_compact" min="1" max="100" step="1" value="${jevOptions.recent}"></div>
                 <div class="stlo-jev-field">
-                    <div class="stlo-field-heading"><label for="stlo-jev-preset" data-i18n="stlo.jev.preset">Default selection style</label>${infoHelp('stlo.jev.presetHelp', 'Strict: essential lore only. Balanced: lore with a concrete benefit to the current scene, even without a direct reference. Generous: also lore with plausible uses in the scene\'s natural continuation. Changing this selects the built-in prompt.')}</div>
-                    <select id="stlo-jev-preset" class="text_pole textarea_compact stlo-choice-select stlo-preset-select" aria-label="Default selection style" aria-describedby="stlo-jev-preset-brief" data-i18n="[aria-label]stlo.jev.preset"><option value="strict" data-i18n="stlo.jev.strict">◎  Strict</option><option value="balanced" data-i18n="stlo.jev.balanced">⚖︎  Balanced</option><option value="generous" data-i18n="stlo.jev.generous">✦  Generous</option></select>
+                    <div class="stlo-field-heading"><label for="stlo-jev-preset" data-i18n="stlo.jev.preset">Default selection style</label>${infoHelp('stlo.jev.presetHelp', 'Strict: essential lore only. Cautious: essential lore plus lore with a clear, direct benefit to the imminent reply. Balanced: lore with a concrete benefit to the current scene, even without a direct reference. Generous: also lore with plausible uses in the scene\'s natural continuation. Changing this selects the built-in prompt.')}</div>
+                    <select id="stlo-jev-preset" class="text_pole textarea_compact stlo-choice-select stlo-preset-select" aria-label="Default selection style" aria-describedby="stlo-jev-preset-brief" data-i18n="[aria-label]stlo.jev.preset"><option value="strict" data-i18n="stlo.jev.strict">◎  Strict</option><option value="cautious" data-i18n="stlo.jev.cautious">◈  Cautious</option><option value="balanced" data-i18n="stlo.jev.balanced">⚖︎  Balanced</option><option value="generous" data-i18n="stlo.jev.generous">✦  Generous</option></select>
                 </div>
                 </div>
                 <small id="stlo-jev-preset-brief"></small>
@@ -3005,6 +3005,7 @@ With two-stage reading, only the first pass is estimated.</small>
     const requestUnavailable = field('request-unavailable');
     const presetDescriptions = {
         strict: tr('Select only lore essential to the next reply or continuity.', 'presetBriefStrict'),
+        cautious: tr('Include essential lore and nonessential lore with a clear, direct benefit to the imminent reply; skip general enrichment.', 'presetBriefCautious'),
         balanced: tr('Select lore that can meaningfully improve the current scene, even if not essential.', 'presetBriefBalanced'),
         generous: tr('Also select lore with plausible uses in the scene\'s natural continuation.', 'presetBriefGenerous'),
     };

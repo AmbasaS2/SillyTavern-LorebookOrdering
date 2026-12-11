@@ -995,8 +995,13 @@ try{
          await page.screenshot({path:path.join(evidence,'jev-'+width+'.png')});
          await jev.locator('#stlo-jev-advanced > summary').click();
          const preset=jev.locator('#stlo-jev-preset');
-         assert.deepEqual(await preset.locator('option').evaluateAll(options=>options.map(option=>option.value)),['strict','balanced','generous']);
+         assert.deepEqual(await preset.locator('option').evaluateAll(options=>options.map(option=>option.value)),['strict','cautious','balanced','generous']);
          assert.ok((await preset.locator('option').first().textContent()).startsWith('◎'));
+         const priorPreset=await preset.inputValue();
+         await preset.selectOption('cautious');
+         assert.equal(await preset.inputValue(),'cautious');
+         assert.ok((await jev.locator('#stlo-jev-preset-brief').textContent()).trim());
+         await preset.selectOption(priorPreset);
          await check(shell);
          assert.equal(await jev.locator('#stlo-jev-prompt').isVisible(),false,'prompt editor stays collapsed inside advanced settings');
          await page.screenshot({path:path.join(evidence,'jev-advanced-'+width+'.png')});

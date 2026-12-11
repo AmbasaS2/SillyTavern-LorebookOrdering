@@ -20,6 +20,10 @@ Open Lorebook Budget Management from the Extensions menu. Jev recall is optional
 
 입력창 옆 확장 메뉴에서 로어북 예산 관리기를 엽니다. 로어북별 우선순위, 토큰 예산, 캐릭터별 설정과 선택형 Jev 회상을 지원합니다. Jev는 선택한 공급자에 관련 맥락을 보내며 공급자의 한도와 과금이 적용됩니다.
 
+Jev selection styles: Strict → Cautious → Balanced (default) → Generous. Cautious includes essential lore plus lore with a clear, direct benefit to the imminent reply. Bonus is a separate option.
+
+Jev 기본 판정 성향: 엄격 → 신중 → 균형(기본값) → 관대. 신중은 필수 로어와 다음 답변에 직접적이고 구체적인 도움이 되는 로어를 선택합니다. 보너스는 별도 옵션입니다.
+
 Report bugs using the Debug logs button in settings. 오류 제보 시 설정창의 디버그 로그를 복사해 주세요.
 
 ## Credits, documentation & license

@@ -20,7 +20,7 @@ test('legacy custom prompt migrates without changing the active decision criteri
     assert.equal(again.records().length,2);
 });
 
-test('built-in presets remain read-only and retain the three original criteria',()=>{
+test('built-in presets remain read-only and retain their individual criteria',()=>{
     const m=model({preset:'strict'});
     for(const preset of Object.keys(JEV_PRESETS)) {
         m.chooseBuiltin(preset);
@@ -30,6 +30,11 @@ test('built-in presets remain read-only and retain the three original criteria',
         assert.equal(m.snapshot().prompt,'');
         assert.equal(m.snapshot().preset,preset);
     }
+    m.chooseBuiltin('cautious');
+    const saved=m.snapshot();
+    const reopened=model(saved,saved.library);
+    assert.equal(reopened.preset(),'cautious');
+    assert.equal(reopened.text(),JEV_PRESETS.cautious);
     assert.equal(m.remove(),false);
     assert.equal(m.rename('Cannot rename'),false);
 });
