@@ -1052,3 +1052,66 @@ test('cancelling a failed second-stage judgement does not inject or cache provis
     assert.ok(h.report().unassessed>0);
     assert.equal(h.activated().length,0);
 });
+
+test('named global outlets reach native activation with their full route and receipt in all Jev modes',async()=>{
+    const globalOutlet=entry('A',2,'{{char}} remembers {{user}}.',{position:7,outletName:'weave',vectorized:true,source:'globalLore',order:200});
+    const constant=entry('B',1,'Always on.',{position:7,outletName:'weave',constant:true,source:'characterLore',order:100});
+    const special=entry('A',3,'Native-only rule',{position:7,outletName:'weave',sticky:2,vectorized:true,source:'globalLore'});
+    const skipped=entry('A',4,'Skip this outlet',{position:7,outletName:'unused',source:'globalLore'});
+    const unnamed=entry('A',5,'Unnamed',{position:7,source:'globalLore'});
+    const excluded=entry('C',1,'Native excluded book',{position:7,outletName:'native'});
+    const entries=[globalOutlet,constant,special,skipped,unnamed,excluded],before=structuredClone(entries);
+    for(const mode of ['all','filtered','adaptive']){
+        const h=harness({entries,mode,adaptiveThreshold:1,decisions:[recall.jevEntryKey(globalOutlet)],receiptMode:true});
+        const scan=await h.generate();
+        assert.equal(h.counters.jev,1,mode);
+        assert.equal(h.counters.vector,1,mode);
+        assert.equal(h.counters.abort,0,mode);
+        const selected=scan.find(e=>e.world==='A'&&e.uid===2);
+        assert.equal(selected.content,'@@activate\n'+globalOutlet.content,mode);
+        assert.equal(selected.outletName,'weave',mode);
+        assert.equal(selected.position,7,mode);
+        const emitted=h.activated().find(e=>e.world==='A'&&e.uid===2);
+        assert.equal(emitted.content,globalOutlet.content,mode);
+        assert.equal(emitted.outletName,'weave',mode);
+        assert.equal(emitted.position,7,mode);
+        assert.equal(emitted.ignoreBudget,false,mode);
+        assert.equal(Object.hasOwn(emitted,'__stloReservedJev'),false,mode);
+        assert.ok(h.activated().some(e=>e.world==='B'&&e.constant),mode);
+        assert.ok(h.activated().some(e=>e.world==='C'),mode);
+        assert.ok(h.activated().some(e=>e.world==='A'&&e.uid===3),mode);
+        assert.ok(!h.activated().some(e=>e.world==='A'&&(e.uid===4||e.uid===5)),mode);
+        assert.deepEqual(h.receipts[0].keys,[recall.jevEntryKey(globalOutlet)],mode);
+        assert.equal(h.report().injected,1,mode);
+        assert.deepEqual(entries,before,mode);
+    }
+});
+test('outlet recall uses the same final scan budget, preserving constants and full body',async()=>{
+    const native=entry('A',1,'Always on.',{position:7,outletName:'weave',constant:true,order:300});
+    const outlet=entry('A',2,'{{char}} remembers {{user}}.',{position:7,outletName:'weave',order:200});
+    const special=entry('A',3,'Native forced rule',{position:7,outletName:'weave',sticky:2,vectorized:true,order:100});
+    const entries=[native,outlet,special];
+    const fitBudget=native.content.length+1+outlet.content.length+1;
+    const h=harness({entries,jevBudget:fitBudget,receiptMode:true});
+    await h.generate();
+    // The final cap charges native activations before recalled candidates.
+    // A selected outlet cannot bypass that cap.
+    assert.equal(h.report().accepted,1);
+    assert.deepEqual(h.activated().map(e=>e.uid),[1,3]);
+    assert.equal(h.report().injected,0);
+    assert.equal(h.activated()[0].content,native.content);
+    const low=harness({entries:[native,outlet],vectors:false,jevBudget:fitBudget-1});
+    await low.generate();
+    assert.deepEqual(low.activated().map(e=>e.uid),[1]);
+    const book=harness({entries:[native,outlet],vectors:false,jevBudget:1000});
+    book.books.get('A').stlo={budgetMode:'fixed',budget:fitBudget-1};
+    await book.generate();
+    assert.deepEqual(book.activated().map(e=>e.uid),[1]);
+    const full=entry('A',1,excerptScene(),{position:7,outletName:'memory'});
+    const partial=harness({entries:[full],jevBudget:9000,partialInjection:true,partialAnswers:'high',vectors:false});
+    await partial.generate();
+    assert.equal(partial.counters.jev,1);
+    assert.equal(partial.report().partialQuestions,0);
+    assert.equal(partial.report().partialApplied,0);
+    assert.equal(partial.activated()[0].content,full.content);
+});

@@ -2088,8 +2088,9 @@ async function handleWorldInfoEntriesLoaded(eventData) {
                 }
             }
             for (const list of arrays) for (const entry of list) {
-                if (!run.selection.worlds.has(entry.world) || entry.disable || entry.ignoreBudget
-                    || entry.outletName || Number(entry.position) === 7) continue;
+                // Accepted keys already passed native-route eligibility.
+                // Named outlets reserve budget just like other Jev picks.
+                if (!run.selection.worlds.has(entry.world) || entry.disable || entry.ignoreBudget) continue;
                 if (run.selection.accepted.has(jevEntryKey(entry))) {
                     entry.__stloReservedJev = true;
                     entry.ignoreBudget = true;
@@ -4790,7 +4791,12 @@ function registerPerLoopBudgetTrimmer() {
                 if (jev?.worlds.size) {
                     const constants = [], native = [], selected = [];
                     for (const [key, entry] of entries) {
-                        if (!jev.worlds.has(entry.world) || entry.outletName || Number(entry.position) === 7) continue;
+                        if (!jev.worlds.has(entry.world)) continue;
+                        // A named outlet consumes activation budget, even if
+                        // the final preset does not use its macro. An unnamed
+                        // outlet cannot be emitted by the native assembler.
+                        if (Number(entry.position) === 7 &&
+                            (typeof entry.outletName !== 'string' || !entry.outletName.trim())) continue;
                         const item = { key, entry };
                         if (entry.constant === true) constants.push(item);
                         else if (jev.accepted.has(jevEntryKey(entry))) selected.push(item);
