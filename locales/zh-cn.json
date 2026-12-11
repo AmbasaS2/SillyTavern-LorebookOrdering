@@ -460,5 +460,21 @@
   "stlo.budget.percent": "上下文 (%)",
   "stlo.budget.cap": "预算上限（令牌）",
   "stlo.budget.nativeHelp": "点击保存设置后，这些值将应用到 SillyTavern 的世界信息设置。最大上下文取决于当前 RP 预设。",
-  "stlo.budget.nativeUnavailable": "无法使用原生世界信息设置。"
+  "stlo.budget.nativeUnavailable": "无法使用原生世界信息设置。",
+  "stlo.recommended.label": "推荐设置",
+  "stlo.recommended.help": "开发者为长期 RP 推荐的设置。应用后可自由修改。",
+  "stlo.recommended.preview": "检查拟修改的值。应用只准备编辑值，点击保存设置才会写入。",
+  "stlo.recommended.changed": "上下文、聊天或指定世界书已变化。请重新打开管理器。",
+  "stlo.recommended.busy": "请先保存或放弃现有编辑。",
+  "stlo.recommended.unavailable": "无法获取上下文或目标世界书设置。请重新打开管理器。",
+  "stlo.recommended.customPrompt": "自定义提示词",
+  "stlo.recommended.scope": "审查范围",
+  "stlo.recommended.reading": "阅读方式",
+  "stlo.recommended.jevNote": "解除文本长度限制。保留连接、角色启用状态、提示词副本及其余设置。",
+  "stlo.recommended.limits": "World Info 预算共享。单书上限不是预留配额，原有豁免和保护规则仍有效。",
+  "stlo.recommended.worldHint": "其他世界观书可从每本 10,000 token 开始，不会自动修改其他书。",
+  "stlo.recommended.apply": "应用推荐设置",
+  "stlo.recommended.jevBlocked": "请先解决 Jev 连接或未保存的编辑。",
+  "stlo.recommended.draft": "推荐值已准备好，点击保存设置生效。",
+  "stlo.recommended.already": "已采用推荐值。"
 }

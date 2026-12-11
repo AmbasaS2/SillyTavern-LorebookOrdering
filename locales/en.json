@@ -460,5 +460,21 @@
   "stlo.budget.percent": "Context %",
   "stlo.budget.cap": "Budget cap (tokens)",
   "stlo.budget.nativeHelp": "Save Settings applies these values to SillyTavern’s World Info settings. Max context follows the current RP preset.",
-  "stlo.budget.nativeUnavailable": "Native World Info controls are unavailable."
+  "stlo.budget.nativeUnavailable": "Native World Info controls are unavailable.",
+  "stlo.recommended.label": "Recommended settings",
+  "stlo.recommended.help": "Developer-recommended settings for long-term RP. You can change them freely after applying.",
+  "stlo.recommended.preview": "Review the proposed values. Applying prepares edits only; Save Settings writes them.",
+  "stlo.recommended.changed": "Context, chat or assigned books changed. Reopen the manager and review recommendations again.",
+  "stlo.recommended.busy": "Save or discard your existing edits before applying recommendations.",
+  "stlo.recommended.unavailable": "The current context or target book settings are unavailable. Reopen the manager and try again.",
+  "stlo.recommended.customPrompt": "Custom prompt",
+  "stlo.recommended.scope": "Review scope",
+  "stlo.recommended.reading": "Reading method",
+  "stlo.recommended.jevNote": "Text-length limits are removed. Connection, character activation, custom prompt copies and other settings stay unchanged.",
+  "stlo.recommended.limits": "World Info limits are shared. Book caps are not reserved shares; existing exemption and protection rules still apply.",
+  "stlo.recommended.worldHint": "For other books, 10,000 tokens per world-lore book is an optional starting point; no other book is changed automatically.",
+  "stlo.recommended.apply": "Apply recommendations",
+  "stlo.recommended.jevBlocked": "Resolve the current Jev connection or unsaved edits before applying recommendations.",
+  "stlo.recommended.draft": "Recommendations prepared. Press Save Settings to apply.",
+  "stlo.recommended.already": "The recommended values are already set."
 }

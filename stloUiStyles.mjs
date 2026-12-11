@@ -560,6 +560,8 @@ export const popupStyles = `
             .stlo-book-manager .stlo-book-limit:has(option:is([value="percentage_budget"],[value="percentage_context"]):checked) > .stlo-row-label { grid-column:1/-1; grid-row:4; }
             .stlo-book-manager .stlo-book-limit:has(option:is([value="percentage_budget"],[value="percentage_context"]):checked) > .stlo-budget-unit { grid-column:1/-1; grid-row:5; }
             .stlo-book-manager .stlo-book-limit:has(option:is([value="percentage_budget"],[value="percentage_context"]):checked) > .stlo-budget-preview { grid-column:1/-1; grid-row:6; }
+        }
+        @container (max-width: 360px) {
             .stlo-book-manager .stlo-manager-add-row { grid-template-columns:minmax(0,1fr); }
         }
         @media (max-width: 480px) {
@@ -580,7 +582,12 @@ export const popupStyles = `
             gap:6px; padding:8px; border:1px solid color-mix(in srgb,var(--stlo-settings-rule) 65%,transparent); border-radius:8px;
             background:color-mix(in srgb,var(--SmartThemeBodyColor,currentColor) 3%,transparent);
         }
-        .stlo-budget-overview { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; width:100%; align-items:stretch; }
+        .stlo-recommend-row { display:flex; gap:6px; align-items:center; justify-content:flex-start; }
+.stlo-recommend-row .stlo-recommended { width:auto; display:inline-flex; align-items:center; gap:5px; padding-inline:8px; }
+.stlo-recommend-preview-row { display:flex; justify-content:space-between; align-items:baseline; gap:8px; padding-block:3px; }
+.stlo-recommend-preview-row > * { min-width:0; overflow-wrap:anywhere; }
+.stlo-recommend-preview-row strong { text-align:end; }
+.stlo-budget-overview { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; width:100%; align-items:stretch; }
         .stlo-book-manager :is(.stlo-global-budget-context,.stlo-manager-total-row) {
             display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-rows:auto auto; gap:1px 2px; align-items:center;
             padding:6px 7px; box-sizing:border-box; min-width:0; width:100%; border-radius:5px; font-size:.88em;

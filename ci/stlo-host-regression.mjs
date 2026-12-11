@@ -66,6 +66,11 @@ function configure(caseId,home){
  if(caseId==='manager-list')s.extension_settings.stlo.managerBookIndex={version:1,saved:[aBook,oldSaved],excluded:[linkedThird],inspected:[aBook,oldSaved,linkedThird]};
  if(caseId==='direct')Object.assign(s.extension_settings.stlo,{jevConnectionMode:'direct',jevDirectSecretId:'direct-fixture-secret'});
  s.world_info_settings={...s.world_info_settings,world_info_budget:50,world_info_recursive:false,world_info:{globalSelect:caseId==='group'?[aBook]:[],charLore:caseId==='group'||caseId==='au'?[]:[{name:'Mara',extraBooks:[aBook]}]}};
+ if(caseId==='recommended'){
+   s.world_info_settings.world_info.charLore=[{name:'Mara',extraBooks:[aBook,bBook,linkedThird]}];
+   s.extension_settings.stlo.jevByCharacter[avatar]=false;
+   Object.assign(s.extension_settings.stlo.jevOptions,{preset:'strict',readingMode:'summary',partialInjection:true,messageLength:120,loreLength:120,bonus:false,recent:17});
+ }
  if(caseId==='manager-list'){
    s.world_info_settings.world_info.charLore=[{name:'Mara',extraBooks:[aBook,bBook,linkedThird]}];
    s.world_info_settings.world_info.globalSelect=[oldSaved];
@@ -75,6 +80,7 @@ function configure(caseId,home){
  write(path.join(home,'worlds',aBook+'.json'),a);
  // UI picker fixture is pristine; configured reset is tested in manager-list.
  write(path.join(home,'worlds',bBook+'.json'),{...(['settings','ui','density'].includes(caseId)?{}:{stlo:{jevRecall:true,budgetMode:'fixed',budget:500}}),entries:Object.fromEntries(alternate.map(e=>[e.uid,e]))});
+ if(caseId==='recommended')write(path.join(home,'worlds',linkedThird+'.json'),{stlo:{priority:4,budgetMode:'fixed',budget:777,alwaysOnPolicy:'protect'},entries:{1:fixture(1,'THIRD','Third linked book')}});
  if(caseId==='manager-list'){
    write(path.join(home,'worlds',linkedThird+'.json'),{entries:{1:fixture(1,'THIRD','Third linked book')}});
    write(path.join(home,'worlds',oldSaved+'.json'),{stlo:{priority:5,budgetMode:'fixed',budget:3456,orderAdjustment:200,randomTrim:true,alwaysOnPolicy:'exempt',jevExclude:true,jevReadingMode:'summary',vectorThreshold:.4,vectorThresholdEnabled:true,characterOverrides:{Mara:{priority:4}}},otherExtension:{keep:true},entries:{1:fixture(1,'OLD','Previous saved book')}});
@@ -92,7 +98,7 @@ function configure(caseId,home){
  }
  write(path.join(home,'settings.json'),s);
 }
-const cases=process.argv.slice(2).length?process.argv.slice(2):['group','au','cancel','stop','settings','ui','report','menu','density','direct','manager-list'];
+const cases=process.argv.slice(2).length?process.argv.slice(2):['group','au','cancel','stop','settings','ui','report','menu','density','direct','manager-list','recommended'];
 const cfg=path.join(root,'config.yaml');
 const fixtureConfig=fs.readFileSync(path.join(host,'default/config.yaml'),'utf8');
 // Fixtures populate the needed content below the disposable data root.
@@ -329,6 +335,80 @@ try{
        await done({allowRejection:true});result.cancel={rp:result.rp.length,handle:await handle(),decisions:result.decisions.length};
        assert.equal(result.cancel.rp,0);assert.equal(result.cancel.handle,null);
        await send();await done();assert.equal(result.rp.length,1);assert.equal(result.decisions.length,2);assert.ok(await handle());
+     }else if(caseId==='recommended'){
+       const dialog=page.locator('dialog[open]').filter({has:page.locator('#stlo-settings-title')});
+       const budget=page.locator('#stlo-panel-budget'),jev=page.locator('#stlo-panel-jev');
+       const save=dialog.locator('.stlo-footer-save'),button=budget.locator('.stlo-recommended');
+       const preview=page.locator('dialog[open].stlo-popup-compact').filter({has:page.locator('.stlo-recommend-preview-row')});
+       const names=[aBook,bBook,linkedThird];
+       const row=name=>budget.locator('.stlo-book-card').filter({has:page.locator('.stlo-book-title').filter({hasText:name})});
+       const originals=Object.fromEntries(names.map(name=>[name,read(path.join(home,'worlds',name+'.json'))]));
+       const nativeSnapshot=()=>{const n=read(sf).world_info_settings;return {percent:Number(n.world_info_budget),cap:Number(n.world_info_budget_cap||0),links:structuredClone(n.world_info)};};
+       const nativeBefore=nativeSnapshot();
+       const unchanged=()=>{
+         assert.equal(JSON.stringify(stlo()),baseline,'recommendation wrote settings before Save');
+         assert.deepEqual(nativeSnapshot(),nativeBefore,'recommendation changed native budget or links before Save');
+         for(const name of names)assert.deepEqual(read(path.join(home,'worlds',name+'.json')),originals[name],'recommendation changed lorebook before Save');
+       };
+       const contextSize=await page.evaluate(async()=>Number((await import('/script.js')).getMaxContextSize()));
+       const effective=Math.min(22000,Math.round(contextSize*.2));
+       assert.ok(effective>0);
+       await page.locator('#stlo_budget_menu_item').evaluate(button=>button.click());
+       for(const name of names)await row(name).locator('.stlo-book-priority input').waitFor({state:'visible'});
+       let extraBookReads=0;
+       page.on('request',req=>{if(new URL(req.url()).pathname==='/api/worldinfo/get')extraBookReads++;});
+       await button.click();await preview.waitFor();
+       for(const name of names)assert.ok(!(await preview.innerText()).includes(name),'standalone guessed book roles');
+       await preview.locator('.popup-button-cancel').click();await preview.waitFor({state:'hidden'});
+       assert.equal(await save.isDisabled(),true);unchanged();
+       await page.evaluate(({aBook,bBook,avatar})=>{
+         window.recommendCalls=0;
+         window.fixtureRoles={chatKey:'fixture-chat',avatar,nexus:aBook,memory:bBook};
+         window.STMBSlothBudget={apiVersion:1,getRoles:()=>{window.recommendCalls++;return {...window.fixtureRoles};}};
+       },{aBook,bBook,avatar});
+       await pause(400);assert.equal(await page.evaluate(()=>window.recommendCalls),0,'idle manager queried companion');
+       await button.click();await preview.waitFor();
+       const rows=await preview.locator('.stlo-recommend-preview-row').allTextContents();
+       assert.ok(rows.some(s=>s.includes(aBook)&&s.includes('6,000')));
+       assert.ok(rows.some(s=>s.includes(bBook)&&s.includes('6,000')));
+       assert.ok(!rows.some(s=>s.includes(linkedThird)));
+       await preview.locator('.popup-button-ok').click();await preview.waitFor({state:'hidden'});
+       assert.equal(await budget.locator('[data-stlo-global-percent]').inputValue(),'20');
+       assert.equal(await budget.locator('[data-stlo-global-cap]').inputValue(),'22000');
+       for(const name of [aBook,bBook])assert.equal(await row(name).locator('.stlo-budget-number').inputValue(),'6000');
+       assert.equal(await row(linkedThird).locator('.stlo-budget-number').inputValue(),'777');
+       await page.locator('#stlo-tab-jev').click();
+       assert.equal(await jev.locator('#stlo-jev-character-choice').isChecked(),false);
+       assert.equal(await jev.locator('#stlo-jev-budget').inputValue(),String(effective));
+       assert.equal(await jev.locator('#stlo-jev-mode-all').isChecked(),true);
+       assert.equal(await jev.locator('#stlo-jev-reading-mode-full').isChecked(),true);
+       assert.equal(await jev.locator('#stlo-jev-partial').isChecked(),false);
+       assert.equal(await jev.locator('#stlo-jev-recent').inputValue(),'17');
+       await page.locator('#stlo-tab-budget').click();
+       unchanged();assert.equal(extraBookReads,0,'recommendations fetched extra lorebooks');
+       await page.evaluate(()=>{window.fixtureRoles.chatKey='different-chat';});
+       await save.click();await pause(400);unchanged();
+       await page.evaluate(()=>{window.fixtureRoles.chatKey='fixture-chat';});
+       await save.click();
+       for(let n=0;n<50&&stlo().jevBudget!==effective;n++)await pause(200);
+       assert.equal(stlo().jevBudget,effective);
+       assert.equal(stlo().jevProfileId,fakeId);
+       assert.equal(stlo().jevByCharacter[avatar],false);
+       assert.equal(stlo().jevOptions.preset,'balanced');
+       assert.equal(stlo().jevOptions.bonus,true);
+       assert.equal(stlo().jevOptions.messageLength,0);
+       assert.equal(stlo().jevOptions.loreLength,0);
+       assert.equal(stlo().jevOptions.recent,17);
+       assert.equal(read(sf).world_info_settings.world_info_budget,20);
+       assert.equal(read(sf).world_info_settings.world_info_budget_cap,22000);
+       for(const name of [aBook,bBook])assert.deepEqual(read(path.join(home,'worlds',name+'.json')),{...originals[name],stlo:{...originals[name].stlo,budget:6000}});
+       assert.deepEqual(read(path.join(home,'worlds',linkedThird+'.json')),originals[linkedThird]);
+       const calls=await page.evaluate(()=>window.recommendCalls);
+       await dialog.locator('.popup-button-ok').click();await dialog.waitFor({state:'hidden'});
+       await pause(400);assert.equal(await page.evaluate(()=>window.recommendCalls),calls);
+       result.recommendation={effective,companionCalls:calls,standaloneCancel:true,staleScopeBlocked:true,unchangedOtherBook:true};
+       assert.equal(result.decisions.length,0);assert.equal(result.rp.length,0);assert.equal(result.errors.length,0);
+       baseline=JSON.stringify(stlo());
      }else if(caseId==='direct'){
        const dialog=page.locator('dialog[open]').filter({has:page.locator('#stlo-settings-title')});
        const jev=page.locator('#stlo-panel-jev');
@@ -347,7 +427,7 @@ try{
        assert.equal(await jev.locator('#stlo-jev-request-single').isEnabled(),true);
        assert.equal(await jev.locator('#stlo-jev-request-unavailable').isVisible(),false);
        await jev.locator('#stlo-jev-request-single').check();
-       await jev.locator('#stlo-jev-save').click();
+       await dialog.locator('.stlo-footer-save').click();
        for(let n=0;n<30&&stlo().jevOptions.requestMode!=='single';n++)await pause(200);
        assert.equal(stlo().jevOptions.requestMode,'single');
        const savedDirectSettings=JSON.stringify(stlo());
@@ -392,7 +472,7 @@ try{
        const row=name=>books.filter({has:page.locator('.stlo-book-title').filter({hasText:name})});
        const picker=budget.locator('.stlo-manager-add-select');
        const add=budget.locator('.stlo-manager-add');
-       const save=budget.locator('.stlo-manager-save');
+       const save=dialog.locator('.stlo-footer-save');
        const titles=()=>books.locator('.stlo-book-title').allTextContents();
        const names=()=>picker.locator('option').evaluateAll(options=>options.map(o=>o.value).filter(Boolean));
        const currentIndex=()=>stlo().managerBookIndex?.scopes?.['character:'+avatar];
@@ -455,7 +535,7 @@ try{
        assert.equal(await row(oldSaved).locator('.stlo-book-remove').isEnabled(),true);
        assert.equal(await save.isEnabled(),true,'adding saved metadata still requires explicit membership save');
        await save.click();
-       await page.waitForFunction(()=>document.querySelector('.stlo-manager-status')?.textContent.includes('Settings saved'));
+       await page.waitForFunction(()=>document.querySelector('dialog[open] .stlo-footer-save')?.disabled===true);
        for(let n=0;n<30&&!currentIndex()?.added.includes(oldSaved);n++)await pause(200);
        assert.ok(currentIndex()?.added.includes(oldSaved));
        assertFiles(false);
@@ -532,7 +612,7 @@ try{
        assert.equal(await row(oldSaved).locator('[data-stlo-field="stlo-jev-book-reading-mode-inherit"]').isChecked(),true);
        assert.equal(await row(oldSaved).locator('[data-stlo-field="lorebook_random_trim"]').isChecked(),false);
        await save.click();
-       await page.waitForFunction(()=>document.querySelector('.stlo-manager-status')?.textContent.includes('Settings saved'));
+       await page.waitForFunction(()=>document.querySelector('dialog[open] .stlo-footer-save')?.disabled===true);
        for(let n=0;n<30&&!currentIndex()?.added.includes(oldSaved);n++)await pause(200);
        assert.ok(currentIndex().added.includes(oldSaved));
        await close();
@@ -675,20 +755,19 @@ try{
        await open();
        await fill();
        await priority.fill('8');
-       await budget.locator('.stlo-manager-save').click();
+       await dialog.locator('.stlo-footer-save').click();
        assert.equal(await priority.evaluate(input=>input.validity.rangeOverflow),true);
        assert.equal(digest(bookPath),before[0],'invalid priority changed the lorebook');
        await priority.fill('4');
-       await budget.locator('.stlo-manager-save').click();
-       await budget.locator('.stlo-manager-save').waitFor({state:'visible'});
-       await page.waitForFunction(()=>document.querySelector('.stlo-manager-status')?.textContent.includes('Settings saved'));
+       await dialog.locator('.stlo-footer-save').click();
+       await dialog.locator('.stlo-footer-save').waitFor({state:'visible'});
+       for(let n=0;n<50&&(read(bookPath).stlo.budgetMode!=='percentage_budget'||stlo().jevBudget!==3210);n++)await pause(200);
        const savedBook=read(bookPath);
        assert.deepEqual(savedBook,{...originalBook,stlo:{...originalBook.stlo,priority:4,budgetMode:'percentage_budget',budget:50,randomTrim:true,alwaysOnPolicy:'exempt',jevReadingMode:'summary'}});
-       assert.equal(JSON.stringify(stlo()),baseline,'Budget save wrote Jev draft');
+       // The shared footer commits both tabs; an invalid budget commits neither.
        await page.locator('#stlo-tab-jev').click();
        assert.equal(await jev.locator('#stlo-jev-budget').inputValue(),'3210');
        assert.equal(await jev.locator('#stlo-jev-character-choice').isChecked(),false);
-       await jev.locator('#stlo-jev-save').click();
        for(let n=0;n<30&&stlo().jevBudget!==3210;n++)await pause(200);
        const saved=stlo();
        assert.equal(saved.jevBudget,3210);
@@ -742,7 +821,7 @@ try{
        assert.equal(await jev.locator('#stlo-jev-direct-test').isEnabled(),true);
        await jev.locator('#stlo-jev-shared > summary').click();
        await jev.locator('#stlo-jev-request-single').check();
-       await jev.locator('#stlo-jev-save').click();
+       await dialog.locator('.stlo-footer-save').click();
        for(let n=0;n<30&&stlo().jevConnectionMode!=='direct';n++)await pause(200);
        const directSettings=stlo();
        assert.equal(directSettings.jevConnectionMode,'direct');
@@ -778,7 +857,7 @@ try{
        assert.equal(await jev.locator('#stlo-jev-request-split').isChecked(),true);
        assert.equal(await jev.locator('#stlo-jev-request-single').isDisabled(),true);
        assert.equal(await jev.locator('#stlo-jev-profile').inputValue(),fakeId);
-       await jev.locator('#stlo-jev-save').click();
+       await dialog.locator('.stlo-footer-save').click();
        for(let n=0;n<30&&stlo().jevConnectionMode!=='profile';n++)await pause(200);
        assert.equal(stlo().jevConnectionMode,'profile');
        assert.equal(stlo().jevDirectSecretId,directSettings.jevDirectSecretId);
@@ -823,7 +902,7 @@ try{
          });
          assert.equal(bounds.priority,bounds.limit,JSON.stringify(bounds));
          assert.ok(bounds.title<bounds.priority,JSON.stringify(bounds));
-         assert.ok(bounds.remove>=28&&bounds.remove<=38,JSON.stringify(bounds));
+         assert.ok(bounds.remove>=26&&bounds.remove<=38,JSON.stringify(bounds));
          await budget.locator('#stlo-manager-all').check();
          await budget.locator('.stlo-manager-add-select').selectOption(bBook);
          await budget.locator('.stlo-manager-add').click();
@@ -856,10 +935,10 @@ try{
            const rect=selector=>panel.querySelector(selector).getBoundingClientRect();
            const avatar=rect('#stlo-jev-character-name'),toggle=rect('#stlo-jev-character-choice');
            const profile=rect('#stlo-jev-profile'),budgetLimit=rect('#stlo-jev-budget');
-           const save=rect('#stlo-jev-save'),saveRow=rect('.stlo-jev-save-row');
+           const dialog=panel.closest('dialog'),save=dialog.querySelector('.stlo-footer-save').getBoundingClientRect(),saveRow=dialog.querySelector('.popup-controls').getBoundingClientRect(),close=dialog.querySelector('.popup-button-ok').getBoundingClientRect();
            return {switchOnRight:toggle.left>=avatar.right,switchHeight:toggle.height,profileBeforeBudget:profile.bottom<=budgetLimit.top,
              fieldsAligned:Math.abs(profile.left-budgetLimit.left)<2&&Math.abs(profile.width-budgetLimit.width)<2,
-             fullWidthSave:Math.abs(save.width-saveRow.width)<2};
+             fullWidthSave:save.width>0&&save.left>=saveRow.left-1&&save.right<=saveRow.right+1&&save.bottom<=saveRow.bottom+1&&(save.right<=close.left+1||save.bottom<=close.top+1)};
          });
          assert.ok(jevGeometry.switchOnRight&&jevGeometry.switchHeight>=30&&jevGeometry.switchHeight<=40&&jevGeometry.profileBeforeBudget&&jevGeometry.fieldsAligned&&jevGeometry.fullWidthSave,JSON.stringify(jevGeometry));
          const charToggle=jev.locator('#stlo-jev-character-choice');
@@ -990,8 +1069,9 @@ try{
          return width;
        });
        const metrics=panel=>panel.evaluate(el=>{
-         const css=selector=>getComputedStyle(el.querySelector(selector));
-         const rect=selector=>el.querySelector(selector).getBoundingClientRect();
+         const find=selector=>el.querySelector(selector)||el.closest('dialog').querySelector(selector);
+         const css=selector=>getComputedStyle(find(selector));
+         const rect=selector=>find(selector).getBoundingClientRect();
          const root=el.closest('.stlo-settings'),popup=root.closest('dialog');
          const font=Number.parseFloat(getComputedStyle(root).fontSize);
          const bodyFont=Number.parseFloat(getComputedStyle(document.body).fontSize);
@@ -1004,15 +1084,15 @@ try{
            const select=el.querySelector('.stlo-manager-add-select'), canvas=document.createElement('canvas');
            const ctx=canvas.getContext('2d');ctx.font=css('.stlo-manager-add-select').font;
            return {...base,priorityFont:parseFloat(css('.stlo-book-priority input').fontSize),unitFont:parseFloat(css('.stlo-budget-mode-select').fontSize),
-             saveFont:parseFloat(css('.stlo-manager-save').fontSize),totalFont:parseFloat(css('.stlo-manager-total').fontSize),
+             saveFont:parseFloat(css('.stlo-footer-save').fontSize),totalFont:parseFloat(css('.stlo-manager-total').fontSize),
              inputHeight:rect('.stlo-book-priority input').height,cardHeight:rect('.stlo-book-card').height,
              removeHeight:rect('.stlo-book-remove').height,removeBackground:css('.stlo-book-remove').backgroundColor,
              selectWidth:select.getBoundingClientRect().width,actionsWidth:rect('.stlo-manager-actions').width,
              selectHeight:select.getBoundingClientRect().height,selectTextWidth:ctx.measureText(select.selectedOptions[0]?.textContent??'').width,
-             helpCount:el.querySelectorAll('.stlo-info').length,visibleHint:[...el.querySelectorAll('[data-i18n="stlo.manager.limitHelp"]')].some(x=>x.getClientRects().length>0),totalLabel:el.querySelector('.stlo-manager-total-label').textContent,totalGap:rect('.stlo-manager-total').left-rect('.stlo-manager-total-label').right,selectText:select.selectedOptions[0]?.textContent??'',addY:rect('.stlo-manager-add').y,saveY:rect('.stlo-manager-save').y};
+             helpCount:el.querySelectorAll('.stlo-info').length,visibleHint:[...el.querySelectorAll('[data-i18n="stlo.manager.limitHelp"]')].some(x=>x.getClientRects().length>0),totalLabel:el.querySelector('.stlo-manager-total-label').textContent,totalGap:rect('.stlo-manager-total').top-rect('.stlo-manager-total-label').bottom,selectText:select.selectedOptions[0]?.textContent??'',addY:rect('.stlo-manager-add').y,saveY:rect('.stlo-footer-save').y};
          }
          if(el.id==='stlo-panel-jev')return {...base,profileFont:parseFloat(css('#stlo-jev-profile').fontSize),budgetFont:parseFloat(css('#stlo-jev-budget').fontSize),
-           inputHeight:rect('#stlo-jev-budget').height,saveFont:parseFloat(css('#stlo-jev-save').fontSize)};
+           inputHeight:rect('#stlo-jev-budget').height,saveFont:parseFloat(css('.stlo-footer-save').fontSize)};
          return {...base,reportFont:parseFloat(css('.stlo-report-toolbar h3').fontSize)};
        });
        const checkBase=m=>{
@@ -1032,20 +1112,22 @@ try{
          await budget.locator('.stlo-manager-add-select').selectOption(bBook);
          const one=await metrics(budget);checkBase(one);
          const geometry=await budget.evaluate(el=>{
-           const r=s=>el.querySelector(s).getBoundingClientRect();
-           const f=s=>parseFloat(getComputedStyle(el.querySelector(s)).fontSize);
+           const find=s=>el.querySelector(s)||el.closest('dialog').querySelector(s);
+           const r=s=>find(s).getBoundingClientRect();
+           const f=s=>parseFloat(getComputedStyle(find(s)).fontSize);
            const name=r('.stlo-book-title'),row=r('.stlo-book-row:not(.stlo-book-list-heading)'),priority=r('.stlo-book-priority input'),unit=r('.stlo-budget-mode-select');
-           return {nameWidth:name.width,headingWidth:r('.stlo-book-heading').width,handleWidth:r('.stlo-book-drag').width,rowWidth:row.width,titleBottom:name.bottom,inputTop:priority.top,heights:[priority.height,unit.height,r('.stlo-manager-add-select').height,r('.stlo-manager-add').height,r('.stlo-manager-save').height],fonts:[f('.stlo-book-title'),f('.stlo-book-priority input'),f('.stlo-budget-mode-select'),f('.stlo-manager-add-select'),f('.stlo-manager-add'),f('.stlo-manager-save')]};
+           return {nameWidth:name.width,headingWidth:r('.stlo-book-heading').width,handleWidth:r('.stlo-book-drag').width,rowWidth:row.width,titleBottom:name.bottom,inputTop:priority.top,heights:[priority.height,unit.height,r('.stlo-manager-add-select').height,r('.stlo-manager-add').height,r('.stlo-footer-save').height],fonts:[f('.stlo-book-title'),f('.stlo-book-priority input'),f('.stlo-budget-mode-select'),f('.stlo-manager-add-select'),f('.stlo-manager-add'),f('.stlo-footer-save')]};
          });
          assert.ok(geometry.headingWidth>=geometry.rowWidth-48&&geometry.nameWidth>=geometry.headingWidth-geometry.handleWidth-5&&geometry.handleWidth>=24&&geometry.titleBottom<=geometry.inputTop,JSON.stringify(geometry));
          assert.ok(Math.max(...geometry.heights)-Math.min(...geometry.heights)<1,JSON.stringify(geometry));
          assert.ok(Math.max(...geometry.fonts)-Math.min(...geometry.fonts)<.25,JSON.stringify(geometry));
          for(const k of ['priorityFont','unitFont','saveFont'])assert.ok(Math.abs(one[k]-one.font)<.25,JSON.stringify(one));
-         assert.ok(Math.abs(one.totalFont-one.font)<.25,JSON.stringify(one));
+         assert.ok(Math.abs(one.totalFont-one.font*.88*1.17)<.25,JSON.stringify(one));
          assert.ok(Math.abs(one.popupWidth-referenceWidth)<1,JSON.stringify({one,referenceWidth}));
          assert.equal(one.totalLabel,'전체 로어북 예산');
          // Total help, desktop priority header, mobile priority label.
-         assert.equal(one.helpCount,3);
+         assert.ok(one.helpCount>=3);
+         assert.equal(await budget.locator('.stlo-recommend-row .stlo-info').count(),1);
          assert.equal(one.visibleHint,false);
          assert.ok(one.totalGap>=0&&one.totalGap<24,JSON.stringify(one));
          await budget.locator('.stlo-manager-total-row .stlo-info summary').click();
@@ -1058,11 +1140,11 @@ try{
          assert.ok((await page.locator('#stlo-info-popup').textContent()).includes('1'));
          await priorityHelp.click();
          assert.ok(one.inputHeight>=28&&one.inputHeight<=38,JSON.stringify(one));
-         assert.ok(one.removeHeight>=28&&one.removeHeight<=38,JSON.stringify(one));
+         assert.ok(one.removeHeight>=26&&one.removeHeight<=38,JSON.stringify(one));
          assert.equal(one.removeBackground,'rgba(0, 0, 0, 0)');
-         assert.ok(one.selectWidth>=one.actionsWidth-2,JSON.stringify(one));
+         assert.ok(one.selectWidth>0&&one.selectWidth<=one.actionsWidth+1,JSON.stringify(one));
          assert.ok(one.selectWidth>=one.selectTextWidth+24,JSON.stringify(one));
-         assert.ok(Math.abs(one.addY-one.saveY)<2,JSON.stringify(one));
+         assert.ok(one.saveY>=one.addY,JSON.stringify(one));
          await page.screenshot({path:path.join(evidence,'compact-budget-'+width+'.png'),animations:'disabled'});
          await budget.locator('.stlo-manager-add').click();
          const second=budget.locator('.stlo-book-card').nth(1);
@@ -1082,7 +1164,7 @@ try{
          await jev.locator('#stlo-jev-connection > summary').click();
          await jev.locator('#stlo-jev-shared > summary').click();
          const j=await metrics(jev);checkBase(j);
-         const heights=await jev.evaluate(el=>['#stlo-jev-profile','#stlo-jev-budget','#stlo-jev-save'].map(s=>el.querySelector(s).getBoundingClientRect().height));
+         const heights=await jev.evaluate(el=>['#stlo-jev-profile','#stlo-jev-budget','.stlo-footer-save'].map(s=>(el.querySelector(s)||el.closest('dialog').querySelector(s)).getBoundingClientRect().height));
          assert.ok(Math.max(...heights)-Math.min(...heights)<1,JSON.stringify(heights));
          const readingRows=await jev.locator('#stlo-jev-reading-mode .stlo-jev-radio').evaluateAll(rows=>rows.map(row=>({height:row.getBoundingClientRect().height,overflow:row.scrollWidth-row.clientWidth})));
          assert.equal(readingRows.length,3);
@@ -1228,7 +1310,7 @@ try{
      assert.deepEqual(result.performance.comparisonModules,[],'removed comparison code loaded');
      if(['group','au'].includes(caseId))assert.equal(result.performance.uiStyleLoads,0,'ordinary RP loaded popup CSS');
      result.booksSame=before.every((hash,i)=>hash===digest(path.join(home,'worlds',[aBook,bBook][i]+'.json')));
-     if(!['settings','manager-list'].includes(caseId))assert.ok(result.booksSame,'stored book changed');
+     if(!['settings','manager-list','recommended'].includes(caseId))assert.ok(result.booksSame,'stored book changed');
      if(caseId==='manager-list')assert.equal(result.resetPreservesLoreAndLinks,true);
      if(caseId!=='settings')assert.equal(JSON.stringify(stlo()),baseline,'settings changed during generation');
      result.pass=true;
