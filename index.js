@@ -1549,31 +1549,50 @@ async function openStloSettings(initialTab = 'budget', worldName = null) {
             const plan=currentRecommendation();
             if(!plan||!await budget.prepareRecommendation(plan)){warn("The current context or target book settings are unavailable. Reopen the manager and try again.","unavailable");return;}
             if(!active||hasDraft()||!sameRecommendedPlan(plan,currentRecommendation())){warn("Context, chat or assigned books changed. Reopen the manager and review recommendations again.","changed");return;}
-            const panel=reportNode(null,"div","stlo-confirm-panel");
-            reportNode(panel,"h3","",recommendText("Recommended settings","label"));
-            reportNode(panel,"p","",recommendText("Review the proposed values. Applying prepares edits only; Save Settings writes them.","preview"));
+            const panel=reportNode(null,"div","stlo-confirm-panel stlo-recommend-panel");
+            const heading=reportNode(panel,"div","stlo-recommend-heading");
+            reportNode(heading,"h3","",recommendText("Recommended settings","label"));
+            const help=reportNode(heading,"details","stlo-recommend-help");
+            const helpToggle=reportNode(help,"summary","","i");
+            helpToggle.setAttribute("aria-label",translate("Show help","stlo.ui.showHelp"));
+            const helpBody=reportNode(help,"div","stlo-recommend-help-body");
+            if(plan.jev)reportNode(helpBody,"p","",recommendText("Jev reads messages and lore without a character limit. The built-in Balanced prompt is selected; saved custom prompts, connection and on/off settings are kept.","jevNote"));
+            reportNode(helpBody,"p","",recommendText("A book can use up to its cap; unused total budget is available to other books. Existing protection and budget exemptions stay.","limits"));
+            reportNode(helpBody,"p","",recommendText("Try 10,000 tokens per other world-lore book if needed. These books are not changed automatically.","worldHint"));
+            reportNode(panel,"p","stlo-recommend-caption",recommendText("After applying, press Save Settings.","preview"));
             const row=(label,value)=>{const line=reportNode(panel,"div","stlo-recommend-preview-row");reportNode(line,"span","",label);reportNode(line,"strong","",value);};
             const num=n=>Number(n).toLocaleString(stloDisplayLocale());
             const change=(a,b)=>a===b?String(b):String(a)+" → "+String(b);
             const previous=budget.recommendationValues(plan);
+            reportNode(panel,"h4","stlo-recommend-section",translate("Budget","stlo.tabs.budget"));
             row(translate("Context budget (%)","stlo.budget.percent"),change(previous.percent+"%",plan.percent+"%"));
             row(translate("Budget cap (tokens)","stlo.budget.cap"),change(num(previous.cap),num(plan.cap)));
             row(translate("Total lorebook budget","stlo.budget.total"),change(num(previous.total),num(plan.total)));
             for(const book of plan.books)row((book.role==="nexus"?"Nexus · ":"Memory · ")+book.name,change(previous.books[book.name],num(book.budget)));
             if(plan.jev){
+                reportNode(panel,"h4","stlo-recommend-section",translate("Jev recall","stlo.tabs.jev"));
                 row(translate("Total Jev injection budget (tokens)","stlo.jev.budget"),change(num(normalizeJevBudget(extension_settings[EXTENSION_NAME]?.jevBudget)),num(plan.jev.budget)));
                 const opts=getJevOptions();
                 const selection=opts.prompt?recommendText("Custom prompt","customPrompt"):translate(({strict:"Strict",balanced:"Balanced",generous:"Generous"})[opts.preset],"stlo.jev."+opts.preset);
-                row(translate("Default selection style","stlo.jev.preset"),change(selection,translate("Balanced","stlo.jev.balanced")));
-                row(translate("Bonus","stlo.jev.bonus"),change(opts.bonus?"ON":"OFF","ON"));
-                row(recommendText("Review scope","scope"),change(translate(({all:"All entries",filtered:"Search candidates",adaptive:"Adaptive"})[opts.mode],"stlo.jev."+({all:"modeAll",filtered:"modeFiltered",adaptive:"modeAdaptive"})[opts.mode]),translate("All entries","stlo.jev.modeAll")));
-                row(recommendText("Reading method","reading"),change(translate(({"summary":"Summary","two-stage":"Summary, then full text"})[opts.readingMode]||"Full text","stlo.jev."+({"summary":"readingModeSummary","two-stage":"readingModeTwoStage"}[opts.readingMode]||"readingModeFull")),translate("Full text","stlo.jev.readingModeFull")));
-                row(translate("Partial injection (experimental)","stlo.jev.partial"),change(opts.partialInjection?"ON":"OFF","OFF"));
-                reportNode(panel,"small","",recommendText("Text-length limits are removed. Connection, character activation, custom prompt copies and other settings stay unchanged.","jevNote"));
+                const options=reportNode(panel,"div","stlo-recommend-options");
+                const option=(label,value)=>{
+                    const item=reportNode(options,"div","stlo-recommend-option");
+                    reportNode(item,"small","",label);
+                    reportNode(item,"strong","",value);
+                };
+                option(translate("Default selection style","stlo.jev.preset"),change(selection,translate("Balanced","stlo.jev.balanced")));
+                option(translate("Bonus","stlo.jev.bonus"),change(opts.bonus?"ON":"OFF","ON"));
+                option(recommendText("Review scope","scope"),change(translate(({all:"All entries",filtered:"Search candidates",adaptive:"Adaptive"})[opts.mode],"stlo.jev."+({all:"modeAll",filtered:"modeFiltered",adaptive:"modeAdaptive"})[opts.mode]),translate("All entries","stlo.jev.modeAll")));
+                option(recommendText("Reading method","reading"),change(translate(({"summary":"Summary","two-stage":"Summary, then full text"})[opts.readingMode]||"Full text","stlo.jev."+({"summary":"readingModeSummary","two-stage":"readingModeTwoStage"}[opts.readingMode]||"readingModeFull")),translate("Full text","stlo.jev.readingModeFull")));
+                const noLimit=recommendText("No limit","noLimit");
+                const currentLimits=opts.messageLength||opts.loreLength ? [opts.messageLength,opts.loreLength].map(n=>n?num(n):noLimit).join(" / ") : noLimit;
+                option(recommendText("Reading character limits","readLimits"),change(currentLimits,noLimit));
+                option(translate("Partial injection (experimental)","stlo.jev.partial"),change(opts.partialInjection?"ON":"OFF","OFF"));
             }
-            reportNode(panel,"small","",recommendText("World Info limits are shared. Book caps are not reserved shares; existing exemption and protection rules still apply.","limits"));
-            reportNode(panel,"small","",recommendText("For other books, 10,000 tokens per world-lore book is an optional starting point; no other book is changed automatically.","worldHint"));
-            const result=await markStloPopup(new Popup(panel,POPUP_TYPE.CONFIRM,"",{allowVerticalScrolling:true,okButton:recommendText("Apply recommendations","apply"),cancelButton:translate("Cancel","stlo.jev.promptCancel")}),"compact").show();
+            reportNode(panel,"small","stlo-recommend-caption",recommendText("Other lorebook settings stay unchanged.","otherBooks"));
+            const confirmation=markStloPopup(new Popup(panel,POPUP_TYPE.CONFIRM,"",{allowVerticalScrolling:true,okButton:recommendText("Apply recommendations","apply"),cancelButton:translate("Cancel","stlo.jev.promptCancel")}),"compact");
+            confirmation.dlg.classList.add("stlo-recommend-popup");
+            const result=await confirmation.show();
             if(result!==1&&result!==true)return;
             if(!active||hasDraft()||!sameRecommendedPlan(plan,currentRecommendation())||!await budget.prepareRecommendation(plan)){warn("Context, chat or assigned books changed. Reopen the manager and review recommendations again.","changed");return;}
             if(!active||hasDraft()||!sameRecommendedPlan(plan,currentRecommendation())){warn("Context, chat or assigned books changed. Reopen the manager and review recommendations again.","changed");return;}

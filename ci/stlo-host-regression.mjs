@@ -368,6 +368,24 @@ try{
        },{aBook,bBook,avatar});
        await pause(400);assert.equal(await page.evaluate(()=>window.recommendCalls),0,'idle manager queried companion');
        await button.click();await preview.waitFor();
+       const geometry=async locator=>locator.evaluate(async el=>{
+         await Promise.allSettled(el.getAnimations().map(animation=>animation.finished));
+         const box=el.getBoundingClientRect(),body=el.querySelector('.popup-content'),footer=el.querySelector('.popup-controls').getBoundingClientRect();
+         return {height:box.height,viewport:innerHeight,top:box.top,bottom:box.bottom,footerTop:footer.top,footerBottom:footer.bottom,contentBottom:body.getBoundingClientRect().bottom,scroll:body.scrollHeight,client:body.clientHeight,overflow:body.scrollWidth-body.clientWidth};
+       });
+       const checkCompact=g=>{
+         assert.ok(g.height<=g.viewport*.8+2&&g.top>=0&&g.bottom<=g.viewport+1,JSON.stringify(g));
+         assert.ok(g.footerBottom<=g.bottom+1&&g.footerTop>=g.contentBottom-1&&g.overflow<=2,JSON.stringify(g));
+       };
+       for(const [width,height] of [[1280,900],[390,844],[320,650],[780,390]]){
+         await page.setViewportSize({width,height});checkCompact(await geometry(preview));
+         assert.equal(await preview.locator('.stlo-recommend-help-body').isVisible(),false);
+         await preview.locator('.stlo-recommend-help > summary').click();assert.equal(await preview.locator('.stlo-recommend-help-body').isVisible(),true);
+         checkCompact(await geometry(preview));
+         await preview.locator('.stlo-recommend-help > summary').click();assert.equal(await preview.locator('.stlo-recommend-help-body').isVisible(),false);
+         assert.equal(await preview.locator('.stlo-recommend-option').count(),6);
+       }
+       await page.setViewportSize({width:1280,height:900});
        const rows=await preview.locator('.stlo-recommend-preview-row').allTextContents();
        assert.ok(rows.some(s=>s.includes(aBook)&&s.includes('6,000')));
        assert.ok(rows.some(s=>s.includes(bBook)&&s.includes('6,000')));
@@ -885,6 +903,11 @@ try{
          assert.ok(bounds.width<=Math.min(680,bounds.view)+1,JSON.stringify(bounds));
          assert.ok(bounds.left>=0&&bounds.right<=bounds.view+1&&bounds.top>=0&&bounds.bottom<=bounds.viewHeight+1,JSON.stringify(bounds));
          assert.ok(bounds.scroll<=bounds.client+2,JSON.stringify(bounds));
+         if(await dialog.evaluate(el=>el.classList.contains('stlo-settings-popup'))){
+           assert.ok(bounds.bottom-bounds.top<=bounds.viewHeight*.8+2,JSON.stringify(bounds));
+           const footer=await dialog.evaluate(el=>({contentBottom:el.querySelector('.popup-content').getBoundingClientRect().bottom,footerTop:el.querySelector('.popup-controls').getBoundingClientRect().top,footerBottom:el.querySelector('.popup-controls').getBoundingClientRect().bottom,dialogBottom:el.getBoundingClientRect().bottom}));
+           assert.ok(footer.footerTop>=footer.contentBottom-1&&footer.footerBottom<=footer.dialogBottom+1,JSON.stringify(footer));
+         }
          return bounds;
        };
        result.layouts=[];
