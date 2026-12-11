@@ -631,6 +631,60 @@ export const popupStyles = `
             .stlo-book-manager .stlo-book-advanced > summary { min-height:28px; padding-block:4px; }
             .stlo-book-manager .stlo-book-drag { height:28px; }
         }
+        /* Shorter STLO manager and recommendation preview. Native popup footer
+           stays outside the scrollable body; no resize observers or listeners. */
+        .popup:is(.stlo-settings-popup,.stlo-recommend-popup) {
+            height:fit-content !important; min-height:0 !important;
+            max-height:80vh !important; max-height:min(80dvh,calc(100dvh - 24px)) !important;
+        }
+        .popup:is(.stlo-settings-popup,.stlo-recommend-popup) .popup-body {
+            flex:1 1 auto; height:auto; min-height:0; max-height:100%;
+        }
+        .popup:is(.stlo-settings-popup,.stlo-recommend-popup) .popup-content {
+            flex:1 1 auto; min-height:0; margin-top:6px; overflow-y:auto; overscroll-behavior:contain;
+        }
+        .popup:is(.stlo-settings-popup,.stlo-recommend-popup) .popup-controls {
+            flex-shrink:0; margin-top:6px;
+        }
+        .stlo-settings { gap:5px; }
+        .stlo-settings .stlo-tab { min-height:32px; }
+        .stlo-settings .stlo-book-manager .stlo-manager-top { gap:4px; padding:6px; }
+        .stlo-settings .stlo-budget-overview { gap:6px; }
+        .stlo-settings .stlo-jev-settings .stlo-jev-shared { margin-block-start:5px; padding-block-start:5px; }
+        .stlo-recommend-panel { gap:5px; line-height:1.32; }
+        .stlo-recommend-panel .stlo-recommend-heading { position:relative; min-height:24px; }
+        .stlo-recommend-panel .stlo-recommend-heading h3 { margin:0; padding-inline-end:28px; }
+        .stlo-recommend-help { margin:0; }
+        .stlo-recommend-help > summary {
+            position:absolute; inset-block-start:0; inset-inline-end:0; display:grid; place-items:center;
+            width:24px; height:24px; cursor:pointer; list-style:none; font-size:0;
+        }
+        .stlo-recommend-help > summary::marker { content:""; }
+        .stlo-recommend-help > summary::-webkit-details-marker { display:none; }
+        .stlo-recommend-help > summary::before {
+            content:"i"; display:grid; place-items:center; width:14px; height:14px; box-sizing:border-box;
+            border:1px solid currentColor; border-radius:50%; font-size:10px; font-weight:700; line-height:1;
+        }
+        .stlo-recommend-help > summary:focus-visible { outline:2px solid currentColor; }
+        .stlo-recommend-help-body {
+            margin-block:5px 2px; padding:6px 8px; border:1px solid var(--SmartThemeBorderColor);
+            border-radius:5px; font-size:.9em; overflow-wrap:anywhere;
+        }
+        .stlo-recommend-help-body > p+p { margin-block-start:5px; }
+        .stlo-recommend-help:not([open]) > .stlo-recommend-help-body { display:none; }
+        .stlo-recommend-panel .stlo-recommend-caption { font-size:.9em; opacity:.85; }
+        .stlo-recommend-panel .stlo-recommend-section {
+            margin:2px 0 0; padding-block-start:5px; font-size:.95em; border-block-start:1px solid var(--SmartThemeBorderColor);
+        }
+        .stlo-recommend-panel .stlo-recommend-preview-row { padding-block:1px; }
+        .stlo-recommend-panel .stlo-recommend-preview-row strong { flex-shrink:0; max-width:55%; font-variant-numeric:tabular-nums; }
+        .stlo-recommend-options {
+            display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px 9px;
+            padding:6px 8px; border-radius:6px; background:color-mix(in srgb,var(--SmartThemeBodyColor,currentColor) 6%,transparent);
+        }
+        .stlo-recommend-option { display:grid; align-content:start; gap:1px; min-width:0; overflow-wrap:anywhere; }
+        .stlo-recommend-option small { font-size:.82em; opacity:.85; }
+        .stlo-recommend-option strong { font-size:.95em; font-weight:600; }
         /* Native popup action labels must remain legible on light and dark themes. */
         .popup:is(.stlo-settings-popup,.stlo-popup-shell) .popup-controls :is(.popup-button-ok,.popup-button-cancel,.popup-button-close) {
             color:var(--SmartThemeBodyColor,inherit) !important;
