@@ -17,6 +17,7 @@ import { readSecretState } from '../../../secrets.js';
 import { SlashCommand } from '../../../slash-commands/SlashCommand.js';
 import { SlashCommandParser } from '../../../slash-commands/SlashCommandParser.js';
 import { ARGUMENT_TYPE, SlashCommandArgument } from '../../../slash-commands/SlashCommandArgument.js';
+import { RECOMMENDED_BUDGET_PERCENT, RECOMMENDED_BUDGET_CAP, makeRecommendedPlan, sameRecommendedPlan, readSlothBudgetRoles } from './stloRecommendedSettings.mjs';
 import { applyJevRecall, fitJevRecall, getJevProfileConnection, getStoredTypeSafeJevConnection, saveJevDirectKey, jevEntryKey, normalizeJevBudget, prepareJevRecall, requestJevRecall, getJevWorlds, normalizeJevOptions, planJevRequests, planJevRequestsForConnection, splitJevBatch, rankJevDecisions, JEV_PRESETS, isJevCandidate, selectAdaptiveJevMode, DEFAULT_JEV_ADAPTIVE_THRESHOLD, createAdaptiveCueCache, coverAdaptiveJevCandidates, applyJevExcerpts, createAdaptivePlanCache, estimateAdaptiveJevPlan, routeAdaptiveJevEstimate, withJevBookReadingModes, createJevDecisionCache, buildJevDecisionKey } from './jevRecall.mjs';
 
 import { createJevPromptLibrary, mountJevPromptLibrary } from './jevPromptLibrary.mjs';
@@ -1497,6 +1498,7 @@ async function openStloSettings(initialTab = 'budget', worldName = null) {
     let overview;
     let disposeHelp;
     let footerSaving = false;
+    let recommendationBusy = false, stagedRecommendation = null;
     const footerSave = reportNode(null, 'button', 'menu_button stlo-footer-save', translate('Save Settings', 'stlo.modal.save.ok'));
     footerSave.type = 'button';
     footerSave.disabled = true;
@@ -1504,10 +1506,13 @@ async function openStloSettings(initialTab = 'budget', worldName = null) {
         .filter(([key, handle]) => key === 'budget' ? handle?.hasUnsavedChanges?.() : handle?.isDirty?.());
     function syncFooter() {
         const pending = pendingViews();
-        footerSave.disabled = footerSaving || !pending.length || pending.some(([, handle]) => !handle.canSave?.());
+        footerSave.disabled = footerSaving || recommendationBusy || !pending.length || pending.some(([, handle]) => !handle.canSave?.());
     }
     footerSave.addEventListener('click', async () => {
-        if (footerSave.disabled || footerSaving) return;
+        if (footerSave.disabled || footerSaving || recommendationBusy) return;
+        if(stagedRecommendation && !sameRecommendedPlan(stagedRecommendation,currentRecommendation())) {
+            toastr.warning(recommendText("Context, chat or assigned books changed. Reopen the manager and review recommendations again.","changed"),slothToastTitle()); return;
+        }
         const previousTab = currentTab;
         footerSaving = true;
         syncFooter();
@@ -1516,12 +1521,75 @@ async function openStloSettings(initialTab = 'budget', worldName = null) {
                 showTab(key);
                 if (await handle.save() !== true) return;
             }
+            stagedRecommendation=null;
             showTab(previousTab);
         } finally {
             footerSaving = false;
             syncFooter();
         }
     });
+
+    const recommendText=(fallback,key)=>translate(fallback,"stlo.recommended."+key);
+    // Only a click/confirmation/save calls this snapshot; no generation hook, observer or polling.
+    function currentRecommendation() {
+        const contextSize=Number(getMaxContextSize());
+        const {scope,linked}=getManagerBookContext();
+        const roles=readSlothBudgetRoles(globalThis.STMBSlothBudget);
+        return makeRecommendedPlan({contextSize,scope,linked,chatId:getCurrentChatId(),roles,jev:HAS_WORLDINFO_SCAN_DONE,
+            total:calculateTotalWIBudget(contextSize,RECOMMENDED_BUDGET_PERCENT,RECOMMENDED_BUDGET_CAP)});
+    }
+    async function openRecommendedSettings() {
+        if(!active||recommendationBusy||footerSaving||closePrompt)return;
+        const budget=views.get("budget")?.handle, jevView=views.get("jev");
+        const hasDraft=()=>pendingViews().length>0||budget?.isBusy?.()||jevView?.handle?.isBusy?.();
+        const warn=(fallback,key)=>toastr.warning(recommendText(fallback,key),slothToastTitle());
+        if(!budget||hasDraft()){warn("Save or discard your existing edits before applying recommendations.","busy");return;}
+        recommendationBusy=true; syncFooter();
+        try{
+            const plan=currentRecommendation();
+            if(!plan||!await budget.prepareRecommendation(plan)){warn("The current context or target book settings are unavailable. Reopen the manager and try again.","unavailable");return;}
+            if(!active||hasDraft()||!sameRecommendedPlan(plan,currentRecommendation())){warn("Context, chat or assigned books changed. Reopen the manager and review recommendations again.","changed");return;}
+            const panel=reportNode(null,"div","stlo-confirm-panel");
+            reportNode(panel,"h3","",recommendText("Recommended settings","label"));
+            reportNode(panel,"p","",recommendText("Review the proposed values. Applying prepares edits only; Save Settings writes them.","preview"));
+            const row=(label,value)=>{const line=reportNode(panel,"div","stlo-recommend-preview-row");reportNode(line,"span","",label);reportNode(line,"strong","",value);};
+            const num=n=>Number(n).toLocaleString(stloDisplayLocale());
+            const change=(a,b)=>a===b?String(b):String(a)+" → "+String(b);
+            const previous=budget.recommendationValues(plan);
+            row(translate("Context budget (%)","stlo.budget.percent"),change(previous.percent+"%",plan.percent+"%"));
+            row(translate("Budget cap (tokens)","stlo.budget.cap"),change(num(previous.cap),num(plan.cap)));
+            row(translate("Total lorebook budget","stlo.budget.total"),change(num(previous.total),num(plan.total)));
+            for(const book of plan.books)row((book.role==="nexus"?"Nexus · ":"Memory · ")+book.name,change(previous.books[book.name],num(book.budget)));
+            if(plan.jev){
+                row(translate("Total Jev injection budget (tokens)","stlo.jev.budget"),change(num(normalizeJevBudget(extension_settings[EXTENSION_NAME]?.jevBudget)),num(plan.jev.budget)));
+                const opts=getJevOptions();
+                const selection=opts.prompt?recommendText("Custom prompt","customPrompt"):translate(({strict:"Strict",balanced:"Balanced",generous:"Generous"})[opts.preset],"stlo.jev."+opts.preset);
+                row(translate("Default selection style","stlo.jev.preset"),change(selection,translate("Balanced","stlo.jev.balanced")));
+                row(translate("Bonus","stlo.jev.bonus"),change(opts.bonus?"ON":"OFF","ON"));
+                row(recommendText("Review scope","scope"),change(translate(({all:"All entries",filtered:"Search candidates",adaptive:"Adaptive"})[opts.mode],"stlo.jev."+({all:"modeAll",filtered:"modeFiltered",adaptive:"modeAdaptive"})[opts.mode]),translate("All entries","stlo.jev.modeAll")));
+                row(recommendText("Reading method","reading"),change(translate(({"summary":"Summary","two-stage":"Summary, then full text"})[opts.readingMode]||"Full text","stlo.jev."+({"summary":"readingModeSummary","two-stage":"readingModeTwoStage"}[opts.readingMode]||"readingModeFull")),translate("Full text","stlo.jev.readingModeFull")));
+                row(translate("Partial injection (experimental)","stlo.jev.partial"),change(opts.partialInjection?"ON":"OFF","OFF"));
+                reportNode(panel,"small","",recommendText("Text-length limits are removed. Connection, character activation, custom prompt copies and other settings stay unchanged.","jevNote"));
+            }
+            reportNode(panel,"small","",recommendText("World Info limits are shared. Book caps are not reserved shares; existing exemption and protection rules still apply.","limits"));
+            reportNode(panel,"small","",recommendText("For other books, 10,000 tokens per world-lore book is an optional starting point; no other book is changed automatically.","worldHint"));
+            const result=await markStloPopup(new Popup(panel,POPUP_TYPE.CONFIRM,"",{allowVerticalScrolling:true,okButton:recommendText("Apply recommendations","apply"),cancelButton:translate("Cancel","stlo.jev.promptCancel")}),"compact").show();
+            if(result!==1&&result!==true)return;
+            if(!active||hasDraft()||!sameRecommendedPlan(plan,currentRecommendation())||!await budget.prepareRecommendation(plan)){warn("Context, chat or assigned books changed. Reopen the manager and review recommendations again.","changed");return;}
+            if(!active||hasDraft()||!sameRecommendedPlan(plan,currentRecommendation())){warn("Context, chat or assigned books changed. Reopen the manager and review recommendations again.","changed");return;}
+            if(plan.jev){
+                if(!jevView.handle)jevView.handle=mountJevSettings(jevView.panel,listeners,()=>active,syncFooter);
+                if(!jevView.handle.canStageRecommendation?.()){warn("Resolve the current Jev connection or unsaved edits before applying recommendations.","jevBlocked");return;}
+            }
+            // Stage through the existing controls and existing Save Settings path.
+            if(plan.jev&&!jevView.handle.stageRecommendation(plan.jev))return;
+            budget.stageRecommendation(plan);
+            stagedRecommendation=plan;
+            if(pendingViews().length)toastr.info(recommendText("Recommendations prepared. Press Save Settings to apply.","draft"),slothToastTitle());
+            else {stagedRecommendation=null;toastr.info(recommendText("The recommended values are already set.","already"),slothToastTitle());}
+        }catch(error){console.warn("🦥 STLO","Could not prepare recommended settings",error);warn("The current context or target book settings are unavailable. Reopen the manager and try again.","unavailable");}
+        finally{recommendationBusy=false;syncFooter();}
+    }
 
     function updateReport(force = false) {
         const next = currentJevReport();
@@ -1562,7 +1630,7 @@ async function openStloSettings(initialTab = 'budget', worldName = null) {
         next.button.tabIndex = 0;
         next.panel.hidden = false;
         if (tab === 'budget') {
-            if (!next.handle) next.handle = mountLorebookBudget(next.panel, book, syncFooter);
+            if (!next.handle) next.handle = mountLorebookBudget(next.panel, book, syncFooter, openRecommendedSettings);
             else if (book) void next.handle.openBook(book);
             next.handle.refreshGlobalBudget?.();
         } else if (tab === 'jev') {
@@ -1619,7 +1687,7 @@ async function openStloSettings(initialTab = 'budget', worldName = null) {
         async onClosing() {
             const budget = views.get('budget').handle;
             const jev = views.get('jev').handle;
-            if (footerSaving || closePrompt || budget?.isBusy?.() || jev?.isBusy?.()) return false;
+            if (footerSaving || recommendationBusy || closePrompt || budget?.isBusy?.() || jev?.isBusy?.()) return false;
             if (!budget?.hasUnsavedChanges?.() && !jev?.isDirty?.()) return true;
             closePrompt = true;
             try {
@@ -2990,8 +3058,8 @@ With two-stage reading, only the first pass is estimated.</small>
         onChange();
     };
     const advanced = field('advanced');
-    const initializePrompt = () => {
-        if (promptUi || !advanced.open || !isOpen()) return;
+    const initializePrompt = (force = false) => {
+        if (promptUi || (force !== true && !advanced.open) || !isOpen()) return;
         promptModel = createJevPromptLibrary(getJevOptions(), extension_settings[EXTENSION_NAME]?.jevPromptLibrary, {
             defaultName: tr('Default prompt', 'promptDefault'), previousName: tr('Previous prompt', 'promptPrevious'),
         });
@@ -3102,7 +3170,22 @@ With two-stage reading, only the first pass is estimated.</small>
         const pending = jevDirectKeySaving;
         pending.then(() => {}, () => {}).then(() => { if (isOpen()) refresh(); });
     }
-    return { isDirty, save, canSave: () => saveEnabled, isBusy: () => Boolean(jevDirectKeySaving || directTestBusy || promptUi?.isBusy()) };
+    const canStageRecommendation=()=>isOpen()&&!isDirty()&&!jevDirectKeySaving&&!directTestBusy&&!promptUi?.isBusy()&&
+        !directKey.value.trim()&&(connectionMethod.value!=="direct"||Boolean(storedDirect()));
+    const stageRecommendation=plan=>{
+        if(!canStageRecommendation())return false;
+        initializePrompt(true);
+        budget.value=String(plan.budget);
+        modes.find(input=>input.value===plan.mode).checked=true;
+        field("reading-mode-full").checked=true;
+        controls.bonus.checked=plan.bonus;
+        controls.partialInjection.checked=plan.partialInjection;
+        controls.messageLength.value=String(plan.messageLength);
+        controls.loreLength.value=String(plan.loreLength);
+        promptModel.chooseBuiltin(plan.preset);
+        promptUi.render(); refresh(); return true;
+    };
+    return { isDirty, save, canStageRecommendation, stageRecommendation, canSave: () => saveEnabled, isBusy: () => Boolean(jevDirectKeySaving || directTestBusy || promptUi?.isBusy()) };
 }
 
 // All IDs inside a book row are namespaced so several editors, including
@@ -3276,7 +3359,7 @@ function openLorebookSettings(worldName = null) {
     return openStloSettings('budget', worldName);
 }
 
-function mountLorebookBudget(root, worldName = null, onChange = () => {}) {
+function mountLorebookBudget(root, worldName = null, onChange = () => {}, onRecommend = () => {}) {
     root.classList.add('stlo-modal-ui', 'stlo-book-manager');
     const context = getContext();
     const characterAvatar = getJevCharacterAvatar(context);
@@ -3353,6 +3436,7 @@ function mountLorebookBudget(root, worldName = null, onChange = () => {}) {
                 <label><span data-i18n="stlo.budget.cap">Budget cap (tokens)</span><input type="number" class="text_pole" data-stlo-global-cap min="0" max="65536" step="1" required></label>
                 <small data-stlo-global-status role="status" aria-live="polite"></small>
             </div>
+            <div class="stlo-recommend-row"><button type="button" class="menu_button stlo-recommended"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i><span data-i18n="stlo.recommended.label">Recommended settings</span></button>${infoHelp('stlo.recommended.help', 'Developer-recommended settings for long-term RP. You can change them freely after applying.')}</div>
         </div>
         <div class="stlo-book-list-heading stlo-book-row">
             <span data-i18n="stlo.manager.columnBook">Lorebook</span>
@@ -3661,6 +3745,27 @@ function mountLorebookBudget(root, worldName = null, onChange = () => {}) {
             updateChanges(missingBook() + ' ' + name);
         }
     };
+    const prepareRecommendation=async plan=>{
+        if(!alive||saving||!currentScope()||hasUnsavedChanges()||!nativePercent||!nativeCap)return false;
+        const valid=(control,value)=>Number.isSafeInteger(value)&&value>=Number(control.min||0)&&value<=Number(control.max||Number.MAX_SAFE_INTEGER);
+        if(!valid(globalPercent,plan.percent)||!valid(globalCap,plan.cap))return false;
+        // Ready linked roles are already loaded by this manager. Do not scan or fetch another book.
+        const targets=plan.books.map(book=>byName.get(book.name));
+        if(targets.some(card=>!card))return false;
+        await Promise.all(targets.map(card=>card.loaded));
+        return alive&&!saving&&currentScope()&&!hasUnsavedChanges()&&targets.every((card,i)=>card.initial&&!card.loading&&card.name===plan.books[i].name&&byName.get(card.name)===card);
+    };
+    const recommendationValues=plan=>{
+        const values=Object.create(null);
+        for(const book of plan.books){const card=byName.get(book.name), mode=card.mode.value;
+            values[book.name]=mode==="fixed"?Number(card.budget.value).toLocaleString(stloDisplayLocale()):modeHasAmount(mode)?card.budget.value+"% ("+tr(mode==="percentage_context"?"Max context %":"Lorebook budget %",mode==="percentage_context"?"contextUnit":"wiUnit")+")":tr(mode==="ignore_budget"?"Ignore budget":"No individual limit",mode==="ignore_budget"?"ignoreBudget":"individualLimit");}
+        return {percent:globalPercent.valueAsNumber,cap:globalCap.valueAsNumber,total:calculateTotalWIBudget(Number(getMaxContextSize()),globalPercent.valueAsNumber,globalCap.valueAsNumber),books:values};
+    };
+    const stageRecommendation=plan=>{
+        globalPercent.value=String(plan.percent);globalCap.value=String(plan.cap);
+        for(const book of plan.books){const card=byName.get(book.name);card.mode.value="fixed";applyBudgetMode(card);card.budget.value=String(book.budget);card.values.set("fixed",card.budget.value);refreshCardDirty(card);}
+        previewGlobalBudget();
+    };
     const saveAll = async () => {
         if (saving || !saveEnabled || !currentScope()) return false;
         const globalEdits = nativeBudgetControls.filter(([control,native]) => native && control.value !== nativeBudgetValue(control));
@@ -3795,6 +3900,7 @@ function mountLorebookBudget(root, worldName = null, onChange = () => {}) {
     root.addEventListener('click', async event => {
         if (saving || !currentScope()) return;
         const button = event.target.closest?.('button');
+        if (button?.classList.contains('stlo-recommended')) { await onRecommend(); return; }
         if (button === add && !add.disabled && addPicker.value) addCard(addPicker.value,true);
         else if (button?.classList.contains('stlo-book-remove')) {
             const card = cardFor(button);
@@ -3847,7 +3953,7 @@ function mountLorebookBudget(root, worldName = null, onChange = () => {}) {
     updateChanges();
     refreshGlobalBudget();
     return {
-        openBook, hasUnsavedChanges, refreshGlobalBudget, save: saveAll, canSave: () => saveEnabled, isBusy: () => saving, isCurrent: currentScope,
+        openBook, hasUnsavedChanges, refreshGlobalBudget, prepareRecommendation, recommendationValues, stageRecommendation, save: saveAll, canSave: () => saveEnabled, isBusy: () => saving, isCurrent: currentScope,
         dispose() {
             persistIndex();
             alive = false;

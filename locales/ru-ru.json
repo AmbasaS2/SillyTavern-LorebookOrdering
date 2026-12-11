@@ -460,5 +460,21 @@
   "stlo.budget.percent": "Контекст (%)",
   "stlo.budget.cap": "Лимит (токены)",
   "stlo.budget.nativeHelp": "Сохранение настроек применяет эти значения к настройкам World Info в SillyTavern. Максимальный контекст определяется текущим пресетом RP.",
-  "stlo.budget.nativeUnavailable": "Нативные настройки World Info недоступны."
+  "stlo.budget.nativeUnavailable": "Нативные настройки World Info недоступны.",
+  "stlo.recommended.label": "Рекомендуемые настройки",
+  "stlo.recommended.help": "Рекомендация разработчика для длительного RP. После применения можно менять.",
+  "stlo.recommended.preview": "Проверьте значения. Применение подготавливает правки; Сохранить настройки записывает их.",
+  "stlo.recommended.changed": "Контекст, чат или книги изменились. Откройте менеджер заново.",
+  "stlo.recommended.busy": "Сначала сохраните или отмените текущие правки.",
+  "stlo.recommended.unavailable": "Контекст или настройки книг недоступны. Откройте менеджер заново.",
+  "stlo.recommended.customPrompt": "Свой промпт",
+  "stlo.recommended.scope": "Объём проверки",
+  "stlo.recommended.reading": "Метод чтения",
+  "stlo.recommended.jevNote": "Ограничения длины сняты. Подключение, активация персонажа, копии промптов и другие настройки сохраняются.",
+  "stlo.recommended.limits": "Бюджет World Info общий. Лимиты книг не резервируются; исключения и защита действуют.",
+  "stlo.recommended.worldHint": "Для других книг мира 10 000 токенов на книгу — необязательная отправная точка. Автоматических изменений нет.",
+  "stlo.recommended.apply": "Применить рекомендации",
+  "stlo.recommended.jevBlocked": "Сначала исправьте подключение Jev или несохранённые правки.",
+  "stlo.recommended.draft": "Рекомендации подготовлены. Нажмите Сохранить настройки.",
+  "stlo.recommended.already": "Рекомендуемые значения уже установлены."
 }

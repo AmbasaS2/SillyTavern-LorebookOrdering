@@ -460,5 +460,21 @@
   "stlo.budget.percent": "Contexto (%)",
   "stlo.budget.cap": "Límite (tokens)",
   "stlo.budget.nativeHelp": "Guardar configuración aplica estos valores a los ajustes de información del mundo de SillyTavern. El contexto máximo sigue el preajuste de RP actual.",
-  "stlo.budget.nativeUnavailable": "Los controles nativos de World Info no están disponibles."
+  "stlo.budget.nativeUnavailable": "Los controles nativos de World Info no están disponibles.",
+  "stlo.recommended.label": "Ajustes recomendados",
+  "stlo.recommended.help": "Recomendación del desarrollador para RP a largo plazo. Puedes modificarla después.",
+  "stlo.recommended.preview": "Revisa los valores. Aplicar prepara los cambios; Guardar ajustes los escribe.",
+  "stlo.recommended.changed": "Cambió el contexto, chat o libros. Reabre el gestor.",
+  "stlo.recommended.busy": "Guarda o descarta tus cambios primero.",
+  "stlo.recommended.unavailable": "Contexto o ajustes de libros no disponibles. Reabre el gestor.",
+  "stlo.recommended.customPrompt": "Prompt personalizado",
+  "stlo.recommended.scope": "Alcance de revisión",
+  "stlo.recommended.reading": "Método de lectura",
+  "stlo.recommended.jevNote": "Se quitan límites de longitud. Se conservan conexión, activación del personaje, copias de prompts y demás ajustes.",
+  "stlo.recommended.limits": "El presupuesto World Info es compartido. Los límites por libro no son reservas; siguen las excepciones y protecciones.",
+  "stlo.recommended.worldHint": "Para otros libros del mundo, 10.000 tokens por libro es un punto de partida opcional. No se cambian automáticamente.",
+  "stlo.recommended.apply": "Aplicar recomendaciones",
+  "stlo.recommended.jevBlocked": "Resuelve la conexión Jev o los cambios sin guardar primero.",
+  "stlo.recommended.draft": "Recomendación preparada. Pulsa Guardar ajustes.",
+  "stlo.recommended.already": "Los valores recomendados ya están establecidos."
 }

@@ -460,5 +460,21 @@
   "stlo.budget.percent": "Konteks (%)",
   "stlo.budget.cap": "Batas (token)",
   "stlo.budget.nativeHelp": "Simpan Pengaturan menerapkan nilai ini ke pengaturan World Info SillyTavern. Konteks maksimum mengikuti preset RP saat ini.",
-  "stlo.budget.nativeUnavailable": "Kontrol World Info bawaan tidak tersedia."
+  "stlo.budget.nativeUnavailable": "Kontrol World Info bawaan tidak tersedia.",
+  "stlo.recommended.label": "Pengaturan yang disarankan",
+  "stlo.recommended.help": "Rekomendasi pengembang untuk RP jangka panjang. Bebas diubah setelah diterapkan.",
+  "stlo.recommended.preview": "Tinjau nilai. Terapkan menyiapkan perubahan; Simpan pengaturan menyimpannya.",
+  "stlo.recommended.changed": "Konteks, obrolan, atau buku berubah. Buka ulang pengelola.",
+  "stlo.recommended.busy": "Simpan atau batalkan edit yang ada dahulu.",
+  "stlo.recommended.unavailable": "Konteks atau pengaturan buku tidak tersedia. Buka ulang pengelola.",
+  "stlo.recommended.customPrompt": "Prompt khusus",
+  "stlo.recommended.scope": "Cakupan tinjauan",
+  "stlo.recommended.reading": "Metode baca",
+  "stlo.recommended.jevNote": "Batas panjang teks dihapus. Koneksi, aktivasi karakter, salinan prompt, dan pengaturan lainnya dipertahankan.",
+  "stlo.recommended.limits": "Anggaran World Info dibagi bersama. Batas buku bukan jatah cadangan; pengecualian dan perlindungan tetap berlaku.",
+  "stlo.recommended.worldHint": "Untuk buku dunia lainnya, 10.000 token per buku adalah titik awal opsional. Tidak diubah otomatis.",
+  "stlo.recommended.apply": "Terapkan rekomendasi",
+  "stlo.recommended.jevBlocked": "Selesaikan koneksi Jev atau edit belum tersimpan dahulu.",
+  "stlo.recommended.draft": "Rekomendasi disiapkan. Tekan Simpan pengaturan.",
+  "stlo.recommended.already": "Nilai rekomendasi sudah diatur."
 }

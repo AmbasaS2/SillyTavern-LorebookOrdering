@@ -460,5 +460,21 @@
   "stlo.budget.percent": "コンテキスト (%)",
   "stlo.budget.cap": "予算上限 (トークン)",
   "stlo.budget.nativeHelp": "設定を保存すると、SillyTavernのワールド情報設定に反映されます。最大コンテキストは現在のRPプリセットに従います。",
-  "stlo.budget.nativeUnavailable": "標準のWorld Info設定を利用できません。"
+  "stlo.budget.nativeUnavailable": "標準のWorld Info設定を利用できません。",
+  "stlo.recommended.label": "推奨設定",
+  "stlo.recommended.help": "開発者が長期RPに推奨する設定です。適用後も自由に変更できます。",
+  "stlo.recommended.preview": "変更値を確認してください。適用は編集値の準備のみで、設定保存で反映されます。",
+  "stlo.recommended.changed": "コンテキスト、チャットまたは指定ブックが変わりました。管理画面を開き直してください。",
+  "stlo.recommended.busy": "既存の編集を保存または破棄してから適用してください。",
+  "stlo.recommended.unavailable": "コンテキストまたは対象ブックの設定を確認できません。管理画面を開き直してください。",
+  "stlo.recommended.customPrompt": "カスタムプロンプト",
+  "stlo.recommended.scope": "レビュー範囲",
+  "stlo.recommended.reading": "読み取り方式",
+  "stlo.recommended.jevNote": "本文の長さ制限を解除します。接続、キャラクター別の有効化、プロンプトのコピーなどは維持します。",
+  "stlo.recommended.limits": "World Info予算は共有されます。ブック上限は予約枠ではなく、既存の除外・保護規則も適用されます。",
+  "stlo.recommended.worldHint": "他の世界観ブックは1冊10,000トークンを目安にできます。自動変更はしません。",
+  "stlo.recommended.apply": "推奨設定を適用",
+  "stlo.recommended.jevBlocked": "Jev接続または未保存の編集を解決してから適用してください。",
+  "stlo.recommended.draft": "推奨値を準備しました。設定保存で反映します。",
+  "stlo.recommended.already": "すでに推奨値に設定されています。"
 }
