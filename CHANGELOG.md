@@ -1,5 +1,9 @@
 # 📚 Lorebook Ordering - Version History
 
+## 2.2.4-ambasa.40
+
+- Add Cautious selection between Strict and Balanced. The new built-in prompt includes essential lore and clearly useful details for the imminent reply, while skipping general scene enrichment. Existing presets, the Balanced default, custom prompts, independent Bonus behavior and all token budgets stay unchanged.
+
 ## 2.2.4-ambasa.36
 
 - Open debug logs in a native SillyTavern popup instead of expanding the settings panel.
