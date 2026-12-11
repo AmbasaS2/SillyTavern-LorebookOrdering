@@ -7,7 +7,7 @@ export const RECOMMENDED_WORLD_CAP=10000;
 export function makeRecommendedPlan({contextSize,total,scope,chatId,roles,linked,jev}) {
     if(!Number.isFinite(contextSize)||contextSize<=0||!Number.isSafeInteger(total)||total<=0)return null;
     const books=[];
-    if(roles?.chatKey&&roles?.avatar&&roles.nexus!==roles.memory){
+    if(roles?.chatKey&&roles?.avatar&&scope==="character:"+roles.avatar&&roles.nexus!==roles.memory){
         for(const role of ["nexus","memory"]){
             const name=roles[role];
             if(typeof name==="string"&&name&&linked.has(name))books.push({role,name,budget:RECOMMENDED_MEMORY_CAP});

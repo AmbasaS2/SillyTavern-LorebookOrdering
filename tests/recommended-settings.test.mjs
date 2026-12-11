@@ -18,4 +18,6 @@ test("only ready linked roles from the companion; chat and context changes inval
  assert.equal(sameRecommendedPlan(plan,makeRecommendedPlan({...base,roles})),true);
  for(const changed of [{chatId:"other"},{contextSize:64000,total:12800},{roles:{...roles,chatKey:"other"}},{roles:{...roles,nexus:"world"}}])assert.equal(sameRecommendedPlan(plan,makeRecommendedPlan({...base,roles,...changed})),false);
  assert.deepEqual(makeRecommendedPlan({...base,roles:{...roles,nexus:"unlinked"}}).books,[{role:"memory",name:"y",budget:6000}]);
+ assert.deepEqual(makeRecommendedPlan({...base,roles:{...roles,avatar:"other"}}).books,[]);
+ assert.deepEqual(makeRecommendedPlan({...base,scope:"group:123",roles}).books,[]);
 });

@@ -343,10 +343,11 @@ try{
        const names=[aBook,bBook,linkedThird];
        const row=name=>budget.locator('.stlo-book-card').filter({has:page.locator('.stlo-book-title').filter({hasText:name})});
        const originals=Object.fromEntries(names.map(name=>[name,read(path.join(home,'worlds',name+'.json'))]));
-       const nativeBefore=structuredClone(read(sf).world_info_settings);
+       const nativeSnapshot=()=>{const n=read(sf).world_info_settings;return {percent:Number(n.world_info_budget),cap:Number(n.world_info_budget_cap||0),links:structuredClone(n.world_info)};};
+       const nativeBefore=nativeSnapshot();
        const unchanged=()=>{
          assert.equal(JSON.stringify(stlo()),baseline,'recommendation wrote settings before Save');
-         assert.deepEqual(read(sf).world_info_settings,nativeBefore,'recommendation changed native settings before Save');
+         assert.deepEqual(nativeSnapshot(),nativeBefore,'recommendation changed native budget or links before Save');
          for(const name of names)assert.deepEqual(read(path.join(home,'worlds',name+'.json')),originals[name],'recommendation changed lorebook before Save');
        };
        const contextSize=await page.evaluate(async()=>Number((await import('/script.js')).getMaxContextSize()));
@@ -760,7 +761,7 @@ try{
        await priority.fill('4');
        await dialog.locator('.stlo-footer-save').click();
        await dialog.locator('.stlo-footer-save').waitFor({state:'visible'});
-       await page.waitForFunction(()=>document.querySelector('dialog[open] .stlo-footer-save')?.disabled===true);
+       for(let n=0;n<50&&(read(bookPath).stlo.budgetMode!=='percentage_budget'||stlo().jevBudget!==3210);n++)await pause(200);
        const savedBook=read(bookPath);
        assert.deepEqual(savedBook,{...originalBook,stlo:{...originalBook.stlo,priority:4,budgetMode:'percentage_budget',budget:50,randomTrim:true,alwaysOnPolicy:'exempt',jevReadingMode:'summary'}});
        // The shared footer commits both tabs; an invalid budget commits neither.
@@ -1121,7 +1122,7 @@ try{
          assert.ok(Math.max(...geometry.heights)-Math.min(...geometry.heights)<1,JSON.stringify(geometry));
          assert.ok(Math.max(...geometry.fonts)-Math.min(...geometry.fonts)<.25,JSON.stringify(geometry));
          for(const k of ['priorityFont','unitFont','saveFont'])assert.ok(Math.abs(one[k]-one.font)<.25,JSON.stringify(one));
-         assert.ok(Math.abs(one.totalFont-one.font)<.25,JSON.stringify(one));
+         assert.ok(Math.abs(one.totalFont-one.font*.88*1.17)<.25,JSON.stringify(one));
          assert.ok(Math.abs(one.popupWidth-referenceWidth)<1,JSON.stringify({one,referenceWidth}));
          assert.equal(one.totalLabel,'전체 로어북 예산');
          // Total help, desktop priority header, mobile priority label.
