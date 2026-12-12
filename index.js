@@ -1523,6 +1523,7 @@ async function openStloSettings(initialTab = 'budget', worldName = null) {
             }
             stagedRecommendation=null;
             showTab(previousTab);
+            toastr.success(translate('Settings saved.', 'stlo.jev.settingsSaved'), slothToastTitle());
         } finally {
             footerSaving = false;
             syncFooter();
@@ -3183,7 +3184,6 @@ With two-stage reading, only the first pass is estimated.</small>
             promptUi.render();
         }
         refresh();
-        toastr.success(tr('Settings saved.', 'settingsSaved'), slothToastTitle());
         return true;
     };
     refresh();
@@ -3856,7 +3856,6 @@ function mountLorebookBudget(root, worldName = null, onChange = () => {}, onReco
                 control.value = nativeBudgetValue(control);
             }
             refreshGlobalBudget();
-            toastr.success(translate('Settings saved.', 'stlo.jev.settingsSaved'), slothToastTitle());
             return true;
         } finally {
             persistIndex();
