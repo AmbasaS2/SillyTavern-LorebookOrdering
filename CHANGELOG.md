@@ -346,3 +346,7 @@
 ---
 
 *This version history is maintained alongside active development. For the most up-to-date features and configuration options, see the main [README](README.md).*
+
+## 2026-12-12 — Optional Memory Books integration (development)
+
+STLOMemoryBudget v1 receives verified Memory and Nexus names when enabled in Memory Books. Use only linked roles in the existing recommendation plan. An explicit budget or mode, even a default, prevents assignment. Save the per-book memoryBudgetApplied marker with the budget and preserve it on reset. No global, Jev or unrelated writes. Isolated ST verified first application, preservation and duplicate replay. No new polling or storage outside book metadata.

@@ -1,5 +1,9 @@
 # Lorebook Ordering (Sloth) · STLO
 
+In Memory Books, you can enable recommended budgets once per unconfigured Memory or Nexus book after saving.
+
+메모리북에서 **STLO 권장 설정 자동 적용**을 켜면 다음 수집을 저장할 때 예산이 지정되지 않은 기억 전용 로어북에 한 번만 적용합니다.
+
 A fork of [SillyTavern-LorebookOrdering by Aiko Hanasaki](https://github.com/aikohanasaki/SillyTavern-LorebookOrdering). Manage lorebook priorities, token budgets, character-specific settings and optional Jev recall.
 
 **[English guide](https://ambasas2.github.io/en/lorebook-ordering.html) | [한국어 사용 설명서](https://ambasas2.github.io/ko/lorebook-ordering.html)**
