@@ -1376,6 +1376,7 @@ function setupEventHandlers() {
     try{installMemoryMetricsBridge();}catch(error){stloDebug('Optional metrics bridge:',error);}
     // Optional, event-driven UI contract; no companion dependency or polling.
     globalThis.STLOTopBar=Object.freeze({sync:syncJevTopBar});
+    globalThis.STLOMemoryBudget=Object.freeze({apiVersion:1,onMemoriesSaved:applyMemoryBookBudgets});
 
     // Track for cleanup
     eventListeners.push(
@@ -2557,14 +2558,45 @@ async function rebindSavedWorldEditor(worldName, persisted) {
     }
 }
 
-async function setLorebookSettings(worldName, settings, original = null) {
+// A stored default may have been chosen explicitly. Only absence is safe.
+function unassignedBudget(meta) {
+    return meta === undefined || (meta && typeof meta==='object' && !Array.isArray(meta) &&
+        !['budget','budgetMode','memoryBudgetApplied'].some(key=>Object.hasOwn(meta,key)));
+}
+
+async function applyMemoryBookBudgets(saved) {
+    const verified=[];
+    const companion=globalThis.STMBSlothBudget;
+    if (!companion?.enabled?.('applyStloBudget') || stloSettingsDialog) return verified;
+    const candidates=['nexus','memory'].filter(role=>saved?.[role] && unassignedBudget(getCachedLorebook(saved[role])?.[EXTENSION_NAME]));
+    if (!candidates.length) return verified;
+    const roles=readSlothBudgetRoles(companion);
+    if (!roles || roles.memory!==saved.memory || roles.nexus!==saved.nexus) return verified;
+    const {scope,linked}=getManagerBookContext();
+    const contextSize=Number(getMaxContextSize());
+    const plan=makeRecommendedPlan({scope,linked,contextSize,roles,chatId:getCurrentChatId(),jev:false,
+        total:calculateTotalWIBudget(contextSize,RECOMMENDED_BUDGET_PERCENT,RECOMMENDED_BUDGET_CAP)});
+    for(const {role,name,budget} of plan?.books??[]){
+        if(!candidates.includes(role))continue;
+        const current=()=>!stloSettingsDialog && companion.enabled('applyStloBudget') &&
+            getCurrentChatId()===plan.chatId && readSlothBudgetRoles(companion)?.[role]===name;
+        if(!current())break;
+        const patch=await setLorebookSettings(name,{budgetMode:'fixed',budget,memoryBudgetApplied:true},null,current);
+        if(patch && typeof patch==='object')verified.push({name,patch});
+    }
+    return verified;
+}
+
+async function setLorebookSettings(worldName, settings, original = null, automatic = null) {
     return withSlothLorebookWriteLane(worldName, async () => {
         let optimistic;
         try {
             if (!world_names.includes(worldName)) throw Error('Lorebook is no longer available.');
             // Read only after the shared lane is acquired; never overwrite a
             // pending native editor change with an older disk snapshot.
+            if(automatic && (!automatic() || !unassignedBudget(getCachedLorebook(worldName)?.[EXTENSION_NAME])))return false;
             const loaded = await readLorebookSettingsFile(worldName);
+            if(automatic && (!automatic() || !unassignedBudget(loaded[EXTENSION_NAME])))return false;
             if (!world_names.includes(worldName)) throw Error('Lorebook is no longer available.');
             if (worldInfoCache.has(worldName) && !equalBookSetting(worldInfoCache.get(worldName), loaded)) {
                 throw Error('Lorebook changed in another editor. Save or reload it before retrying.');
@@ -2582,7 +2614,9 @@ async function setLorebookSettings(worldName, settings, original = null) {
                 return false;
             }
             const worldData = { ...loaded };
-            if (reset) delete worldData[EXTENSION_NAME];
+            // Reset must not opt the book back into the first-collection action.
+            if (reset && existing.memoryBudgetApplied===true) worldData[EXTENSION_NAME]={memoryBudgetApplied:true};
+            else if (reset) delete worldData[EXTENSION_NAME];
             else worldData[EXTENSION_NAME] = { ...existing, ...settings };
             optimistic = structuredClone(worldData);
             // Native saveWorldInfo(..., true) cancels ST's shared debounced
@@ -2606,10 +2640,14 @@ async function setLorebookSettings(worldName, settings, original = null) {
             // Rebind only the selected native editor. A normal refresh would
             // keep its old closure and a later native write could undo STLO.
             await rebindSavedWorldEditor(worldName, persisted);
-            return true;
+            return automatic ? {[EXTENSION_NAME]:persisted[EXTENSION_NAME]} : true;
         } catch (error) {
             if (optimistic && worldInfoCache.has(worldName) && equalBookSetting(worldInfoCache.get(worldName), optimistic)) {
                 worldInfoCache.delete(worldName);
+            }
+            if (automatic) {
+                slothDebug.error('budget.memory.failed',error);
+                return false;
             }
             typeof slothDebug !== "undefined" && slothDebug.record('budget.save.failed', null, 'error');
             console.error('🦥 STLO', '[STLO] Error saving or verifying lorebook settings:', worldName, error);
