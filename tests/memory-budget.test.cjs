@@ -7,7 +7,7 @@ test('scope and explicit defaults are protected, failures can retry, marked book
     let calls=0,enabled=true;
     const ctx={STMBSlothBudget:{enabled:()=>enabled},stloSettingsDialog:null,getCachedLorebook:n=>books[n],
         EXTENSION_NAME:'stlo',readSlothBudgetRoles:()=>roles,getManagerBookContext:()=>({}),getMaxContextSize:()=>8192,
-        getCurrentChatId:()=>1,calculateTotalWIBudget:()=>4096,RECOMMENDED_BUDGET_PERCENT:1,RECOMMENDED_BUDGET_CAP:2,
+        getCurrentChatId:()=>1,calculateTotalWIBudget:()=>4096,world_names:["M","N"],
         makeRecommendedPlan:()=>({chatId:1,books:[{role:'memory',name:'M',budget:32},{role:'nexus',name:'N',budget:64}]}),
         setLorebookSettings:async(name,value,_,guard)=>{assert.ok(guard());if(++calls===1)return false;books[name].stlo=value;return books[name]}};
     vm.runInNewContext(source.slice(source.indexOf('function unassignedBudget'),source.indexOf('async function setLorebookSettings')),ctx);

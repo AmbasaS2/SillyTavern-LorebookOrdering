@@ -474,7 +474,7 @@
   "stlo.recommended.reading": "Méthode de lecture",
   "stlo.recommended.jevNote": "Jev lit les messages et le lore sans limite de caractères. Le prompt Équilibré est sélectionné ; les prompts enregistrés, la connexion et l’activation sont conservés.",
   "stlo.recommended.limits": "Le plafond d’un livre est un maximum. Le budget total restant peut servir aux autres livres. Les protections et exemptions sont conservées.",
-  "stlo.recommended.worldHint": "Pour les autres livres du monde, essayez 10 000 tokens par livre si nécessaire.",
+  "stlo.recommended.worldHint": "Si Nexus et Memory sont liés à ce personnage, le budget conseillé est de 20 % avec un plafond de 22 000 jetons et 6 000 par livre lié. Sinon, 10 % et 10 000 maximum, sans modifier les budgets individuels.",
   "stlo.recommended.apply": "Appliquer les recommandations",
   "stlo.recommended.jevBlocked": "Résolvez la connexion Jev ou les modifications non enregistrées.",
   "stlo.recommended.draft": "Recommandations préparées. Cliquez sur Enregistrer.",

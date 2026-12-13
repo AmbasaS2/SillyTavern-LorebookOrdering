@@ -19,7 +19,7 @@ import { readSecretState } from '../../../secrets.js';
 import { SlashCommand } from '../../../slash-commands/SlashCommand.js';
 import { SlashCommandParser } from '../../../slash-commands/SlashCommandParser.js';
 import { ARGUMENT_TYPE, SlashCommandArgument } from '../../../slash-commands/SlashCommandArgument.js';
-import { RECOMMENDED_BUDGET_PERCENT, RECOMMENDED_BUDGET_CAP, makeRecommendedPlan, sameRecommendedPlan, readSlothBudgetRoles } from './stloRecommendedSettings.mjs';
+import { makeRecommendedPlan, sameRecommendedPlan, readSlothBudgetRoles } from './stloRecommendedSettings.mjs';
 import { applyJevRecall, fitJevRecall, getJevProfileConnection, getStoredTypeSafeJevConnection, saveJevDirectKey, jevEntryKey, normalizeJevBudget, prepareJevRecall, requestJevRecall, getJevWorlds, normalizeJevOptions, planJevRequests, planJevRequestsForConnection, splitJevBatch, rankJevDecisions, JEV_PRESETS, isJevCandidate, selectAdaptiveJevMode, DEFAULT_JEV_ADAPTIVE_THRESHOLD, createAdaptiveCueCache, coverAdaptiveJevCandidates, applyJevExcerpts, createAdaptivePlanCache, estimateAdaptiveJevPlan, routeAdaptiveJevEstimate, withJevBookReadingModes, createJevDecisionCache, buildJevDecisionKey } from './jevRecall.mjs';
 
 import { createJevPromptLibrary, mountJevPromptLibrary } from './jevPromptLibrary.mjs';
@@ -1558,7 +1558,7 @@ async function openStloSettings(initialTab = 'budget', worldName = null) {
         const {scope,linked}=getManagerBookContext();
         const roles=readSlothBudgetRoles(globalThis.STMBSlothBudget);
         return makeRecommendedPlan({contextSize,scope,linked,chatId:getCurrentChatId(),roles,jev:HAS_WORLDINFO_SCAN_DONE,
-            total:calculateTotalWIBudget(contextSize,RECOMMENDED_BUDGET_PERCENT,RECOMMENDED_BUDGET_CAP)});
+            available:world_names,calculateTotal:calculateTotalWIBudget});
     }
     async function openRecommendedSettings() {
         if(!active||recommendationBusy||footerSaving||closePrompt)return;
@@ -1580,7 +1580,7 @@ async function openStloSettings(initialTab = 'budget', worldName = null) {
             const helpBody=reportNode(help,"div","stlo-recommend-help-body");
             if(plan.jev)reportNode(helpBody,"p","",recommendText("Jev reads messages and lore without a character limit. The built-in Balanced prompt is selected; saved custom prompts, connection and on/off settings are kept.","jevNote"));
             reportNode(helpBody,"p","",recommendText("A book can use up to its cap; unused total budget is available to other books. Existing protection and budget exemptions stay.","limits"));
-            reportNode(helpBody,"p","",recommendText("Try 10,000 tokens per other world-lore book if needed. These books are not changed automatically.","worldHint"));
+            reportNode(helpBody,"p","",recommendText("With both Nexus and Memory linked to this character, use 20% up to 22,000 tokens and 6,000 per linked book. Otherwise use 10% up to 10,000 and keep individual budgets.","worldHint"));
             reportNode(panel,"p","stlo-recommend-caption",recommendText("After applying, press Save Settings.","preview"));
             const row=(label,value)=>{const line=reportNode(panel,"div","stlo-recommend-preview-row");reportNode(line,"span","",label);reportNode(line,"strong","",value);};
             const num=n=>Number(n).toLocaleString(stloDisplayLocale());
@@ -2603,7 +2603,7 @@ async function applyMemoryBookBudgets(saved) {
     const {scope,linked}=getManagerBookContext();
     const contextSize=Number(getMaxContextSize());
     const plan=makeRecommendedPlan({scope,linked,contextSize,roles,chatId:getCurrentChatId(),jev:false,
-        total:calculateTotalWIBudget(contextSize,RECOMMENDED_BUDGET_PERCENT,RECOMMENDED_BUDGET_CAP)});
+        available:world_names,calculateTotal:calculateTotalWIBudget});
     for(const {role,name,budget} of plan?.books??[]){
         if(!candidates.includes(role))continue;
         const current=()=>!stloSettingsDialog && companion.enabled('applyStloBudget') &&

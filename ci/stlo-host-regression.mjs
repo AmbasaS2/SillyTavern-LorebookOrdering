@@ -352,12 +352,18 @@ try{
        };
        const contextSize=await page.evaluate(async()=>Number((await import('/script.js')).getMaxContextSize()));
        const effective=Math.min(22000,Math.round(contextSize*.2));
+       const ordinary=Math.min(10000,Math.round(contextSize*.1));
+       const checkOrdinary=async()=>{
+         const values=await preview.locator('.stlo-recommend-preview-row strong').allTextContents();
+         assert.deepEqual(values.map(v=>v.split('→').at(-1).replace(/[^0-9]/g,'')),['10','10000',String(ordinary),String(ordinary)]);
+       };
        assert.ok(effective>0);
        await page.locator('#stlo_budget_menu_item').evaluate(button=>button.click());
        for(const name of names)await row(name).locator('.stlo-book-priority input').waitFor({state:'visible'});
        let extraBookReads=0;
        page.on('request',req=>{if(new URL(req.url()).pathname==='/api/worldinfo/get')extraBookReads++;});
        await button.click();await preview.waitFor();
+       await checkOrdinary();
        for(const name of names)assert.ok(!(await preview.innerText()).includes(name),'standalone guessed book roles');
        await preview.locator('.popup-button-cancel').click();await preview.waitFor({state:'hidden'});
        assert.equal(await save.isDisabled(),true);unchanged();
@@ -424,7 +430,24 @@ try{
        const calls=await page.evaluate(()=>window.recommendCalls);
        await dialog.locator('.popup-button-ok').click();await dialog.waitFor({state:'hidden'});
        await pause(400);assert.equal(await page.evaluate(()=>window.recommendCalls),calls);
-       result.recommendation={effective,companionCalls:calls,standaloneCancel:true,staleScopeBlocked:true,unchangedOtherBook:true};
+       const postBooks=names.map(name=>digest(path.join(home,'worlds',name+'.json')));
+       await page.evaluate(()=>{window.fixtureRoles={};});
+       await page.locator('#stlo_budget_menu_item').evaluate(button=>button.click());
+       await button.click();await preview.waitFor();await checkOrdinary();
+       await preview.locator('.popup-button-cancel').click();await preview.waitFor({state:'hidden'});
+       await page.evaluate(({avatar,aBook})=>{window.fixtureRoles={avatar,chatKey:'fixture-chat',nexus:aBook,memory:'Missing'};},{avatar,aBook});
+       await button.click();await preview.waitFor();await checkOrdinary();
+       await preview.locator('.popup-button-ok').click();await preview.waitFor({state:'hidden'});
+       assert.equal(await budget.locator('[data-stlo-global-percent]').inputValue(),'10');
+       assert.equal(await budget.locator('[data-stlo-global-cap]').inputValue(),'10000');
+       assert.equal(nativeSnapshot().percent,20);assert.equal(nativeSnapshot().cap,22000);
+       await save.click();
+       for(let n=0;n<50&&stlo().jevBudget!==ordinary;n++)await pause(200);
+       assert.equal(stlo().jevBudget,ordinary);
+       assert.equal(nativeSnapshot().percent,10);assert.equal(nativeSnapshot().cap,10000);
+       assert.deepEqual(names.map(name=>digest(path.join(home,'worlds',name+'.json'))),postBooks);
+       await dialog.locator('.popup-button-ok').click();await dialog.waitFor({state:'hidden'});
+       result.recommendation={ordinary,effective,companionCalls:calls,standaloneCancel:true,staleScopeBlocked:true,unchangedOtherBook:true};
        assert.equal(result.decisions.length,0);assert.equal(result.rp.length,0);assert.equal(result.errors.length,0);
        baseline=JSON.stringify(stlo());
      }else if(caseId==='direct'){
