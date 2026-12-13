@@ -51,7 +51,7 @@ export function createTokenLedger({maxEntries=2048,maxChars=2000000}={}){
         async measure(d,measure,isStillValid=()=>true){
             const key=descriptor(d);
             if(key===null||typeof measure!=='function'||!isStillValid())return null;
-            const existing=find(d);
+            const existing=buckets.get(key)?.get(d.text);
             if(existing){const value=await existing.promise;return isStillValid()?value:null;}
             if(d.text.length>maxChars||maxEntries<1){
                 try{const value=await measure();return isStillValid()&&validCount(value)&&!(value===0&&d.text.trim())?value:null;}catch{return null;}

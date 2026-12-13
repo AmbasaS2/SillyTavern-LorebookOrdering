@@ -3,6 +3,8 @@ import { withSlothLorebookWriteLane } from './slothWriteLane.js';
 import { selectedNativeWorld, rebindNativeWorldAfterWrite } from './native-editor-sync.js';
 import { event_types, eventSource } from '../../../events.js';
 import { getTokenCountAsync } from '../../../tokenizers.js';
+import { selected_group } from '../../../group-chats.js';
+import { oai_settings } from '../../../openai.js';
 import * as stloTokenizers from '../../../tokenizers.js';
 import { getStringHash, getCharaFilename } from '../../../utils.js';
 import { extension_settings, getContext } from '../../../extensions.js';
@@ -161,21 +163,34 @@ function currentJevReport() {
 }
 // Only share a known, stable host tokenizer identity. Remote/dynamic or
 // unavailable tokenizer identities fail closed (ordinary STLO still works).
-function metricsTokenizer(){
+function metricsTokenizer(owner=metricsCurrent){
     try{
         if(typeof main_api!=='string'||typeof stloTokenizers==='undefined')return null;
         if(main_api==='openai'){
             const model=stloTokenizers.getTokenizerModel?.();
-            return typeof model==='string'&&model?'st-1:openai:'+JSON.stringify([getContext()?.chatCompletionSettings?.chat_completion_source??null,model,power_user.tokenizer??null]):null;
+            if(typeof model!=='string'||!model)return null;
+            // Read live ST bindings even across awaits. Only the encoded descriptor is reusable.
+            const source=(typeof oai_settings==='undefined'?getContext()?.chatCompletionSettings:oai_settings)?.chat_completion_source??null;
+            const configured=power_user.tokenizer??null;
+            const initial=owner?.tokenizerParts;
+            if(initial&&initial.source===source&&initial.model===model&&initial.configured===configured)return owner.tokenizer;
+            if(owner&&!Object.hasOwn(owner,'tokenizer'))owner.tokenizerParts={source,model,configured};
+            return 'st-1:openai:'+JSON.stringify([source,model,configured]);
         }
         const configured=Number(power_user.tokenizer);
         const resolved=configured===stloTokenizers.tokenizers?.BEST_MATCH?stloTokenizers.getTokenizerBestMatch?.(main_api):configured;
         return Number.isSafeInteger(resolved)&&resolved>0&&![6,9,10,99].includes(resolved)?'st-1:'+main_api+':'+resolved:null;
     }catch{return null;}
 }
-function metricsScope(){
-    const context=getContext();
-    return JSON.stringify([getCurrentChatId(),getJevCharacterAvatar(context),context.groupId??null,EXTENSION_STATE.currentSpeakingCharacter??null]);
+function metricsScope(owner=metricsCurrent){
+    const chat=getCurrentChatId();
+    const group=(typeof selected_group==='undefined'?getContext().groupId:selected_group)??null;
+    const avatar=group===null?characters?.[this_chid]?.avatar:undefined;
+    const speaker=EXTENSION_STATE.currentSpeakingCharacter??null;
+    const initial=owner?.scopeParts;
+    if(initial&&initial.chat===chat&&initial.group===group&&initial.avatar===avatar&&initial.speaker===speaker)return owner.scope;
+    if(owner&&!Object.hasOwn(owner,'scope'))owner.scopeParts={chat,group,avatar,speaker};
+    return JSON.stringify([chat,avatar,group,speaker]);
 }
 function currentMetrics(){
     try{return metricsCurrent&&metricsCurrent.scope===metricsScope()?metricsCurrent:null;}catch{return null;}
@@ -194,10 +209,12 @@ function canShareMetrics(m,tokenizer=metricsTokenizer()){
 function beginMetrics(run){
     // One latest generation ledger; history stores numeric snapshots only.
     metricsCurrent?.ledger.clear();
-    const scope=metricsScope();
+    const initial={};
+    const scope=metricsScope(initial);
+    const tokenizer=metricsTokenizer(initial);
     if(metricsHistory.length&&metricsHistory[0].scope!==scope)metricsHistory=[];
     const id=++metricsSerial;
-    const metrics={id,scope,handle:Object.freeze({id}),tokenizer:metricsTokenizer(),ledger:createTokenLedger(),
+    const metrics={...initial,id,scope,handle:Object.freeze({id}),tokenizer,ledger:createTokenLedger(),
         usage:createUsageTracker(),limits:new Map(),trims:new Map(),selected:new Map(),accepted:new Set(),
         activated:null,pending:null,localCounts:new WeakMap(),companionPending:new Map(),recallEnabled:false,active:false};
     metricsCurrent=metrics;
@@ -212,7 +229,7 @@ function archiveMetrics(run){
 function observeBudgetCount(m,entry,text,count,tokenizer){
     if(!m||currentMetrics()!==m||metricsTokenizer()!==tokenizer)return;
     if(Number.isSafeInteger(count)&&count>=0&&!(count===0&&text.trim()))
-        m.localCounts.set(entry,{text,count,tokenizer});
+        m.localCounts.set(entry,{text,count,tokenizer,world:entry.world,uid:entry.uid});
 }
 async function countWithLoreInsight(text,padding){
     const companion=globalThis.STWII?.loreTokenCountV1;
@@ -249,6 +266,9 @@ async function countBudgetEntry(entry, owner=jevGeneration){
     const tokenizer=metricsTokenizer();
     let count;
     if(canShareMetrics(m,tokenizer)){
+        // Reuse only an exact generation-local count. Budget admission still runs per ceiling.
+        const known=m.localCounts.get(entry);
+        if(known?.text===text&&known.tokenizer===tokenizer&&known.world===entry.world&&known.uid===entry.uid)return known.count;
         count=await m.ledger.measure({target:jevEntryKey(entry),text,tokenizer},()=>isCurrentJev(owner)?countWithLoreInsight(text):null,
             ()=>isCurrentJev(owner)&&currentMetrics()===m&&metricsTokenizer()===tokenizer);
         // An expired report handle must not turn a legitimate measurement
@@ -4774,11 +4794,13 @@ function registerPerLoopBudgetTrimmer() {
                     dropped++;
                 };
                 const orderDescending = (a, b) => (b.entry.order ?? 100) - (a.entry.order ?? 100);
-                const nativeOrder = (a,b) => (sourceRank.get(jevEntryKey(a.entry)) ?? Infinity)
-                    - (sourceRank.get(jevEntryKey(b.entry)) ?? Infinity) || orderDescending(a,b);
+                // Sort items are local to a single synchronous sort, not retained on lore entries.
+                const sortKey = item => item.sortKey ??= jevEntryKey(item.entry);
+                const nativeOrder = (a,b) => (sourceRank.get(sortKey(a)) ?? Infinity)
+                    - (sourceRank.get(sortKey(b)) ?? Infinity) || orderDescending(a,b);
                 const recallOrder = (a, b) => {
-                    const aRank = jev?.accepted.get(jevEntryKey(a.entry));
-                    const bRank = jev?.accepted.get(jevEntryKey(b.entry));
+                    const aRank = jev?.accepted.get(sortKey(a));
+                    const bRank = jev?.accepted.get(sortKey(b));
                     return (aRank ?? -1) - (bRank ?? -1) || orderDescending(a, b);
                 };
                 const sourceEntry = e => scanEntries.get(jevEntryKey(e)) ?? e;

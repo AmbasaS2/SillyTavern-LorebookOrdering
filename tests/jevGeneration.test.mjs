@@ -1124,3 +1124,27 @@ test('mixed Jev plan keeps oversized lore native and charges one request for the
     assert.equal(result.find(e=>e.uid===1).content.length,130000);
     assert.ok(result.find(e=>e.uid===2).content.startsWith('@@activate'));
 });
+
+test('generation identity reuses only the encoding of unchanged live host fields',()=>{
+    let encodes=0;
+    const ctx={selected_group:null,characters:[{avatar:'a.png'}],this_chid:0,main_api:'openai',
+        getCurrentChatId:()=> 'chat',EXTENSION_STATE:{currentSpeakingCharacter:0},
+        power_user:{tokenizer:1},oai_settings:{chat_completion_source:'first'},
+        stloTokenizers:{getTokenizerModel:()=> 'model'},metricsCurrent:{},
+        JSON:{stringify(value){encodes++;return JSON.stringify(value);}},
+        getContext(){throw Error('read live bindings directly');}};
+    runInNewContext(source.slice(source.indexOf('function metricsTokenizer('),source.indexOf('function currentMetrics('))+
+        'this.scope=metricsScope;this.token=metricsTokenizer;',ctx);
+    const m=ctx.metricsCurrent;
+    m.scope=ctx.scope();m.tokenizer=ctx.token();
+    for(let i=0;i<20;i++){
+        assert.equal(ctx.scope(),m.scope);
+        assert.equal(ctx.token(),m.tokenizer);
+    }
+    assert.equal(encodes,2);
+    ctx.characters[0].avatar='b.png';assert.notEqual(ctx.scope(),m.scope);
+    ctx.characters[0].avatar='a.png';ctx.selected_group='team';assert.notEqual(ctx.scope(),m.scope);
+    ctx.selected_group=null;ctx.EXTENSION_STATE.currentSpeakingCharacter=1;assert.notEqual(ctx.scope(),m.scope);
+    ctx.oai_settings.chat_completion_source='other';assert.notEqual(ctx.token(),m.tokenizer);
+    ctx.oai_settings.chat_completion_source='first';ctx.power_user.tokenizer=2;assert.notEqual(ctx.token(),m.tokenizer);
+});
