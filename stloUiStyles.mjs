@@ -582,8 +582,16 @@ export const popupStyles = `
             gap:6px; padding:8px; border:1px solid color-mix(in srgb,var(--stlo-settings-rule) 65%,transparent); border-radius:8px;
             background:color-mix(in srgb,var(--SmartThemeBodyColor,currentColor) 3%,transparent);
         }
-        .stlo-recommend-row { display:flex; gap:6px; align-items:center; justify-content:flex-start; }
-.stlo-recommend-row .stlo-recommended { width:auto; display:inline-flex; align-items:center; gap:5px; padding-inline:8px; }
+        .stlo-settings-header .stlo-recommend-row { flex-direction:row; width:auto; max-width:55%; gap:4px; align-items:center; }
+        .stlo-settings-header .stlo-recommend-row[hidden] { display:none; }
+        .stlo-settings-header .stlo-recommended { width:auto; min-width:0; display:inline-flex; align-items:center; gap:5px; padding-inline:8px; margin:0; }
+        .stlo-settings-header .stlo-recommended span { min-width:0; white-space:normal; word-break:keep-all; overflow-wrap:anywhere; }
+        @media (max-width: 480px) {
+            .stlo-settings .stlo-settings-header { gap:4px; }
+            .stlo-settings-header .stlo-settings-title { word-break:keep-all; }
+            .stlo-settings-header .stlo-recommended { padding-inline:4px; }
+            .stlo-settings-header .stlo-info > summary { width:16px; }
+        }
 .stlo-recommend-preview-row { display:flex; justify-content:space-between; align-items:baseline; gap:8px; padding-block:3px; }
 .stlo-recommend-preview-row > * { min-width:0; overflow-wrap:anywhere; }
 .stlo-recommend-preview-row strong { text-align:end; }

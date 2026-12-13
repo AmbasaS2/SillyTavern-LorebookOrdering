@@ -338,7 +338,7 @@ try{
      }else if(caseId==='recommended'){
        const dialog=page.locator('dialog[open]').filter({has:page.locator('#stlo-settings-title')});
        const budget=page.locator('#stlo-panel-budget'),jev=page.locator('#stlo-panel-jev');
-       const save=dialog.locator('.stlo-footer-save'),button=budget.locator('.stlo-recommended');
+       const save=dialog.locator('.stlo-footer-save'),button=dialog.locator('.stlo-settings-header .stlo-recommended');
        const preview=page.locator('dialog[open].stlo-popup-compact').filter({has:page.locator('.stlo-recommend-preview-row')});
        const names=[aBook,bBook,linkedThird];
        const row=name=>budget.locator('.stlo-book-card').filter({has:page.locator('.stlo-book-title').filter({hasText:name})});
@@ -364,9 +364,15 @@ try{
        page.on('request',req=>{if(new URL(req.url()).pathname==='/api/worldinfo/get')extraBookReads++;});
        await button.click();await preview.waitFor();
        await checkOrdinary();
+       assert.equal(await jev.locator(':scope > *').count(),0,'preview mounted Jev before approval');
        for(const name of names)assert.ok(!(await preview.innerText()).includes(name),'standalone guessed book roles');
        await preview.locator('.popup-button-cancel').click();await preview.waitFor({state:'hidden'});
        assert.equal(await save.isDisabled(),true);unchanged();
+       await page.locator('#stlo-tab-jev').click();
+       await button.click();await preview.waitFor();await checkOrdinary();
+       await preview.locator('.popup-button-cancel').click();await preview.waitFor({state:'hidden'});
+       assert.ok(await jev.isVisible());unchanged();
+       await page.locator('#stlo-tab-budget').click();
        await page.evaluate(({aBook,bBook,avatar})=>{
          window.recommendCalls=0;
          window.fixtureRoles={chatKey:'fixture-chat',avatar,nexus:aBook,memory:bBook};
@@ -1178,7 +1184,14 @@ try{
          assert.equal(one.totalLabel,'전체 로어북 예산');
          // Total help, desktop priority header, mobile priority label.
          assert.ok(one.helpCount>=3);
-         assert.equal(await budget.locator('.stlo-recommend-row .stlo-info').count(),1);
+         assert.equal(await page.locator('.stlo-settings-header .stlo-recommend-row .stlo-info').count(),1);
+         assert.equal(await budget.locator('.stlo-recommended').count(),0);
+         const header=page.locator('.stlo-settings-header');
+         assert.ok(await header.evaluate(el=>{
+           const rect=s=>el.querySelector(s).getBoundingClientRect();
+           const title=rect('.stlo-settings-title'),button=rect('.stlo-recommended'),debug=rect('.sloth-debug-icon-button');
+           return button.width>0&&title.right<=button.left&&button.right<=debug.left&&el.scrollWidth<=el.clientWidth+1;
+         }));
          assert.equal(one.visibleHint,false);
          assert.ok(one.totalGap>=0&&one.totalGap<24,JSON.stringify(one));
          await budget.locator('.stlo-manager-total-row .stlo-info summary').click();

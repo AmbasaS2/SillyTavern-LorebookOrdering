@@ -1501,6 +1501,10 @@ async function openStloSettings(initialTab = 'budget', worldName = null) {
     const header = reportNode(root, 'div', 'stlo-settings-header');
     const title = reportNode(header, 'h3', 'stlo-settings-title', slothToastTitle());
     title.id = 'stlo-settings-title';
+    const recommendRow = reportNode(header, 'div', 'stlo-modal-ui stlo-recommend-row');
+    recommendRow.innerHTML = `<button type="button" class="menu_button stlo-recommended"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i><span data-i18n="stlo.recommended.label">Recommended settings</span></button>${infoHelp('stlo.recommended.help', 'Developer-recommended settings for long-term RP. You can change them freely after applying.')}`;
+    applyStloLocale(recommendRow);
+    recommendRow.querySelector('.stlo-recommended').onclick = openRecommendedSettings;
     const tabs = reportNode(root, 'div', 'stlo-tabs');
     tabs.setAttribute('role', 'tablist');
     tabs.setAttribute('aria-labelledby', title.id);
@@ -1562,12 +1566,14 @@ async function openStloSettings(initialTab = 'budget', worldName = null) {
     }
     async function openRecommendedSettings() {
         if(!active||recommendationBusy||footerSaving||closePrompt)return;
-        const budget=views.get("budget")?.handle, jevView=views.get("jev");
-        const hasDraft=()=>pendingViews().length>0||budget?.isBusy?.()||jevView?.handle?.isBusy?.();
+        const budgetView=views.get("budget"), jevView=views.get("jev");
+        const hasDraft=()=>pendingViews().length>0||budgetView.handle?.isBusy?.()||jevView?.handle?.isBusy?.();
         const warn=(fallback,key)=>toastr.warning(recommendText(fallback,key),slothToastTitle());
-        if(!budget||hasDraft()){warn("Save or discard your existing edits before applying recommendations.","busy");return;}
+        if(hasDraft()){warn("Save or discard your existing edits before applying recommendations.","busy");return;}
         recommendationBusy=true; syncFooter();
         try{
+            // A report-first visit can reach Jev without opening Budget.
+            const budget = budgetView.handle ??= mountLorebookBudget(budgetView.panel, null, syncFooter);
             const plan=currentRecommendation();
             if(!plan||!await budget.prepareRecommendation(plan)){warn("The current context or target book settings are unavailable. Reopen the manager and try again.","unavailable");return;}
             if(!active||hasDraft()||!sameRecommendedPlan(plan,currentRecommendation())){warn("Context, chat or assigned books changed. Reopen the manager and review recommendations again.","changed");return;}
@@ -1667,11 +1673,12 @@ async function openStloSettings(initialTab = 'budget', worldName = null) {
             previous.panel.hidden = true;
         }
         currentTab = tab;
+        recommendRow.hidden = tab === 'report';
         next.button.setAttribute('aria-selected', 'true');
         next.button.tabIndex = 0;
         next.panel.hidden = false;
         if (tab === 'budget') {
-            if (!next.handle) next.handle = mountLorebookBudget(next.panel, book, syncFooter, openRecommendedSettings);
+            if (!next.handle) next.handle = mountLorebookBudget(next.panel, book, syncFooter);
             else if (book) void next.handle.openBook(book);
             next.handle.refreshGlobalBudget?.();
         } else if (tab === 'jev') {
@@ -3446,7 +3453,7 @@ function openLorebookSettings(worldName = null) {
     return openStloSettings('budget', worldName);
 }
 
-function mountLorebookBudget(root, worldName = null, onChange = () => {}, onRecommend = () => {}) {
+function mountLorebookBudget(root, worldName = null, onChange = () => {}) {
     root.classList.add('stlo-modal-ui', 'stlo-book-manager');
     const context = getContext();
     const characterAvatar = getJevCharacterAvatar(context);
@@ -3523,7 +3530,6 @@ function mountLorebookBudget(root, worldName = null, onChange = () => {}, onReco
                 <label><span data-i18n="stlo.budget.cap">Budget cap (tokens)</span><input type="number" class="text_pole" data-stlo-global-cap min="0" max="65536" step="1" required></label>
                 <small data-stlo-global-status role="status" aria-live="polite"></small>
             </div>
-            <div class="stlo-recommend-row"><button type="button" class="menu_button stlo-recommended"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i><span data-i18n="stlo.recommended.label">Recommended settings</span></button>${infoHelp('stlo.recommended.help', 'Developer-recommended settings for long-term RP. You can change them freely after applying.')}</div>
         </div>
         <div class="stlo-book-list-heading stlo-book-row">
             <span data-i18n="stlo.manager.columnBook">Lorebook</span>
@@ -3986,7 +3992,6 @@ function mountLorebookBudget(root, worldName = null, onChange = () => {}, onReco
     root.addEventListener('click', async event => {
         if (saving || !currentScope()) return;
         const button = event.target.closest?.('button');
-        if (button?.classList.contains('stlo-recommended')) { await onRecommend(); return; }
         if (button === add && !add.disabled && addPicker.value) addCard(addPicker.value,true);
         else if (button?.classList.contains('stlo-book-remove')) {
             const card = cardFor(button);
