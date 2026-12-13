@@ -474,7 +474,7 @@
   "stlo.recommended.reading": "읽기 방식",
   "stlo.recommended.jevNote": "Jev가 메시지와 로어를 글자 수 제한 없이 읽습니다. 기본 균형 프롬프트로 변경하며, 저장한 사용자 프롬프트와 연결·사용 여부는 유지합니다.",
   "stlo.recommended.limits": "책별 예산은 최대 허용량입니다. 남은 전체 예산은 다른 로어북에서도 쓸 수 있습니다. 기존 예산 무시·상시 주입 보호 설정은 유지합니다.",
-  "stlo.recommended.worldHint": "다른 세계관 로어북은 필요에 따라 책당 10,000토큰 정도부터 설정해 보세요.",
+  "stlo.recommended.worldHint": "현재 캐릭터에 Nexus와 Memory가 모두 연결되면 컨텍스트 20%, 최대 22,000토큰과 두 책에 각각 6,000토큰을 권장합니다. 그 외에는 10%, 최대 10,000토큰을 권장하며 개별 예산은 유지합니다.",
   "stlo.recommended.apply": "권장 설정 적용",
   "stlo.recommended.jevBlocked": "Jev 연결 문제 또는 저장하지 않은 편집 내용을 해결한 뒤 권장 설정을 적용하세요.",
   "stlo.recommended.draft": "권장값이 준비되었습니다. 설정 저장을 눌러 적용하세요.",

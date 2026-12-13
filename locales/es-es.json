@@ -474,7 +474,7 @@
   "stlo.recommended.reading": "Método de lectura",
   "stlo.recommended.jevNote": "Jev lee mensajes y lore sin límite de caracteres. Se elige el prompt Equilibrado; se conservan los prompts guardados, la conexión y la activación.",
   "stlo.recommended.limits": "El límite de cada libro es un máximo. El presupuesto total libre puede usarse en otros libros. Se conservan las protecciones y excepciones.",
-  "stlo.recommended.worldHint": "Para otros libros del mundo, prueba 10.000 tokens por libro si lo necesitas.",
+  "stlo.recommended.worldHint": "Con Nexus y Memory vinculados al personaje, se recomienda un 20 % hasta 22.000 tokens y 6.000 para cada uno. En los demás casos, un 10 % hasta 10.000 sin cambiar los presupuestos individuales.",
   "stlo.recommended.apply": "Aplicar recomendaciones",
   "stlo.recommended.jevBlocked": "Resuelve la conexión Jev o los cambios sin guardar primero.",
   "stlo.recommended.draft": "Recomendación preparada. Pulsa Guardar ajustes.",
