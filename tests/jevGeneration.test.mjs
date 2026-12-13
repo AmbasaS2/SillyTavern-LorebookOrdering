@@ -1115,3 +1115,12 @@ test('outlet recall uses the same final scan budget, preserving constants and fu
     assert.equal(partial.report().partialApplied,0);
     assert.equal(partial.activated()[0].content,full.content);
 });
+
+test('mixed Jev plan keeps oversized lore native and charges one request for the rest', async()=>{
+    const h=harness({entries:[entry('A',1,'x'.repeat(130000)),entry('A',2,'lantern')]});
+    const result=await h.generate();
+    assert.equal(h.counters.jev,1);
+    assert.equal(h.report().unassessed,1);
+    assert.equal(result.find(e=>e.uid===1).content.length,130000);
+    assert.ok(result.find(e=>e.uid===2).content.startsWith('@@activate'));
+});

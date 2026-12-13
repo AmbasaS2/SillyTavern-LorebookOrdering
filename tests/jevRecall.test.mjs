@@ -1074,3 +1074,22 @@ test('named outlet candidates use normal Jev decisions and budget, preserve the 
     assert.equal(applyJevExcerpts(active,accepted,keys,new Map([[key,{source:longer.content,text:'shortened'}]])).applied,0);
     assert.equal(active.get(key),longer);
 });
+
+test('Jev preserves independent choices, leaves unresolved keys native and never ranks by confidence', async()=>{
+    const entries=[1,2,3,4].map(uid=>lore('A',uid,'letter'));
+    const worlds=new Set(['A']);
+    const prepared=prepareJevRecall(entries,worlds,[{mes:'silver letter'}]);
+    const answers={e1:{choice:' Include ',probabilities:{include:'0.7'}},e3:{choice:'skip'},e4:{choice:'include',probabilities:{include:20},confidence:1}};
+    const call=async()=>({ok:true,json:async()=>({choices:[{message:{content:'\x60\x60\x60json\n'+JSON.stringify({answers})+'\n\x60\x60\x60'}}]})});
+    const a=await requestJevRecall(prepared,connection,{},undefined,call,true);
+    assert.deepEqual(a.decisions.map(e=>e.score),[.7,null]);
+    assert.deepEqual(a.unresolved,[jevEntryKey(entries[1])]);
+    const ranked=rankJevDecisions(prepared,a.decisions);
+    const c=lore('A',10,'conditional',{constant:true,useProbability:true,probability:0});
+    const fit=async nativeBudgetScan=> (await fitJevRecall([...entries,c],worlds,ranked,{budget:10,worldInfoBudget:10,bookBudgets:new Map(),countTokens:async()=>9,activationContext:{nativeBudgetScan}})).size;
+    assert.equal(await fit(false),0);
+    assert.equal(await fit(true),1);
+    applyJevRecall(entries,worlds,new Map(ranked.map(k=>[k,true])),null,new Set(a.unresolved));
+    assert.deepEqual(entries.map(e=>e.uid),[1,2,4]);
+    assert.equal(entries[1].content,'letter');
+});
