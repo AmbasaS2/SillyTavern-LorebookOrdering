@@ -211,10 +211,10 @@ function markJevLongContext(batch) {
     if (!longContext && baseBatch===batch.baseBatch) return batch;
     return {...batch,...(longContext?{longContext:true}:{}),...(baseBatch?{baseBatch}:{})};
 }
-export function planJevRequestsForConnection(prepared, options, connection) {
+export function planJevRequestsForConnection(prepared, options, connection, unresolved) {
     return options?.requestMode==='single' && connection?.provider==='typesafe'
-        ? planJevRequests(prepared,JEV_LONG_CONTEXT_TARGET,JEV_LONG_CONTEXT_TARGET,true)
-        : planJevRequests(prepared);
+        ? planJevRequests(prepared,JEV_LONG_CONTEXT_TARGET,JEV_LONG_CONTEXT_TARGET,true,unresolved)
+        : planJevRequests(prepared,undefined,undefined,false,unresolved);
 }
 export function estimateJevTokens(text) {
     let tokens = 0;
@@ -665,18 +665,18 @@ function addJevBonusAssessment(batch, requestTarget, questionTarget) {
     return { ...batch, body: { ...batch.body, state }, sharedEstimate, estimatedTokens };
 }
 
-export function planJevRequests(prepared, requestTarget = JEV_REQUEST_TARGET, questionTarget = JEV_QUESTION_TARGET, allowLongContext = false) {
+export function planJevRequests(prepared, requestTarget = JEV_REQUEST_TARGET, questionTarget = JEV_QUESTION_TARGET, allowLongContext = false, unresolved) {
     if (!prepared) return [];
     const sharedEstimate=jevSharedCost(prepared.body.state);
     const costs = new Map();
     for (const [id, question] of Object.entries(prepared.body.questions)) {
         const cost=prepared.cachedCosts?.get(id)??jevQuestionCost(id,question);
-        costs.set(id, cost);
-        // Never silently cut a full candidate or shared recent context. All
-        // batches use identical context; stop before making any partial calls.
+        // Only callers that can retain native activation may isolate oversized questions.
         if (sharedEstimate + cost > questionTarget || sharedEstimate + cost > requestTarget) {
+            if (unresolved && prepared.candidates.size>1) { unresolved.add(prepared.candidates.get(id)); continue; }
             throw new JevInputLimitError('Jev shared context plus one lore entry exceeds the question input limit.');
         }
+        costs.set(id, cost);
     }
     // Keep the regular mode when all mandatory questions already fit.
     // Optional bonus/excerpt guidance alone must not trigger long context.
@@ -941,7 +941,7 @@ export function buildJevDecisionKey({prepared,entries,worlds,messages,options,sc
 
 export function rankJevDecisions(prepared, decisions) {
     const original = new Map([...prepared.candidates.values()].map((key, index) => [key, index]));
-    return decisions.slice().sort((a, b) => b.score - a.score || original.get(a.key) - original.get(b.key)).map(item => item.key);
+    return decisions.slice().sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || original.get(a.key) - original.get(b.key)).map(item => item.key);
 }
 
 function providerSizeError(status, data) {
@@ -952,7 +952,7 @@ function providerSizeError(status, data) {
     return /(?:context(?: window| length)?|input (?:size|length|tokens?)|request (?:size|length)|payload).{0,60}(?:too (?:long|large)|exceed|limit|max(?:imum)?|length)|(?:exceed|too (?:long|large)).{0,60}(?:context|token limit|input length|payload)|maximum (?:context|input) length/i.test(message);
 }
 
-export async function requestJevRecall(prepared, connection, headers, signal, fetchImpl = fetch) {
+export async function requestJevRecall(prepared, connection, headers, signal, fetchImpl = fetch, allowPartial = false) {
     if (!connection) throw Error('Select a Jev connection profile.');
     const { model, state, questions } = prepared.body;
     const direct = connection.provider === 'typesafe';
@@ -1006,25 +1006,35 @@ export async function requestJevRecall(prepared, connection, headers, signal, fe
         decoded = data;
     } else {
         try {
-            decoded = JSON.parse(data?.choices?.[0]?.message?.content);
+            let content = data?.choices?.[0]?.message?.content;
+            if (Array.isArray(content)) content=content.filter(p=>p?.type==='text' && typeof p.text==='string').map(p=>p.text).join('');
+            decoded = typeof content === 'string' ? JSON.parse(content.trim().replace(/^\x60{3}(?:json)?\s*([\s\S]*?)\s*\x60{3}$/i,'$1')) : content;
         } catch {
             throw Error('NanoGPT did not return readable Jev decisions.');
         }
     }
     const answers = decoded?.answers ?? decoded;
-    const selected = [];
+    const selected = [], unresolved = [];
     for (const [id, key] of prepared.candidates) {
         const result = answers?.[id];
-        if (result?.choice !== 'include' && result?.choice !== 'skip') {
-            throw Error('Jev did not return a decision for every candidate.');
+        const choice = typeof result?.choice==='string' ? result.choice.trim().toLowerCase() : null;
+        if ((result?.type != null && result.type!=='choice') || result?.declined === true || result?.error ||
+            (choice !== 'include' && choice !== 'skip')) {
+            unresolved.push(key);
+            continue;
         }
-        if (result?.choice !== 'include') continue;
-        const score = Number(result.probabilities?.include ?? result.confidence);
+        if (choice !== 'include') continue;
+        // Confidence describes distribution shape, not the probability of inclusion.
+        const value = result.probabilities?.include;
+        const probability = typeof value==='string' && /^(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(value.trim()) ? Number(value) : value;
+        const score = Number.isFinite(probability) && probability>=0 && probability<=1 ? probability : null;
         const plan=prepared.partialPlans?.get('p'+id.slice(1));
         const excerpt=plan?readJevExcerpt(plan,answers?.['p'+id.slice(1)]):null;
-        selected.push({ key, score: Number.isFinite(score) ? score : 0, ...(excerpt?{excerpt}:{}) });
+        selected.push({ key, score, ...(excerpt?{excerpt}:{}) });
     }
-    return { decisions: selected, ...extractJevUsage(data?.usage,decoded?.usage) };
+    if (unresolved.length && (unresolved.length===prepared.candidates.size || !allowPartial))
+        throw Error('Jev did not return a decision for every candidate.');
+    return { decisions: selected, ...(unresolved.length?{unresolved}:{}), ...extractJevUsage(data?.usage,decoded?.usage) };
 }
 
 // Only reject constants whose native eligibility is definitively false.
@@ -1083,6 +1093,11 @@ export async function fitJevRecall(entries, worlds, ranked, { budget, worldInfoB
     const candidates = new Map();
     const constants = new Map();
     for (const entry of entries) {
+        // Conditional constants may never activate. Only defer when STLO
+        // reconciles book, Jev and global budgets on the native activated set.
+        if (activationContext.nativeBudgetScan && entry.constant &&
+            ((entry.useProbability && Number(entry.probability)<100) || entry.delayUntilRecursion ||
+             entry.delay || entry.cooldown)) continue;
         if (entry.constant && injectable(entry) && !isDefinitelyInactiveConstant(entry, activationContext)) constants.set(jevEntryKey(entry), entry);
         else if (isJevCandidate(entry, worlds)) candidates.set(jevEntryKey(entry), entry);
     }
@@ -1196,7 +1211,7 @@ export async function fitJevRecall(entries, worlds, ranked, { budget, worldInfoB
     return accepted;
 }
 
-export function applyJevRecall(entries, worlds, accepted, appliedKeys = null) {
+export function applyJevRecall(entries, worlds, accepted, appliedKeys = null, unresolved) {
     const sources = new Map();
     if (accepted.size) {
         for (const entry of entries) {
@@ -1208,7 +1223,7 @@ export function applyJevRecall(entries, worlds, accepted, appliedKeys = null) {
     let next = 0;
     let write = 0;
     for (const entry of entries) {
-        if (!isJevCandidate(entry, worlds)) {
+        if (!isJevCandidate(entry, worlds) || unresolved?.has(jevEntryKey(entry))) {
             entries[write++] = entry;
             continue;
         }
