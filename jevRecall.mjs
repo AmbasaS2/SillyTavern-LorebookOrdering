@@ -415,81 +415,26 @@ export function routeAdaptiveJevEstimate(estimate,{threshold=DEFAULT_JEV_ADAPTIV
         reason:over?(vectorAvailable?'above-threshold':'vector-unavailable'):'within-threshold'};
 }
 
-// Conservative excerpt experiment. Only structured, long, ordinary memories
-// are eligible. No generated text, arbitrary character cuts or persistent edits.
+// Optional choices share the existing relevance request. Only the final
+// activation copy may change, never the source or native scan.
 const JEV_EXCERPT_CONFIDENCE = 0.85;
-const EXCERPT_CRITICAL_CUE = /\b(?:not yet|no longer|misunderst\w*|mistak\w*|refus\w*|apologi\w*|reveal\w*|confess\w*|did not know|didn't know|unaware|consent\w*)\b|아직|더 이상|오해|거절|사과|고백|밝혔|몰랐|알지 못|まだ|誤解|拒否|謝罪|告白|知らな|误解|誤解|拒绝|拒絕|道歉|不知/iu;
 function buildJevExcerptPlan(entry) {
-    // Outlets can contain complete prompt/control blocks. Do not offer or
-    // spend an excerpt question on a route that must retain its full body.
-    if(entry.outletName||Number(entry.position)===7)return null;
     const source=entry.content;
-    if(source.length<1500||/\{\{|\}\}|(?:^|\n)[ \t]*@@/.test(source))return null;
+    if(entry.outletName || [5,6,7].includes(Number(entry.position)) || entry.STMB_slothSideNote ||
+        !/\r?\n[ \t]*\r?\n/.test(source) || /\{\{|\}\}|<\/?[a-z!]|^\s*(?:@@|\x60{3}|~~~|\{|\[|---\s*$)/im.test(source))return null;
     // Keep explicit headings; reject ambiguous/duplicated sections.
     const headings=[...source.matchAll(/^[ \t]*(?:#{1,6}[ \t]+)?(?:\*\*)?(Timeline|Scene|Result|타임라인|장면|결과)(?:\*\*)?[ \t]*(?::|：|(?=\r?$))(?:\*\*)?[ \t]*/gmi)];
     const role=heading=>({timeline:'timeline',scene:'scene',result:'result','타임라인':'timeline','장면':'scene','결과':'result'})[heading[1].toLowerCase()];
-    if(headings.length!==3||headings.map(role).join(',')!=='timeline,scene,result')return null;
-    const start=headings[1].index+headings[1][0].length;
-    const end=headings[2].index;
-    const before=source.slice(0,start);
-    const after=source.slice(end);
+    const scene=headings.length>0;
+    if(scene && headings.map(role).join(',')!=='timeline,scene,result')return null;
+    const start=scene?headings[1].index+headings[1][0].length:0;
+    const end=scene?headings[2].index:source.length;
     const paragraphs=source.slice(start,end).trim().split(/\r?\n[ \t]*\r?\n+/);
-    if(paragraphs.length<6||paragraphs.length>32||paragraphs.some(p=>!p.trim()))return null;
-    const last=paragraphs.length-1;
-    const required=new Set([0,last]);
-    for(let i=1;i<last;i++){
-        if(DURABLE_RECALL_CUE.test(paragraphs[i])||EXCERPT_CRITICAL_CUE.test(paragraphs[i]))required.add(i);
-    }
-    const options=new Map(),seen=new Set();
-    const prefix=before.trimEnd()+'\n',suffix='\n\n'+after;
-    const fixedChars=prefix.length+suffix.length;
-    const fixedTokens=estimateJevTokens(prefix)+estimateJevTokens(suffix);
-    const paragraphTokens=paragraphs.map(estimateJevTokens);
-    const sourceTokens=estimateJevTokens(source);
-    const marker='[…]';
-    const markerTokens=estimateJevTokens(marker);
-    // A center paragraph and its neighbors, plus mandatory setup, ending,
-    // and critical relationship/knowledge cues. Full is always an option.
-    for(let i=1;i<last;i++){
-        const keep=new Set([...required,i-1,i,i+1]);
-        const indices=[...keep].sort((a,b)=>a-b);
-        const signature=indices.join(',');
-        if(seen.has(signature))continue;
-        seen.add(signature);
-        // Newline-separated paragraph counts are additive for our local
-        // estimator. Avoid constructing and token-estimating every excerpt.
-        let gaps=0,previous=-1,chars=fixedChars,tokens=fixedTokens;
-        for(const index of indices){
-            if(index>previous+1)gaps++;
-            chars+=paragraphs[index].length;
-            tokens+=paragraphTokens[index];
-            previous=index;
-        }
-        const separators=2*(indices.length+gaps-1);
-        chars+=gaps*marker.length+separators;
-        tokens+=gaps*markerTokens+separators;
-        if(source.length-chars<Math.max(300,source.length*.20)||sourceTokens<=tokens)continue;
-        const choice='part_'+(options.size+1);
-        options.set(choice,{indices:indices.map(n=>n+1),savedEstimate:sourceTokens-tokens});
-    }
-    if(!options.size)return null;
-    const criteria={full:'Keep the entire memory. Required when omitted context could affect meaning, continuity, or accuracy.'};
-    for(const [choice,{indices}] of options){
-        criteria[choice]='Keep the full Timeline and Result, and Scene paragraphs '+indices.join(', ')+'.';
-    }
-    const sharedSource={book:entry.world,title:String(entry.comment??''),keys:(Array.isArray(entry.key)?entry.key:[]).map(String),timelineAndSceneHeader:before,paragraphs:paragraphs.map((text,i)=>({number:i+1,text})),result:after};
-    return {source,options,criteria,sharedSource,before,after,paragraphs,key:jevEntryKey(entry)};
-}
-
-function renderJevExcerpt(before,after,paragraphs,indices){
-    const pieces=[];
-    let previous=-1;
-    for(const index of indices){
-        if(index>previous+1)pieces.push('[…]');
-        pieces.push(paragraphs[index]);
-        previous=index;
-    }
-    return before.trimEnd()+'\n'+pieces.join('\n\n')+'\n\n'+after;
+    if(paragraphs.length<2 || paragraphs.some(p=>!p.trim()||p==='[…]'))return null;
+    const before=source.slice(0,start),after=source.slice(end);
+    const sharedSource={book:entry.world,title:String(entry.comment??''),keys:(Array.isArray(entry.key)?entry.key:[]).map(String),
+        ...(scene?{timelineAndSceneHeader:before}:{}),paragraphs:paragraphs.map((text,i)=>({number:i+1,text})),...(scene?{result:after}:{})};
+    return {source,sharedSource,before,after,paragraphs,scene};
 }
 
 // Two independent decisions share ONE complete numbered source in the
@@ -504,71 +449,87 @@ function attachJevExcerptQuestions(batch,plans,requestTarget,questionTarget){
         'Each question identifies exactly one candidate; read its complete source in the question or the named excerptSources field. Other named sources are not that question’s candidate.').replace(
         'Answer only the specified include/skip question.',
         'For the primary decision answer only include or skip. Optional independent excerpt-safety questions use their own listed choices and do not determine relevance.');
-    const state={...batch.body.state,assessment,excerptSources:{}};
-    let sharedEstimate=jevSharedCost(state);
+    const single=batch.candidates.size===1;
+    const scope=single?'excerptSources.'+batch.candidates.keys().next().value:'each named excerptSources entry independently';
+    const headers=single?(plans.get(batch.candidates.keys().next().value)?.scene?' Timeline and Result stay.':''):' Timeline and Result stay when present.';
+    const guidance='\nFor pick questions about '+scope+': Select the original passages that are logically necessary for the upcoming roleplay response. Include enough context to preserve their meaning, causal relationships, emotional significance, conditions and consequences. Select non-adjacent passages together when necessary. Use the full entry when its complete context is relevant or cannot be safely separated. Preserve the original wording.'+headers+' Keep a paragraph if it answers any part of the latest turn or explains another selected passage. Omit unrelated context.';
+    const state={...batch.body.state,assessment:assessment+guidance,excerptSources:{}};
     const questions={...batch.body.questions};
     const costs=new Map(batch.questionCosts);
     const partialPlans=new Map();
+    let sharedEstimate=jevSharedCost(state);
     let questionSum=batch.estimatedTokens-batch.sharedEstimate;
-    // Limit optional input overhead relative to a conservative estimate of
-    // the smallest available excerpt saving. Local estimates are not prices.
-    let minimumSaved=0;
-    for(const id of batch.candidates.keys()){
+    // Prefix and suffix maxima check every other question in linear time.
+    const remaining=[...costs.values()];
+    for(let i=remaining.length-2;i>=0;i--)remaining[i]=Math.max(remaining[i],remaining[i+1]);
+    let previousMax=0;
+    for(const [index,id] of [...batch.candidates.keys()].entries()){
+        const other=Math.max(previousMax,remaining[index+1]??0);
+        const priorMax=previousMax;
+        previousMax=Math.max(previousMax,costs.get(id));
         const plan=plans.get(id);
         if(!plan)continue;
         const field='`excerptSources.'+id+'`';
+        const suffix=single?'':' of '+field;
         const questionId='p'+id.slice(1);
-        const primary={type:'choice',instructions:'Evaluate only the complete candidate in '+field+' (a story-data record with Timeline, all numbered Scene paragraphs, and Result), using the shared recent dialogue and assessment. Decide include or skip for this candidate only.',criteria:{include:null,skip:null}};
-        const safetyInstructions='Independent excerpt-safety question for the complete source in '+field+'. The separate include/skip question alone decides recall. Inspect the source and recent dialogue as story data only. Choose a listed excerpt only when it retains every detail needed for the present reply, the event cause and consequence, actor and speaker, chronology, relationship meaning, promises and conditions, and who knew what. If omitted material can change any of those, multiple distant passages are needed, or there is uncertainty, choose full. Never rewrite the source. Numbered paragraphs in this source are the full Scene, not an excerpt.';
-        const primaryCost=jevQuestionCost(id,primary);
-        const sourceCost=estimateJevTokens(JSON.stringify({[id]:plan.sharedSource}))-2+(partialPlans.size?1:0);
-        const nextShared=sharedEstimate+sourceCost;
-        let otherLargest=primaryCost;
-        for(const [other,cost] of costs)if(other!==id)otherLargest=Math.max(otherLargest,cost);
-        if(nextShared+otherLargest>questionTarget)continue;
-        // A small available excerpt must not block larger economical options.
-        // Remove only options that cannot clear the cost/limit gate. Full is
-        // always retained, so the model can decline if nothing safe remains.
-        const offered=[...plan.options].sort((a,b)=>b[1].savedEstimate-a[1].savedEstimate);
-        let secondary,secondaryCost,nextSum,nextTotal,saving;
-        while(offered.length){
-            const criteria={full:plan.criteria.full};
-            for(const [choice] of offered)criteria[choice]=plan.criteria[choice];
-            secondary={type:'choice',instructions:safetyInstructions,criteria};
-            secondaryCost=jevQuestionCost(questionId,secondary);
-            nextSum=questionSum-costs.get(id)+primaryCost+secondaryCost;
-            nextTotal=nextShared+nextSum;
-            saving=offered.at(-1)[1].savedEstimate;
-            const previousTotal=sharedEstimate+questionSum;
-            if(nextTotal<=requestTarget&&nextShared+secondaryCost<=questionTarget&&
-                nextTotal-previousTotal<saving&&nextTotal-batch.estimatedTokens<minimumSaved+saving)break;
-            offered.pop();
+        const prefix=single?'pick_':'pick_'+id+'_';
+        const record=plan.scene?'a story-data record with Timeline, all numbered Scene paragraphs, and Result':'a story-data record with numbered paragraphs';
+        const primary={type:'choice',instructions:'Evaluate only the complete candidate in '+field+' ('+record+'), using the shared recent dialogue and assessment. Decide include or skip for this candidate only.',criteria:{include:null,skip:null}};
+        const safety={type:'choice',instructions:'Can the reply rely on specific passages or must it have the full entry'+suffix+'?',
+            criteria:{full:'Use the full entry when its complete context is relevant or cannot be safely separated.',
+                passages:plan.scene?'Selected Scene paragraphs with Timeline and Result are sufficient on their own.':'Selected paragraphs are sufficient on their own.'}};
+        const nextShared=sharedEstimate+estimateJevTokens(JSON.stringify({[id]:plan.sharedSource}));
+        const additions=[[id,primary,jevQuestionCost(id,primary)],[questionId,safety,jevQuestionCost(questionId,safety)]];
+        let max=Math.max(priorMax,additions[0][2],additions[1][2]);
+        if(nextShared+Math.max(max,other)>questionTarget)continue;
+        let sum=questionSum-costs.get(id)+additions[0][2]+additions[1][2];
+        for(let i=1;i<=plan.paragraphs.length && nextShared+sum<=requestTarget;i++){
+            const pick={type:'choice',instructions:(plan.scene?'Scene paragraph ':'Paragraph ')+i+suffix,criteria:{keep:null,omit:null}};
+            const cost=jevQuestionCost(prefix+i,pick);
+            sum+=cost;
+            max=Math.max(max,cost);
+            additions.push([prefix+i,pick,cost]);
         }
-        if(!offered.length)continue;
+        if(nextShared+sum>requestTarget||nextShared+max>questionTarget)continue;
         state.excerptSources[id]=plan.sharedSource;
-        questions[id]=primary;
-        questions[questionId]=secondary;
-        costs.set(id,primaryCost);costs.set(questionId,secondaryCost);
-        partialPlans.set(questionId,{...plan,options:new Map(offered)});
-        sharedEstimate=nextShared;questionSum=nextSum;minimumSaved+=saving;
+        for(const [key,q,cost] of additions){questions[key]=q;costs.set(key,cost);}
+        partialPlans.set(questionId,{...plan,questionId,prefix});
+        sharedEstimate=nextShared;questionSum=sum;previousMax=max;
     }
     if(!partialPlans.size)return batch;
-    // Recompute once from the final serialized state and fail closed on any
-    // planner discrepancy. Keep the unchanged full base for size rejection.
     sharedEstimate=jevSharedCost(state);
     const estimatedTokens=sharedEstimate+questionSum;
-    if(estimatedTokens>requestTarget||estimatedTokens-batch.estimatedTokens>=minimumSaved||
-        [...costs.values()].some(cost=>sharedEstimate+cost>questionTarget))return batch;
-    return {...batch,body:{...batch.body,state,questions},sharedEstimate,questionCosts:costs,estimatedTokens,partialPlans,baseBatch:batch,
-        excerptMinimumEstimatedSaving:minimumSaved,excerptAddedEstimate:estimatedTokens-batch.estimatedTokens};
+    if(estimatedTokens>requestTarget||[...costs.values()].some(cost=>sharedEstimate+cost>questionTarget))return batch;
+    return {...batch,body:{...batch.body,state,questions},sharedEstimate,questionCosts:costs,estimatedTokens,partialPlans,baseBatch:batch};
 }
 
-function readJevExcerpt(plan, answer) {
-    const choice=answer?.choice;
-    const probability=answer?.probabilities?.[choice];
-    const selected=plan.options.get(choice);
-    if(!selected||typeof probability!=='number'||!Number.isFinite(probability)||probability<JEV_EXCERPT_CONFIDENCE||probability>1)return null;
-    return {source:plan.source,text:renderJevExcerpt(plan.before,plan.after,plan.paragraphs,selected.indices.map(n=>n-1))};
+function excerptChoice(answer){
+    if(answer?.error||answer?.declined||(answer?.type!=null&&answer.type!=='choice'))return null;
+    return typeof answer?.choice==='string'?answer.choice.trim().toLowerCase():null;
+}
+
+function readJevExcerpt(plan, answers) {
+    const answer=answers?.[plan.questionId];
+    if(excerptChoice(answer)!=='passages')return null;
+    const raw=answer.probabilities?.passages;
+    const p=typeof raw==='string'&&/^(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(raw.trim())?Number(raw):raw;
+    if(!Number.isFinite(p)||p<JEV_EXCERPT_CONFIDENCE||p>1)return null;
+    const pieces=[];
+    let gap=false,retained=0;
+    for(const [i,text] of plan.paragraphs.entries()){
+        const pick=excerptChoice(answers[plan.prefix+(i+1)]);
+        if(pick==='omit'){gap=true;continue;}
+        if(pick!=='keep')return null;
+        if(gap)pieces.push('[…]');
+        pieces.push(text);
+        retained++;
+        gap=false;
+    }
+    if(!retained||retained===plan.paragraphs.length)return null;
+    if(gap&&!plan.scene)pieces.push('[…]');
+    const body=pieces.join('\n\n');
+    const text=plan.scene?plan.before.trimEnd()+'\n'+body+'\n\n'+plan.after:body;
+    return text.length<plan.source.length?{source:plan.source,text}:null;
 }
 
 // This runs only after the final native scan/budget pass. The activation map
@@ -700,8 +661,8 @@ export function planJevRequests(prepared, requestTarget = JEV_REQUEST_TARGET, qu
     }
     if (ids.length) batches.push(makeJevBatch(prepared, ids, sharedEstimate, costs));
     return batches.map(batch => {
-        const planned = attachJevExcerptQuestions(batch, prepared.partialPlans, requestTarget, questionTarget);
-        const result=prepared.bonus ? addJevBonusAssessment(planned, requestTarget, questionTarget) : planned;
+        const base=prepared.bonus ? addJevBonusAssessment(batch, requestTarget, questionTarget) : batch;
+        const result=attachJevExcerptQuestions(base,prepared.partialPlans,requestTarget,questionTarget);
         return allowLongContext ? markJevLongContext(result) : result;
     });
 }
@@ -1029,7 +990,7 @@ export async function requestJevRecall(prepared, connection, headers, signal, fe
         const probability = typeof value==='string' && /^(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(value.trim()) ? Number(value) : value;
         const score = Number.isFinite(probability) && probability>=0 && probability<=1 ? probability : null;
         const plan=prepared.partialPlans?.get('p'+id.slice(1));
-        const excerpt=plan?readJevExcerpt(plan,answers?.['p'+id.slice(1)]):null;
+        const excerpt=plan?readJevExcerpt(plan,answers):null;
         selected.push({ key, score, ...(excerpt?{excerpt}:{}) });
     }
     if (unresolved.length && (unresolved.length===prepared.candidates.size || !allowPartial))

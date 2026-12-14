@@ -678,9 +678,9 @@ test('partial questions preserve binary decisions, fit existing batches, and fai
     const batch=batches[0];
     assert.deepEqual(batch.body.questions.e1.criteria,fullBatch.body.questions.e1.criteria);
     assert.ok(batch.body.questions.e1.instructions.includes('excerptSources.e1'));
-    assert.ok(batch.body.questions.p1.instructions.includes('excerptSources.e1'));
+    assert.ok(batch.body.state.assessment.includes('pick questions about excerptSources.e1'));
     assert.equal(batch.body.state.excerptSources.e1.paragraphs.length,7);
-    assert.ok(batch.excerptAddedEstimate<batch.excerptMinimumEstimatedSaving);
+    assert.equal(Object.keys(batch.body.questions).length,9);
     assert.equal(batch.partialPlans.size,1);
     assert.equal(batch.candidates.size,1);
     assert.ok(batch.estimatedTokens<fullBatch.estimatedTokens*1.5);
@@ -696,13 +696,14 @@ test('partial questions preserve binary decisions, fit existing batches, and fai
     for(const source of ['Scene:\n'+e.content,e.content+' {{user}}',e.content.replace('Result:','Conclusion:')]){
         assert.equal(prepareJevRecall([{...e,content:source}],worlds,messages,{partialInjection:true}).partialPlans,undefined);
     }
-    const choice=[...batch.partialPlans.get('p1').options.keys()][0];
+    const choice='passages';
+    const picks=Object.fromEntries([1,2,3,4,5,6,7].map(i=>['pick_'+i,{choice:[1,3,7].includes(i)?'keep':'omit'}]));
     const call=async(secondary,primary='include')=>requestJevRecall(batch,connection,{},undefined,async(_url,req)=>{
         const sent=JSON.parse(req.body);
         const questions=JSON.parse(sent.custom_include_body).response_format.questions;
         assert.deepEqual(questions.e1.criteria,{include:null,skip:null});
         assert.ok(questions.p1.criteria.full);
-        return response({answers:{e1:{choice:primary,probabilities:{include:.9,skip:.1}},...(secondary===undefined?{}:{p1:secondary})}});
+        return response({answers:{...picks,e1:{choice:primary,probabilities:{include:.9,skip:.1}},...(secondary===undefined?{}:{p1:secondary})}});
     });
     const result=await call({choice,probabilities:{[choice]:.92}});
     assert.equal(result.decisions.length,1);
@@ -811,38 +812,35 @@ test('excerpt shared state sends the complete source once and respects all exist
     const tight=planJevRequests(prepared,JEV_REQUEST_TARGET,baseMax);
     assert.equal(tight.length,1);
     assert.deepEqual(tight[0].body,base.body);
-    const sourcePlan=prepared.partialPlans.get('e1');
-    for(const [choice,option] of batch.partialPlans.get('p1').options){
-        assert.equal(option.savedEstimate,sourcePlan.options.get(choice).savedEstimate);
-        assert.ok(option.savedEstimate>batch.excerptAddedEstimate);
-    }
+    assert.equal(batch.body.questions.pick_e1_1.instructions.includes('excerptSources.e1'),true);
 });
 
-test('partial offers are skipped when local saving cannot cover extra input, and estimates match actual rendered option',async()=>{
+test('independent passages in one batch, only a complete safe pick set shortens a recalled entry',async()=>{
     const worlds=new Set(['A']);
-    const small=lore('A',1,excerptScene(7));
-    const full=planJevRequests(prepareJevRecall([small],worlds,[{mes:'The captain returns.'}]))[0];
-    const partial=planJevRequests(prepareJevRecall([small],worlds,[{mes:'The captain returns.'}],{partialInjection:true}))[0];
-    // Whether a large enough safe option remains depends on the actual
-    // estimated overhead; either route must respect the cost gate.
-    if(partial.partialPlans){
-        assert.ok(partial.excerptAddedEstimate<partial.excerptMinimumEstimatedSaving);
-        for(const [choice,option] of partial.partialPlans.get('p1').options){
-            const result=await requestJevRecall(partial,connection,{},undefined,async()=>response({answers:{
-                e1:{choice:'include',probabilities:{include:.95}},
-                p1:{choice,probabilities:{[choice]:.95}}}}));
-            assert.equal(option.savedEstimate,estimateJevTokens(small.content)-estimateJevTokens(result.decisions[0].excerpt.text));
-        }
-    }else assert.deepEqual(partial.body,full.body);
-    // A high fixed overhead relative to short disposable paragraphs must not
-    // create an optional question or increase the base batch count.
-    const marginal=lore('A',2,['Timeline: Evening.','Scene:\n'+('The captain found the bell. ').repeat(30),
-        'She waited.', 'A carved door. '.repeat(10), 'The stone hall. '.repeat(10),
-        'The lantern shone. '.repeat(10), 'The captain kept the bell. '.repeat(25),'Result: The bell was secured.'].join('\n\n'));
-    const prepared=prepareJevRecall([marginal],worlds,[{mes:'Bell.'}],{partialInjection:true});
-    const only=planJevRequests(prepared);
-    assert.equal(only.length,1);
-    assert.equal(only[0].partialPlans,undefined);
+    const entries=[lore('A',1,'First reason.\n\nIncidental context.\n\nLast consequence.'),lore('A',2,'A distinct start.\n\nAnother ending.')];
+    const [batch,...extra]=planJevRequests(prepareJevRecall(entries,worlds,[{mes:'What happened?'}],{partialInjection:true}));
+    assert.equal(extra.length,0);
+    assert.equal(batch.partialPlans.size,2);
+    const primary={choice:'include',probabilities:{include:.98}};
+    const gate={choice:'passages',probabilities:{passages:.85}};
+    const keep={choice:'keep'},omit={choice:'omit'};
+    const answers={e1:primary,e2:primary,p1:gate,p2:gate,pick_e1_1:keep,pick_e1_2:omit,pick_e1_3:keep,pick_e2_1:omit,pick_e2_2:keep};
+    const run=async patch=>(await requestJevRecall(batch,connection,{},undefined,async()=>response({answers:{...answers,...patch}}))).decisions;
+    const both=await run({});
+    assert.equal(both[0].excerpt.text,'First reason.\n\n[…]\n\nLast consequence.');
+    assert.equal(both[1].excerpt.text,'[…]\n\nAnother ending.');
+    for(const patch of [{pick_e1_1:undefined},{pick_e1_2:{...omit,declined:true}},{pick_e1_3:{choice:'other'}},
+        {pick_e1_2:keep},{pick_e1_1:omit,pick_e1_3:omit},{p1:{...gate,probabilities:{passages:.8499}}},{p1:{...gate,error:true}}]){
+        const [full,partial]=await run(patch);
+        assert.deepEqual(full,{key:jevEntryKey(entries[0]),score:.98});
+        assert.deepEqual(partial,both[1]);
+    }
+    for(const content of ['{{user}}\n\nText','Line\n\n@@activate','<rule>one</rule>\n\nOther','Just one.']){
+        const p=prepareJevRecall([lore('A',9,content)],worlds,[{mes:'Test'}],{partialInjection:true});
+        assert.equal(p?.partialPlans,undefined);
+    }
+    const huge=lore('A',8,Array.from({length:50},(_,i)=>'Detail '+i).join('\n\n'));
+    assert.equal(planJevRequests(prepareJevRecall([huge],worlds,[{mes:'Test'}],{partialInjection:true}))[0].partialPlans.size,1);
 });
 
 
