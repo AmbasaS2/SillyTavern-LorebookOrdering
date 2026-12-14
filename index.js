@@ -1499,17 +1499,19 @@ async function openStloSettings(initialTab = 'budget', worldName = null) {
     }
     const root = reportNode(null, 'div', 'stlo-settings');
     const header = reportNode(root, 'div', 'stlo-settings-header');
-    const title = reportNode(header, 'h3', 'stlo-settings-title', slothToastTitle());
+    const titleGroup = reportNode(header, 'div', 'stlo-title-group');
+    const title = reportNode(titleGroup, 'h3', 'stlo-settings-title', slothToastTitle());
     title.id = 'stlo-settings-title';
-    const guide = reportNode(header, 'button', 'stlo-guide-button');
-    guide.type = 'button';
-    guide.setAttribute('aria-label', guide.title = /^ko/i.test(stloDisplayLocale()) ? '빠른 안내' : 'Quick guide');
-    guide.innerHTML = '<i class="fa-solid fa-circle-question" aria-hidden="true"></i>';
-    guide.onclick = () => openQuickGuide(currentTab);
-    const recommendRow = reportNode(header, 'div', 'stlo-modal-ui stlo-recommend-row');
-    recommendRow.innerHTML = `<button type="button" class="menu_button stlo-recommended"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i><span data-i18n="stlo.recommended.label">Recommended settings</span></button>${infoHelp('stlo.recommended.help', 'Developer-recommended settings for long-term RP. You can change them freely after applying.')}`;
+    const headerActions = reportNode(header, 'div', 'stlo-header-actions');
+    const recommendRow = reportNode(headerActions, 'div', 'stlo-modal-ui stlo-recommend-row');
+    recommendRow.innerHTML = `<button type="button" class="menu_button stlo-recommended"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i><span data-i18n="stlo.recommended.label">Recommended settings</span></button>`;
     applyStloLocale(recommendRow);
     recommendRow.querySelector('.stlo-recommended').onclick = openRecommendedSettings;
+    const guide = reportNode(titleGroup, 'button', 'stlo-guide-button');
+    guide.type = 'button';
+    guide.setAttribute('aria-label', guide.title = /^ko/i.test(stloDisplayLocale()) ? '사용 안내' : 'User guide');
+    guide.innerHTML = '<i class="fa-solid fa-circle-question" aria-hidden="true"></i>';
+    guide.onclick = () => openQuickGuide(currentTab);
     const tabs = reportNode(root, 'div', 'stlo-tabs');
     tabs.setAttribute('role', 'tablist');
     tabs.setAttribute('aria-labelledby', title.id);
@@ -1732,7 +1734,7 @@ async function openStloSettings(initialTab = 'budget', worldName = null) {
         views.get(entries[next][0]).button.focus();
     };
 
-    mountSlothDebugPanel(header, slothDebug, {getPopup:()=>({Popup,POPUP_TYPE}),getLocale:()=>getCurrentLocale(),iconOnly:true});
+    mountSlothDebugPanel(headerActions, slothDebug, {getPopup:()=>({Popup,POPUP_TYPE}),getLocale:()=>getCurrentLocale(),iconOnly:true});
     const popup = new Popup(root, POPUP_TYPE.TEXT, '', {
         okButton: translate('Close without saving', 'stlo.tabs.closeWithoutSave'),
         leftAlign: true,
@@ -4963,40 +4965,493 @@ function registerPerLoopBudgetTrimmer() {
 
 function openQuickGuide(topic) {
     const ko = /^ko/i.test(stloDisplayLocale());
-    const [heading, ...lines] = {
-        budget: [
-            ko ? "예산 관리" : "Budget",
-            ko ? "권장 설정에서 현재 캐릭터의 추천값을 미리 보세요. 적용한 뒤 설정 저장을 눌러야 반영됩니다." : "Preview recommended values for this character. Apply them, then save settings to keep them.",
-            ko ? "전체 예산은 모든 책이 함께 씁니다. 책별 한도는 그 책이 쓸 수 있는 최대량이라서 해당 분량을 예약하지는 않습니다." : "All books share the total budget. A book limit caps its use without reserving tokens.",
+    const guide = {
+  "title": [
+    "로어북 예산 관리기 사용 안내",
+    "Lorebook Budget Management guide"
+  ],
+  "starts": {
+    "budget": "budget",
+    "jev": "jev",
+    "report": "report"
+  },
+  "pages": [
+    {
+      "key": "start",
+      "nav": [
+        "시작하기",
+        "Start"
+      ],
+      "heading": [
+        "예산 관리만 써도 됩니다",
+        "Start with budget management alone"
+      ],
+      "lead": [
+        "입력창 왼쪽 확장 메뉴에서 로어북 예산 관리기를 여세요. Jev 연결은 선택 사항입니다.",
+        "Open Lorebook Budget Management from Extensions beside the input. Jev is optional."
+      ],
+      "steps": [
+        {
+          "icon": "wand-magic-sparkles",
+          "label": [
+            "권장 설정",
+            "Recommended settings"
+          ],
+          "body": [
+            "예산 관리나 Jev 호출 탭의 우측 상단에서 값을 미리 보고 적용합니다. 설정 저장을 눌러야 실제로 반영됩니다.",
+            "Preview and apply recommendations in Budget or Jev recall. Press Save Settings to commit them."
+          ]
+        },
+        {
+          "icon": "book",
+          "label": [
+            "메모리북을 쓴다면",
+            "With Memory Books"
+          ],
+          "body": [
+            "Nexus와 Memory가 모두 연결되어 있으면 컨텍스트 20%, 최대 22,000토큰, 두 책 각각 6,000토큰을 제안합니다.",
+            "With both books linked, recommendations use 20% of context up to 22,000 tokens and 6,000 per book."
+          ]
+        },
+        {
+          "icon": "sliders",
+          "label": [
+            "메모리북을 안 쓴다면",
+            "Without Memory Books"
+          ],
+          "body": [
+            "전체는 10%, 최대 10,000토큰을 제안하고 개별 책 예산은 유지합니다. 적용 후 직접 조정할 수 있습니다.",
+            "Recommendations use 10% up to 10,000 tokens and retain individual book limits. You can change them afterward."
+          ]
+        },
+        {
+          "icon": "floppy-disk",
+          "label": [
+            "저장",
+            "Save"
+          ],
+          "body": [
+            "권장값은 Jev 연결과 사용 여부, 보호 및 예산 무시 설정을 바꾸지 않습니다. 다른 책도 그대로입니다.",
+            "Recommendations preserve Jev connection and enabled state, protection, budget exemptions and unrelated books."
+          ]
+        }
+      ]
+    },
+    {
+      "key": "budget",
+      "nav": [
+        "예산 관리",
+        "Budget"
+      ],
+      "heading": [
+        "전체 예산과 책별 최대량은 달라요",
+        "Total budget and per-book caps are different"
+      ],
+      "lead": [
+        "전체 로어북 예산은 컨텍스트 비율과 토큰 상한으로 계산합니다. 책별 제한은 예약량이 아니라 한 책의 최대 사용량입니다.",
+        "The total World Info budget is calculated from context percentage and token cap. A per-book cap is a maximum, not a reservation."
+      ],
+      "steps": [
+        {
+          "icon": "scale-balanced",
+          "label": [
+            "우선 점수",
+            "Priority score"
+          ],
+          "body": [
+            "5가 가장 높고 1이 가장 낮습니다. 예산이 부족할 때 어떤 책을 먼저 처리할지 정합니다.",
+            "5 is highest and 1 lowest. It determines which books are processed first when space is limited."
+          ]
+        },
+        {
+          "icon": "book-open",
+          "label": [
+            "책별 최대 주입량",
+            "Per-book cap"
+          ],
+          "body": [
+            "토큰이나 비율로 최대치를 설정할 수 있습니다. 개별 제한 없음과 예산 무시는 같은 뜻이 아닙니다.",
+            "Set a token or percentage cap. No individual limit and Ignore budget are not the same."
+          ]
+        },
+        {
+          "icon": "circle",
+          "label": [
+            "상시 주입 항목",
+            "Always-on entries"
+          ],
+          "body": [
+            "각 책에서 상시 항목의 보호 및 예산 설정을 조절합니다. 일반 항목은 남은 예산을 사용합니다.",
+            "Adjust protection and budget settings for always-on entries per book. Normal entries use available space."
+          ],
+          "color": "#5995ed"
+        },
+        {
+          "icon": "floppy-disk",
+          "label": [
+            "설정 저장",
+            "Save Settings"
+          ],
+          "body": [
+            "책을 추가하고 값을 변경한 뒤 저장하세요. 저장하지 않고 닫으면 변경안이 적용되지 않습니다.",
+            "Add books, edit values and save. Closing without saving leaves the draft unapplied."
+          ]
+        }
+      ],
+      "demo": {
+        "type": "budget",
+        "title": [
+          "책별 예산 체험",
+          "Try a book budget"
         ],
-        jev: [
-            ko ? "Jev 기억 호출" : "Jev recall",
-            ko ? "연결 프로필을 고르고 현재 캐릭터에서 Jev를 켜세요. 전체 항목을 검토하면 키워드가 맞지 않는 기억도 후보가 됩니다." : "Choose a connection profile and enable Jev for this character. Reviewing all entries also considers memories without a keyword match.",
-            ko ? "읽기 방식은 Jev가 검토할 분량을 정합니다. 부분 주입은 선택된 항목에서 RP에 보낼 문단을 고릅니다. 판단이 불확실하면 전문을 씁니다." : "Reading mode controls how much Jev reviews. Partial injection selects passages for the RP request. Uncertain excerpts fall back to the full text.",
+        "lead": [
+          "상시 기억 2,000토큰이 먼저 들어간 예시입니다.",
+          "Example with 2,000 tokens of always-on memories."
+        ]
+      }
+    },
+    {
+      "key": "jev",
+      "nav": [
+        "Jev 연결",
+        "Jev recall"
+      ],
+      "heading": [
+        "현재 장면에 필요한 기억을 찾게 하기",
+        "Find memories relevant to the current scene"
+      ],
+      "lead": [
+        "현재 캐릭터의 Jev 스위치를 켜고 연결 방식과 전체 주입 예산을 정한 뒤 저장하세요. RP 모델은 바꿀 필요가 없습니다.",
+        "Enable Jev for the current character, select a connection and total injection budget, then save. Keep your RP model."
+      ],
+      "steps": [
+        {
+          "icon": "plug",
+          "label": [
+            "연결 설정",
+            "Connection"
+          ],
+          "body": [
+            "기존 NanoGPT 또는 TypeSafe 프로필을 선택하거나 TypeSafe 직접 연결 키를 저장합니다. 구독 전용 연결은 별도 Custom 프로필을 사용합니다.",
+            "Choose a NanoGPT or TypeSafe profile, or save a TypeSafe direct key. Subscription-only NanoGPT uses a dedicated Custom profile."
+          ]
+        },
+        {
+          "icon": "magnifying-glass",
+          "label": [
+            "검토 범위",
+            "Review scope"
+          ],
+          "body": [
+            "전체 항목은 키워드가 맞지 않는 기억도 살펴봅니다. 검색 후보 또는 자동 전환은 입력량을 조절합니다.",
+            "All entries can find memories without matching keys. Search candidates or adaptive review can reduce input."
+          ]
+        },
+        {
+          "icon": "book-open",
+          "label": [
+            "읽기 방식",
+            "Reading mode"
+          ],
+          "body": [
+            "전문 읽기, 요약 읽기, 요약 선별 후 전문 검토는 Jev가 읽는 분량입니다. RP에 넣는 분량을 뜻하지 않습니다.",
+            "Full, summary and summary-then-full control what Jev reads, not what the RP receives."
+          ]
+        },
+        {
+          "icon": "sliders",
+          "label": [
+            "판정 성향",
+            "Tendency"
+          ],
+          "body": [
+            "엄격, 신중, 균형(기본값), 관대 순으로 관련성 판정 성향을 바꿉니다. 처음에는 균형으로 시작하세요.",
+            "Strict, Careful, Balanced (default) and Lenient change relevance judgment. Start with Balanced."
+          ]
+        },
+        {
+          "icon": "calculator",
+          "label": [
+            "Jev 전체 주입 예산",
+            "Total Jev injection budget"
+          ],
+          "body": [
+            "선택한 로어에 적용되는 주입 한도입니다. Jev의 입력 토큰 상한은 별도 개념입니다.",
+            "Caps the selected lore sent to RP. It is not the input limit of the Jev request."
+          ]
+        }
+      ]
+    },
+    {
+      "key": "partial",
+      "nav": [
+        "부분 주입",
+        "Partial injection"
+      ],
+      "heading": [
+        "필요한 문단을 골라 전달하기",
+        "Send only the passages needed"
+      ],
+      "lead": [
+        "부분 주입을 켜면 Jev가 일반 후보 로어의 필요한 원문 문단을 선택할 수 있습니다. 전문이 필요하거나 판단이 불확실하면 전문을 유지합니다.",
+        "With Partial injection enabled, Jev can choose needed original passages from ordinary lore candidates. Full context or uncertain judgment keeps the full entry."
+      ],
+      "steps": [
+        {
+          "icon": "scissors",
+          "label": [
+            "비연속 문단 선택",
+            "Non-adjacent passages"
+          ],
+          "body": [
+            "필요하다면 떨어져 있는 문단을 함께 가져옵니다. 원본 로어북의 내용은 바뀌지 않습니다.",
+            "Select separated passages together when needed. The saved lorebook is unchanged."
+          ]
+        },
+        {
+          "icon": "shield-halved",
+          "label": [
+            "상시 및 기능성 로어",
+            "Protected lore"
+          ],
+          "body": [
+            "상시, 네이티브 발동과 Outlet 등 기존 보호 경로는 그대로 유지됩니다.",
+            "Always-on, native activation, Outlets and protected paths retain their existing behavior."
+          ]
+        },
+        {
+          "icon": "calculator",
+          "label": [
+            "토큰과 비용",
+            "Tokens and cost"
+          ],
+          "body": [
+            "실제 RP 입력은 줄어들 수 있지만 기존 전문 기준 예산을 유지하며 Jev 입력량이 늘 수 있습니다. 총 비용 절감을 보장하지 않습니다.",
+            "RP input may shrink, but full-entry budget accounting remains and Jev input may increase. Total savings are not guaranteed."
+          ]
+        },
+        {
+          "icon": "gift",
+          "label": [
+            "보너스",
+            "Bonus"
+          ],
+          "body": [
+            "현재 장면에 필수적이지 않아도 자연스럽게 떠올릴 만한 기억을 추가로 고려하는 별도 선택 기능입니다.",
+            "An optional, separate feature that considers memories worth recalling even when not strictly necessary."
+          ]
+        }
+      ],
+      "demo": {
+        "type": "choices",
+        "title": [
+          "부분 주입 예시",
+          "Partial injection example"
         ],
-        report: [
-            ko ? "검색 결과" : "Search results",
-            ko ? "응답을 생성한 뒤 후보와 Jev가 선택한 항목을 비교하세요. 점수가 높아도 남은 예산에 따라 제외될 수 있습니다." : "After generating a reply, compare candidates with Jev’s selections. Even a high score may not fit the remaining budget.",
-            ko ? "최종 요청에 들어간 내용은 월드인포인포에서 확인하세요." : "Use WorldInfo Info to check what reached the final request.",
-        ],
-    }[topic];
-    const panel = document.createElement('section');
-    panel.dataset.quickGuide = 'lorebook-ordering';
-    const title = document.createElement('h3');
-    title.textContent = heading;
-    panel.append(title);
-    for (const line of lines) {
-        const paragraph = document.createElement('p');
-        paragraph.textContent = line;
-        panel.append(paragraph);
+        "options": [
+          {
+            "label": [
+              "원문 전체",
+              "Full entry"
+            ],
+            "body": [
+              "1. 첫 만남\n2. 장미를 건넴\n3. 이유를 털어놓음\n4. 카페를 나섬\n5. 기차를 탐\n6. 다음 만남을 약속함",
+              "1. First meeting\n2. Gives a rose\n3. Explains the reason\n4. Leaves the cafe\n5. Boards the train\n6. Promises to meet again"
+            ],
+            "icon": "book-open"
+          },
+          {
+            "label": [
+              "실제 주입 내용",
+              "Injected passages"
+            ],
+            "body": [
+              "2. 장미를 건넴\n3. 이유를 털어놓음\n6. 다음 만남을 약속함\n\n예시에서는 2, 3, 6번만 전달됩니다. 원문은 그대로 보존됩니다.",
+              "2. Gives a rose\n3. Explains the reason\n6. Promises to meet again\n\nOnly these passages are sent in this example. The saved entry remains intact."
+            ],
+            "icon": "scissors"
+          }
+        ]
+      }
+    },
+    {
+      "key": "report",
+      "nav": [
+        "검색 결과",
+        "Results"
+      ],
+      "heading": [
+        "선택과 실제 주입을 구분하기",
+        "Distinguish selection from final injection"
+      ],
+      "lead": [
+        "답변 생성 후 검색 결과에서 후보, Jev 판정, 예산 결과를 읽어 보세요.",
+        "After a reply, review candidates, Jev decisions and budget results."
+      ],
+      "steps": [
+        {
+          "icon": "list",
+          "label": [
+            "후보와 선택 점수",
+            "Candidates and scores"
+          ],
+          "body": [
+            "Jev가 고려하고 선택한 항목입니다. 점수가 높아도 책별 또는 전체 예산 등의 조건 때문에 빠질 수 있습니다.",
+            "These entries were considered or selected. A high score may still fail a book or total budget."
+          ]
+        },
+        {
+          "icon": "calculator",
+          "label": [
+            "예산 결과",
+            "Budget results"
+          ],
+          "body": [
+            "책마다 사용량과 제외된 이유를 확인하고 필요한 경우 우선 점수나 한도를 조절하세요.",
+            "Check per-book use and exclusions before adjusting priorities or caps."
+          ]
+        },
+        {
+          "icon": "book-open",
+          "label": [
+            "실제 주입 확인",
+            "Confirm injection"
+          ],
+          "body": [
+            "월드인포인포를 함께 사용하면 최종 요청에 포함된 로어와 발췌 내용을 확인할 수 있습니다.",
+            "WorldInfo Info can confirm lore and passages in the final request."
+          ]
+        },
+        {
+          "icon": "circle-info",
+          "label": [
+            "조정할 때",
+            "When to adjust"
+          ],
+          "body": [
+            "필요한 기억을 놓친다면 검토 범위와 판정 성향을 먼저 확인하세요. 많이 들어간다면 예산과 보호 설정을 확인합니다.",
+            "If memories are missing, inspect review scope and tendency first. If too much enters, inspect budgets and protection."
+          ]
+        }
+      ]
     }
-    const manual = document.createElement('a');
-    manual.href = 'https://ambasas2.github.io/' + (ko ? 'ko' : 'en') + '/lorebook-ordering.html';
-    manual.target = '_blank';
-    manual.rel = 'noopener noreferrer';
-    manual.textContent = ko ? '사용 설명서' : 'User guide';
-    panel.append(manual);
+  ]
+};
+    const panel = buildAmbasaGuide(document, guide, ko, topic, 'lorebook-ordering');
     return new Popup(panel, POPUP_TYPE.TEXT, '', {
         leftAlign: true, allowVerticalScrolling: true, okButton: ko ? '닫기' : 'Close',
     }).show();
 }
+
+function buildAmbasaGuide(doc, guide, ko, topic, slug, options = {}) {
+    const lang = ko ? 0 : 1, tr = pair => pair[lang], pages = guide.pages;
+    const start = guide.starts?.[topic] || topic;
+    let active = Math.max(0, pages.findIndex(p => p.key === start));
+    const panel = doc.createElement("section");
+    panel.dataset.quickGuide = slug;
+    panel.className = "ambasa-guide";
+    const add = (parent, tag, cls, text) => {
+        const el = doc.createElement(tag);
+        if (cls) el.className = cls;
+        if (text != null) el.textContent = text;
+        if (parent) parent.append(el);
+        return el;
+    };
+    const btn = (parent, label, cls, action) => {
+        const b = add(parent, "button", cls, label); b.type = "button"; b.addEventListener("click", action); return b;
+    };
+    const icons = {"wand-magic-sparkles":"\ue2ca","book-open":"\uf518","book":"\uf02d","brain":"\uf5dc","sliders":"\uf1de","circle-info":"\uf05a","magnifying-glass":"\uf002","link":"\uf0c1","circle":"\uf111","ban":"\uf05e","code-merge":"\uf387","scissors":"\uf0c4","compress":"\uf066","pen":"\uf304","floppy-disk":"\uf0c7","arrow-rotate-left":"\uf2ea","clock":"\uf017","file-lines":"\uf15c","users":"\uf0c0","user":"\uf007","user-plus":"\uf234","globe":"\uf0ac","language":"\uf1ab","calendar-days":"\uf073","comment":"\uf075","comments":"\uf086","shuffle":"\uf074","map-location-dot":"\uf5a0","location-dot":"\uf3c5","rotate":"\uf2f1","list":"\uf03a","tag":"\uf02b","thumbtack":"\uf08d","gear":"\uf013","display":"\ue163","shield-halved":"\uf3ed","bars":"\uf0c9","calculator":"\uf1ec","chart-simple":"\ue473","scale-balanced":"\uf24e","plug":"\uf1e6","code-branch":"\uf126","gift":"\uf06b","eye":"\uf06e","font":"\uf031","sort":"\uf0dc","external-link":"\uf35d","chevron-left":"\uf053","chevron-right":"\uf054"};
+    const icon = (parent, name, color) => {
+        if (!name) return;
+        const i = add(parent, options.web ? "span" : "i", options.web ? "ag-glyph" : "fa-solid fa-" + name);
+        if (options.web) i.textContent = icons[name] || "\uf05a";
+        i.setAttribute("aria-hidden", "true"); if (color) i.style.color = color;
+        return i;
+    };
+    const style = add(panel, "style");
+    style.textContent = (options.web ? "@font-face{font-family:AmbasaGuideGlyphs;src:url('../assets/iriver-native/webfonts/fa-solid-900.woff2') format('woff2');font-weight:900}.ambasa-guide .ag-glyph{font-family:AmbasaGuideGlyphs;font-weight:900;font-style:normal}" : "") +
+        `.ambasa-guide{width:100%;max-width:36rem;box-sizing:border-box;margin:0 auto;text-align:start;line-height:1.5;overflow-wrap:anywhere;--ag-line:color-mix(in srgb,currentColor 20%,transparent);--ag-soft:color-mix(in srgb,currentColor 6%,transparent)}
+        .ambasa-guide *{box-sizing:border-box}
+        .ambasa-guide :is(h3,h4,p){margin:0}
+        .ambasa-guide .ag-title{font-size:1.13em;font-weight:650;text-align:start;margin:0 0 .6em}
+        .ambasa-guide .ag-nav{display:flex;flex-wrap:wrap;gap:3px 5px;border-bottom:1px solid var(--ag-line);padding-bottom:7px;margin-bottom:12px}
+        .ambasa-guide .ag-button{appearance:none;font:inherit;color:inherit;background:transparent;border:1px solid transparent;box-shadow:none;border-radius:5px;padding:4px 8px;min-height:30px;min-width:30px;max-width:100%;cursor:pointer;text-align:center}
+        .ambasa-guide .ag-nav .ag-button,.ambasa-guide .ag-demo-choices .ag-button{font-size:.88em;line-height:1.3;white-space:normal}
+        .ambasa-guide .ag-button:is(:hover,:focus-visible){background:var(--ag-soft);border-color:var(--ag-line)}
+        .ambasa-guide .ag-button[aria-pressed=true]{background:var(--ag-soft);border-color:var(--ag-line);font-weight:650}
+        .ambasa-guide .ag-button:disabled{opacity:.35;cursor:default}
+        .ambasa-guide .ag-body{display:grid;gap:10px;min-width:0}
+        .ambasa-guide .ag-body h4{font-size:1.06em;line-height:1.35;font-weight:650}
+        .ambasa-guide .ag-lead{opacity:.87;font-size:.94em}
+        .ambasa-guide .ag-steps{display:grid;gap:0;min-width:0}
+        .ambasa-guide .ag-step{display:grid;grid-template-columns:27px minmax(0,1fr);align-items:start;gap:8px;padding:9px 0;border-top:1px solid var(--ag-line)}
+        .ambasa-guide .ag-step:first-child{border-top:0}
+        .ambasa-guide .ag-step-icon{display:grid;place-items:center;border-radius:5px;background:var(--ag-soft);height:27px}
+        .ambasa-guide .ag-step strong{display:block;font-weight:650;font-size:.95em;margin:0 0 2px}
+        .ambasa-guide .ag-step p{font-size:.92em;line-height:1.48}
+        .ambasa-guide .ag-demo{border:1px solid var(--ag-line);padding:10px;border-radius:7px;display:grid;gap:8px;min-width:0}
+        .ambasa-guide .ag-demo strong{font-size:.93em}
+        .ambasa-guide .ag-demo-choices{display:flex;flex-wrap:wrap;gap:4px}
+        .ambasa-guide .ag-demo-choices i,.ambasa-guide .ag-demo-choices .ag-glyph{margin-inline-end:5px}
+        .ambasa-guide .ag-example{white-space:pre-line;background:var(--ag-soft);padding:8px;border-radius:5px;font-size:.92em;line-height:1.5;min-width:0}
+        .ambasa-guide .ag-demo-note{font-size:.79em;opacity:.68}
+        .ambasa-guide .ag-footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-top:12px;border-top:1px solid var(--ag-line);padding-top:9px}
+        .ambasa-guide .ag-manual{display:inline-flex;align-items:center;gap:5px;color:inherit;font-size:.87em;text-decoration:underline;text-underline-offset:2px}
+        .ambasa-guide .ag-controls{display:flex;align-items:center;gap:4px;margin-inline-start:auto;flex-shrink:0}
+        .ambasa-guide .ag-count{font-size:.82em;font-variant-numeric:tabular-nums;min-width:3.2em;text-align:center;opacity:.8}
+        .ambasa-guide .ag-budget-bar{height:12px;border-radius:4px;display:flex;overflow:hidden;background:var(--ag-soft)}
+        .ambasa-guide .ag-budget-bar>span:first-child{background:#5995ed}
+        .ambasa-guide .ag-budget-bar>span:last-child{flex:1;background:#36a269}
+        .ambasa-guide input[type=range]{width:100%;max-width:100%;margin:0}
+        .ambasa-guide .ag-budget-caption{font-variant-numeric:tabular-nums;font-size:.88em;white-space:pre-line}
+        @media(max-width:360px){.ambasa-guide .ag-button{padding:4px 6px}.ambasa-guide .ag-step{grid-template-columns:24px minmax(0,1fr);gap:6px}.ambasa-guide .ag-step-icon{height:24px}}`;
+    add(panel,"h3","ag-title",tr(guide.title));
+    const nav = add(panel,"nav","ag-nav"); nav.setAttribute("aria-label",ko?"사용 안내 목차":"Guide contents");
+    const body = add(panel,"div","ag-body");
+    const footer = add(panel,"div","ag-footer");
+    const manual = add(footer,"a","ag-manual");
+    manual.href = "https://ambasas2.github.io/"+(ko?"ko":"en")+"/"+slug+".html";
+    manual.target="_blank"; manual.rel="noopener noreferrer"; icon(manual,"external-link");
+    manual.append(doc.createTextNode(ko?"사용설명서 바로가기":"Open user guide"));
+    const controls = add(footer,"div","ag-controls");
+    const previous = btn(controls,"","ag-button",()=>show(active-1)); icon(previous,"chevron-left"); previous.setAttribute("aria-label",ko?"이전 페이지":"Previous page");
+    const count = add(controls,"span","ag-count"); count.setAttribute("role","status");
+    const next = btn(controls,"","ag-button",()=>show(active+1)); icon(next,"chevron-right"); next.setAttribute("aria-label",ko?"다음 페이지":"Next page");
+    const tabs = pages.map((p,i)=>{const b=btn(nav,tr(p.nav),"ag-button",()=>show(i)); b.dataset.guidePage=p.key; return b;});
+    function renderDemo(parent,demo) {
+        const sample=add(parent,"section","ag-demo"); add(sample,"strong","",tr(demo.title));
+        if(demo.type==="choices"){
+            const group=add(sample,"div","ag-demo-choices"); group.setAttribute("role","group"); group.setAttribute("aria-label",tr(demo.title));
+            const example=add(sample,"div","ag-example"); example.setAttribute("aria-live","polite");
+            const buttons=demo.options.map((o,i)=>{const b=btn(group,"","ag-button",()=>select(i)); b.dataset.guideDemoChoice=String(i); icon(b,o.icon,o.color); b.append(doc.createTextNode(tr(o.label))); return b;});
+            function select(i){buttons.forEach((b,j)=>b.setAttribute("aria-pressed",String(i===j)));example.textContent=tr(demo.options[i].body);}
+            select(0);
+        } else if(demo.type==="budget"){
+            add(sample,"p","ag-lead",tr(demo.lead));
+            const range=add(sample,"input"); range.type="range";range.min="2000";range.max="6000";range.step="500";range.value="3000";range.setAttribute("aria-label",ko?"책별 예산 예시":"Example book cap");
+            const bar=add(sample,"div","ag-budget-bar"); bar.setAttribute("aria-hidden","true"); const used=add(bar,"span"); add(bar,"span");
+            const caption=add(sample,"p","ag-budget-caption"); caption.setAttribute("aria-live","polite");
+            const render=()=>{const n=Number(range.value);used.style.width=(2000/n*100)+"%";caption.textContent=ko?`최대 ${n.toLocaleString("ko-KR")}토큰\n상시 2,000 / 추가 가능 ${(n-2000).toLocaleString("ko-KR")}`:`Cap ${n.toLocaleString("en-US")} tokens\nAlways on 2,000 / Remaining ${(n-2000).toLocaleString("en-US")}`;};
+            range.addEventListener("input",render);render();
+        }
+        add(sample,"small","ag-demo-note",ko?"연습용 예시입니다. 실제 설정이나 데이터는 바뀌지 않습니다.":"Practice example. No actual settings or data are changed.");
+    }
+    function show(index){
+        if(index<0||index>=pages.length)return;
+        active=index;const p=pages[index];panel.dataset.guideActive=p.key;
+        tabs.forEach((b,i)=>b.setAttribute("aria-pressed",String(i===index)));
+        body.replaceChildren();add(body,"h4","",tr(p.heading));add(body,"p","ag-lead",tr(p.lead));
+        const steps=add(body,"div","ag-steps");
+        for(const step of p.steps){
+            const item=add(steps,"div","ag-step");icon(add(item,"span","ag-step-icon"),step.icon,step.color);
+            const text=add(item,"div");add(text,"strong","",tr(step.label));add(text,"p","",tr(step.body));
+        }
+        if(p.demo)renderDemo(body,p.demo);
+        previous.disabled=index===0;next.disabled=index===pages.length-1;count.textContent=(index+1)+" / "+pages.length;
+        const scroller = panel.closest(".popup-content, .lm-popup-body, dialog");
+        if (scroller) scroller.scrollTop = 0;
+    }
+    show(active);
+    return panel;
+}
+
