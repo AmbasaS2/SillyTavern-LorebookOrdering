@@ -1191,10 +1191,12 @@ try{
            const rect=s=>el.querySelector(s).getBoundingClientRect();
            const title=rect('.stlo-settings-title'),button=rect('.stlo-recommended'),debug=rect('.sloth-debug-icon-button');
            const guide=rect('.stlo-guide-button');
-           const narrow=matchMedia('(max-width: 480px)').matches;
-           const ordered=narrow ? Math.max(title.bottom,guide.bottom)<=Math.min(button.top,debug.top)
-                                : guide.right<=button.left;
-           return button.width>0&&guide.width>0&&title.right<=guide.left&&ordered&&button.right<=debug.left&&el.scrollWidth<=el.clientWidth+1;
+           const actions=rect('.stlo-header-actions');
+           const separated=title.bottom<=actions.top+1||title.right<=actions.left+1;
+           return button.width>0&&guide.width>0&&separated&&button.right<=guide.left+1&&guide.right<=debug.left+1&&
+             Math.abs((button.top+button.bottom)/2-(guide.top+guide.bottom)/2)<3&&
+             Math.abs((guide.top+guide.bottom)/2-(debug.top+debug.bottom)/2)<3&&
+             !el.querySelector('.stlo-recommend-row .stlo-info')&&el.scrollWidth<=el.clientWidth+1;
          }));
          assert.equal(one.visibleHint,false);
          assert.ok(one.totalGap>=0&&one.totalGap<24,JSON.stringify(one));
