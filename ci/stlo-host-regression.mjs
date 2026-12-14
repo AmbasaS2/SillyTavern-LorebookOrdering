@@ -1184,7 +1184,8 @@ try{
          assert.equal(one.totalLabel,'전체 로어북 예산');
          // Total help, desktop priority header, mobile priority label.
          assert.ok(one.helpCount>=3);
-         assert.equal(await page.locator('.stlo-settings-header .stlo-recommend-row .stlo-info').count(),1);
+         assert.equal(await page.locator('.stlo-settings-header .stlo-title-group .stlo-guide-button').count(),1);
+         assert.equal(await page.locator('.stlo-header-actions .stlo-recommend-row .stlo-recommended').count(),1);
          assert.equal(await budget.locator('.stlo-recommended').count(),0);
          const header=page.locator('.stlo-settings-header');
          assert.ok(await header.evaluate(el=>{
