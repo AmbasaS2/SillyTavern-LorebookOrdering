@@ -45,7 +45,8 @@ export const popupStyles = `
         .stlo-settings-header .stlo-header-actions { display:flex; flex:0 1 auto; align-items:center; justify-content:flex-end; gap:4px; min-width:0; max-width:100%; margin-inline-start:auto; }
         .stlo-settings-header .stlo-header-actions > * { flex-shrink:0; }
         .stlo-settings-header .stlo-header-actions > .stlo-recommend-row { flex:0 1 auto; min-width:0; }
-        .stlo-settings .stlo-settings-title { flex:1 1 auto; min-width:min(100%,10em); margin:0; font-size:1.08em; line-height:1.25; text-align:start; word-break:keep-all; overflow-wrap:anywhere; }
+        .stlo-settings .stlo-title-group { display:flex; align-items:center; flex:1 1 auto; min-width:min(100%,10em); gap:3px; }
+        .stlo-settings .stlo-settings-title { flex:0 1 auto; min-width:0; margin:0; font-size:1.08em; line-height:1.25; text-align:start; word-break:keep-all; overflow-wrap:anywhere; }
         .stlo-settings :is(.sloth-debug-icon-button,.stlo-guide-button) {
             display:inline-flex; align-items:center; justify-content:center; flex:0 0 auto;
             width:28px !important; height:28px; min-width:0; min-height:0; box-sizing:border-box;
