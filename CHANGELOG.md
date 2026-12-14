@@ -1,5 +1,9 @@
 # 📚 Lorebook Ordering - Version History
 
+## 2.2.4-ambasa.41
+
+- Jev can now select original paragraphs from ordinary lore and Scene memories in the existing request. Partial injection remains optional. Uncertain or incomplete decisions keep the full entry.
+
 ## 2.2.4-ambasa.40
 
 - Add Cautious selection between Strict and Balanced. The new built-in prompt includes essential lore and clearly useful details for the imminent reply, while skipping general scene enrichment. Existing presets, the Balanced default, custom prompts, independent Bonus behavior and all token budgets stay unchanged.

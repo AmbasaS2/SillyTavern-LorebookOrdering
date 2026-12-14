@@ -97,8 +97,8 @@ function harness({mode='all',enabled=true,vectors=true,responses=[1],decisions,f
             if(partialAnswers){
                 const answers=Object.fromEntries([...prepared.candidates].map(([id,key])=>[id,{choice:!decisions||decisions.includes(key)?'include':'skip',probabilities:{include:scores[key]??.9}}]));
                 if(partialAnswers!=='missing')for(const [id,plan] of prepared.partialPlans??[]){
-                    const choice=[...plan.options.keys()][0];
-                    answers[id]={choice,probabilities:{[choice]:partialAnswers==='low'?.5:.96}};
+                    answers[id]={choice:'passages',probabilities:{passages:partialAnswers==='low'?.5:.96}};
+                    plan.paragraphs.forEach((_,i)=>answers[plan.prefix+(i+1)]={choice:[1,3,7].includes(i+1)?'keep':'omit'});
                 }
                 return recall.requestJevRecall(prepared,recall.getNanoJevConnection(profile),{},undefined,async()=>({ok:true,json:async()=>({choices:[{message:{content:JSON.stringify({answers})}}],usage:{prompt_tokens:100}})}));
             }

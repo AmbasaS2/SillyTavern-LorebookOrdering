@@ -2925,7 +2925,7 @@ With two-stage reading, only the first pass is estimated.</small>
                     ${jevSwitch('stlo-jev-bonus', jevOptions.bonus, 'bonus', 'Bonus', 'stlo-jev-bonus-brief')}
                 </div>
                 <div class="stlo-jev-switch-row">
-                    <div><div class="stlo-jev-help-line"><strong data-i18n="stlo.jev.partial">Partial injection (experimental)</strong>${infoHelp('stlo.jev.partialHelp','Only long structured Scene memories, with a built-in prompt and no reading limits. Jev may select a safe excerpt in the same request; uncertainty keeps the full text. Full-text budgets and native activation remain unchanged.')}</div><small id="stlo-jev-partial-brief" data-i18n="stlo.jev.partialBrief">Inject only a relevant part of suitable long Scene memories.</small></div>
+                    <div><div class="stlo-jev-help-line"><strong data-i18n="stlo.jev.partial">Partial injection (experimental)</strong>${infoHelp('stlo.jev.partialHelp','With a built-in prompt and no reading limits, Jev selects paragraphs in the same request. Below 0.85 or with incomplete choices, the full entry stays. Budgets use the full text.')}</div><small id="stlo-jev-partial-brief" data-i18n="stlo.jev.partialBrief">Inject the original paragraphs needed for this reply.</small></div>
                     ${jevSwitch('stlo-jev-partial', jevOptions.partialInjection === true, 'partial', 'Partial injection (experimental)', 'stlo-jev-partial-brief')}
                 </div>
                 <section class="stlo-jev-reading-limits">
