@@ -1191,11 +1191,11 @@ try{
            const rect=s=>el.querySelector(s).getBoundingClientRect();
            const title=rect('.stlo-settings-title'),button=rect('.stlo-recommended'),debug=rect('.sloth-debug-icon-button');
            const guide=rect('.stlo-guide-button');
-           const actions=rect('.stlo-header-actions');
-           const separated=title.bottom<=actions.top+1||title.right<=actions.left+1;
-           return button.width>0&&guide.width>0&&separated&&button.right<=guide.left+1&&guide.right<=debug.left+1&&
-             Math.abs((button.top+button.bottom)/2-(guide.top+guide.bottom)/2)<3&&
-             Math.abs((guide.top+guide.bottom)/2-(debug.top+debug.bottom)/2)<3&&
+           const actions=rect('.stlo-header-actions'), titleGroup=rect('.stlo-title-group');
+           const separated=titleGroup.bottom<=actions.top+1||titleGroup.right<=actions.left+1;
+           return button.width>0&&guide.width>0&&separated&&title.right<=guide.left+1&&guide.left-title.right<=6&&
+             Math.abs((title.top+title.bottom)/2-(guide.top+guide.bottom)/2)<3&&
+             button.right<=debug.left+1&&Math.abs((button.top+button.bottom)/2-(debug.top+debug.bottom)/2)<3&&
              !el.querySelector('.stlo-recommend-row .stlo-info')&&el.scrollWidth<=el.clientWidth+1;
          }));
          assert.equal(one.visibleHint,false);
