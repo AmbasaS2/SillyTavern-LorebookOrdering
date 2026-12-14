@@ -1499,14 +1499,15 @@ async function openStloSettings(initialTab = 'budget', worldName = null) {
     }
     const root = reportNode(null, 'div', 'stlo-settings');
     const header = reportNode(root, 'div', 'stlo-settings-header');
-    const title = reportNode(header, 'h3', 'stlo-settings-title', slothToastTitle());
+    const titleGroup = reportNode(header, 'div', 'stlo-title-group');
+    const title = reportNode(titleGroup, 'h3', 'stlo-settings-title', slothToastTitle());
     title.id = 'stlo-settings-title';
     const headerActions = reportNode(header, 'div', 'stlo-header-actions');
     const recommendRow = reportNode(headerActions, 'div', 'stlo-modal-ui stlo-recommend-row');
     recommendRow.innerHTML = `<button type="button" class="menu_button stlo-recommended"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i><span data-i18n="stlo.recommended.label">Recommended settings</span></button>`;
     applyStloLocale(recommendRow);
     recommendRow.querySelector('.stlo-recommended').onclick = openRecommendedSettings;
-    const guide = reportNode(headerActions, 'button', 'stlo-guide-button');
+    const guide = reportNode(titleGroup, 'button', 'stlo-guide-button');
     guide.type = 'button';
     guide.setAttribute('aria-label', guide.title = /^ko/i.test(stloDisplayLocale()) ? '사용 안내' : 'User guide');
     guide.innerHTML = '<i class="fa-solid fa-circle-question" aria-hidden="true"></i>';
