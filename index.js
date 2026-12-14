@@ -1501,6 +1501,11 @@ async function openStloSettings(initialTab = 'budget', worldName = null) {
     const header = reportNode(root, 'div', 'stlo-settings-header');
     const title = reportNode(header, 'h3', 'stlo-settings-title', slothToastTitle());
     title.id = 'stlo-settings-title';
+    const guide = reportNode(header, 'button', 'stlo-guide-button');
+    guide.type = 'button';
+    guide.setAttribute('aria-label', guide.title = /^ko/i.test(stloDisplayLocale()) ? '빠른 안내' : 'Quick guide');
+    guide.innerHTML = '<i class="fa-solid fa-circle-question" aria-hidden="true"></i>';
+    guide.onclick = () => openQuickGuide(currentTab);
     const recommendRow = reportNode(header, 'div', 'stlo-modal-ui stlo-recommend-row');
     recommendRow.innerHTML = `<button type="button" class="menu_button stlo-recommended"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i><span data-i18n="stlo.recommended.label">Recommended settings</span></button>${infoHelp('stlo.recommended.help', 'Developer-recommended settings for long-term RP. You can change them freely after applying.')}`;
     applyStloLocale(recommendRow);
@@ -4954,4 +4959,44 @@ function registerPerLoopBudgetTrimmer() {
     } catch (e) {
         console.warn('🦥 STLO', '[STLO] Failed to register per-loop budget trimmer:', e);
     }
+}
+
+function openQuickGuide(topic) {
+    const ko = /^ko/i.test(stloDisplayLocale());
+    const [heading, ...lines] = {
+        budget: [
+            ko ? "예산 관리" : "Budget",
+            ko ? "권장 설정에서 현재 캐릭터의 추천값을 미리 보세요. 적용한 뒤 설정 저장을 눌러야 반영됩니다." : "Preview recommended values for this character. Apply them, then save settings to keep them.",
+            ko ? "전체 예산은 모든 책이 함께 씁니다. 책별 한도는 그 책이 쓸 수 있는 최대량이라서 해당 분량을 예약하지는 않습니다." : "All books share the total budget. A book limit caps its use without reserving tokens.",
+        ],
+        jev: [
+            ko ? "Jev 기억 호출" : "Jev recall",
+            ko ? "연결 프로필을 고르고 현재 캐릭터에서 Jev를 켜세요. 전체 항목을 검토하면 키워드가 맞지 않는 기억도 후보가 됩니다." : "Choose a connection profile and enable Jev for this character. Reviewing all entries also considers memories without a keyword match.",
+            ko ? "읽기 방식은 Jev가 검토할 분량을 정합니다. 부분 주입은 선택된 항목에서 RP에 보낼 문단을 고릅니다. 판단이 불확실하면 전문을 씁니다." : "Reading mode controls how much Jev reviews. Partial injection selects passages for the RP request. Uncertain excerpts fall back to the full text.",
+        ],
+        report: [
+            ko ? "검색 결과" : "Search results",
+            ko ? "응답을 생성한 뒤 후보와 Jev가 선택한 항목을 비교하세요. 점수가 높아도 남은 예산에 따라 제외될 수 있습니다." : "After generating a reply, compare candidates with Jev’s selections. Even a high score may not fit the remaining budget.",
+            ko ? "최종 요청에 들어간 내용은 월드인포인포에서 확인하세요." : "Use WorldInfo Info to check what reached the final request.",
+        ],
+    }[topic];
+    const panel = document.createElement('section');
+    panel.dataset.quickGuide = 'lorebook-ordering';
+    const title = document.createElement('h3');
+    title.textContent = heading;
+    panel.append(title);
+    for (const line of lines) {
+        const paragraph = document.createElement('p');
+        paragraph.textContent = line;
+        panel.append(paragraph);
+    }
+    const manual = document.createElement('a');
+    manual.href = 'https://ambasas2.github.io/' + (ko ? 'ko' : 'en') + '/lorebook-ordering.html';
+    manual.target = '_blank';
+    manual.rel = 'noopener noreferrer';
+    manual.textContent = ko ? '사용 설명서' : 'User guide';
+    panel.append(manual);
+    return new Popup(panel, POPUP_TYPE.TEXT, '', {
+        leftAlign: true, allowVerticalScrolling: true, okButton: ko ? '닫기' : 'Close',
+    }).show();
 }

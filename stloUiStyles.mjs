@@ -43,15 +43,15 @@ export const popupStyles = `
         }
         .stlo-settings .stlo-settings-header { display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0; }
         .stlo-settings .stlo-settings-title { flex:1; min-width:0; margin:0; font-size:1.08em; line-height:1.25; text-align:start; }
-        .stlo-settings .sloth-debug-icon-button {
+        .stlo-settings :is(.sloth-debug-icon-button,.stlo-guide-button) {
             display:inline-flex; align-items:center; justify-content:center; flex:0 0 auto;
             width:28px !important; height:28px; min-width:0; min-height:0; box-sizing:border-box;
             margin:0 !important; padding:0 !important; border:0 !important; background:transparent !important;
             box-shadow:none !important; color:inherit; cursor:pointer; opacity:.55;
         }
-        .stlo-settings .sloth-debug-icon-button > i { font-size:.9em; }
-        .stlo-settings .sloth-debug-icon-button:is(:hover,:focus-visible) { opacity:1; }
-        @media (pointer:coarse) { .stlo-settings .sloth-debug-icon-button { width:32px !important; height:32px; } }
+        .stlo-settings :is(.sloth-debug-icon-button,.stlo-guide-button) > i { font-size:.9em; }
+        .stlo-settings :is(.sloth-debug-icon-button,.stlo-guide-button):is(:hover,:focus-visible) { opacity:1; }
+        @media (pointer:coarse) { .stlo-settings :is(.sloth-debug-icon-button,.stlo-guide-button) { width:32px !important; height:32px; } }
         .stlo-settings :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea,button) {
             font-family:inherit; font-size:var(--mainFontSize,1rem) !important; line-height:1.32;
         }
@@ -587,8 +587,9 @@ export const popupStyles = `
         .stlo-settings-header .stlo-recommended { width:auto; min-width:0; display:inline-flex; align-items:center; gap:5px; padding-inline:8px; margin:0; }
         .stlo-settings-header .stlo-recommended span { min-width:0; white-space:normal; word-break:keep-all; overflow-wrap:anywhere; }
         @media (max-width: 480px) {
-            .stlo-settings .stlo-settings-header { gap:4px; }
-            .stlo-settings-header .stlo-settings-title { word-break:keep-all; }
+            .stlo-settings .stlo-settings-header { gap:4px; flex-wrap:wrap; justify-content:flex-end; }
+            .stlo-settings .stlo-settings-title { flex-basis:calc(100% - 40px); word-break:keep-all; }
+            .stlo-settings-header .stlo-recommend-row { max-width:calc(100% - 40px); }
             .stlo-settings-header .stlo-recommended { padding-inline:4px; }
             .stlo-settings-header .stlo-info > summary { width:16px; }
         }

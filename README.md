@@ -10,6 +10,10 @@ A fork of [SillyTavern-LorebookOrdering by Aiko Hanasaki](https://github.com/aik
 
 [Four-extension guide](https://ambasas2.github.io/en/sloth-guide.html) | [기억 확장 4종 연동](https://ambasas2.github.io/ko/sloth-guide.html)
 
+Select the question mark at the top for help with the current tab.
+
+창 위쪽의 물음표를 누르면 현재 탭의 사용법을 볼 수 있습니다.
+
 ## Installation / 설치
 
 Paste the URL into SillyTavern's extension installer, install and reload.
