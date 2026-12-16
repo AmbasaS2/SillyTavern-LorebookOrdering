@@ -474,7 +474,7 @@
   "stlo.recommended.reading": "阅读方式",
   "stlo.recommended.jevNote": "Jev 读取消息和世界书时不限制字数。选择内置均衡提示词，保留已保存的自定义提示词、连接与启用状态。",
   "stlo.recommended.limits": "单书预算是上限。剩余总预算可供其他世界书使用。保留已有保护和预算豁免设置。",
-  "stlo.recommended.worldHint": "当前角色同时关联 Nexus 和 Memory 时，建议使用 20%，上限 22,000 个词元，两本书各 6,000。其他情况下建议使用 10%，上限 10,000，保留各书预算。",
+  "stlo.recommended.worldHint": "当前角色同时关联 Nexus 和 Memory 时，建议使用 20%，上限 22,000 个词元，两本书各 6,000。其他情况下建议使用 10%，上限 10,000，保留各书预算。 优先分数：Nexus 4，Memory 2。",
   "stlo.recommended.apply": "应用推荐设置",
   "stlo.recommended.jevBlocked": "请先解决 Jev 连接或未保存的编辑。",
   "stlo.recommended.draft": "推荐值已准备好，点击保存设置生效。",

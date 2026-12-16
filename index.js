@@ -1593,7 +1593,7 @@ async function openStloSettings(initialTab = 'budget', worldName = null) {
             const helpBody=reportNode(help,"div","stlo-recommend-help-body");
             if(plan.jev)reportNode(helpBody,"p","",recommendText("Jev reads messages and lore without a character limit. The built-in Balanced prompt is selected; saved custom prompts, connection and on/off settings are kept.","jevNote"));
             reportNode(helpBody,"p","",recommendText("A book can use up to its cap; unused total budget is available to other books. Existing protection and budget exemptions stay.","limits"));
-            reportNode(helpBody,"p","",recommendText("With both Nexus and Memory linked to this character, use 20% up to 22,000 tokens and 6,000 per linked book. Otherwise use 10% up to 10,000 and keep individual budgets.","worldHint"));
+            reportNode(helpBody,"p","",recommendText("With both Nexus and Memory linked to this character, use 20% up to 22,000 tokens and 6,000 per linked book. Otherwise use 10% up to 10,000 and keep individual budgets. Priority: Nexus 4, Memory 2.","worldHint"));
             reportNode(panel,"p","stlo-recommend-caption",recommendText("After applying, press Save Settings.","preview"));
             const row=(label,value)=>{const line=reportNode(panel,"div","stlo-recommend-preview-row");reportNode(line,"span","",label);reportNode(line,"strong","",value);};
             const num=n=>Number(n).toLocaleString(stloDisplayLocale());
@@ -1603,7 +1603,11 @@ async function openStloSettings(initialTab = 'budget', worldName = null) {
             row(translate("Context budget (%)","stlo.budget.percent"),change(previous.percent+"%",plan.percent+"%"));
             row(translate("Budget cap (tokens)","stlo.budget.cap"),change(num(previous.cap),num(plan.cap)));
             row(translate("Total lorebook budget","stlo.budget.total"),change(num(previous.total),num(plan.total)));
-            for(const book of plan.books)row((book.role==="nexus"?"Nexus · ":"Memory · ")+book.name,change(previous.books[book.name],num(book.budget)));
+            for(const book of plan.books){
+                const label=(book.role==="nexus"?"Nexus · ":"Memory · ")+book.name;
+                const before=previous.books[book.name];
+                row(label,change(before.budget,num(book.budget))+" · "+translate("Priority score","stlo.priority.label")+" "+change(before.priority,book.priority));
+            }
             if(plan.jev){
                 reportNode(panel,"h4","stlo-recommend-section",translate("Jev recall","stlo.tabs.jev"));
                 row(translate("Total Jev injection budget (tokens)","stlo.jev.budget"),change(num(normalizeJevBudget(extension_settings[EXTENSION_NAME]?.jevBudget)),num(plan.jev.budget)));
@@ -2618,12 +2622,12 @@ async function applyMemoryBookBudgets(saved) {
     const contextSize=Number(getMaxContextSize());
     const plan=makeRecommendedPlan({scope,linked,contextSize,roles,chatId:getCurrentChatId(),jev:false,
         available:world_names,calculateTotal:calculateTotalWIBudget});
-    for(const {role,name,budget} of plan?.books??[]){
+    for(const {role,name,budget,priority} of plan?.books??[]){
         if(!candidates.includes(role))continue;
         const current=()=>!stloSettingsDialog && companion.enabled('applyStloBudget') &&
             getCurrentChatId()===plan.chatId && readSlothBudgetRoles(companion)?.[role]===name;
         if(!current())break;
-        const patch=await setLorebookSettings(name,{budgetMode:'fixed',budget,memoryBudgetApplied:true},null,current);
+        const patch=await setLorebookSettings(name,{budgetMode:'fixed',budget,priority,memoryBudgetApplied:true},null,current);
         if(patch && typeof patch==='object')verified.push({name,patch});
     }
     return verified;
@@ -2644,6 +2648,8 @@ async function setLorebookSettings(worldName, settings, original = null, automat
                 throw Error('Lorebook changed in another editor. Save or reload it before retrying.');
             }
             const existing = loaded[EXTENSION_NAME] || {};
+            // Automatic first-collection recommendations never replace a saved priority.
+            if(automatic && Object.hasOwn(existing,"priority"))settings={...settings,priority:existing.priority};
             // Null resets only this book's STLO metadata, using the same verified write lane.
             const reset = settings === null;
             if (reset && !Object.hasOwn(loaded, EXTENSION_NAME)) return true;
@@ -3853,17 +3859,18 @@ function mountLorebookBudget(root, worldName = null, onChange = () => {}) {
         const targets=plan.books.map(book=>byName.get(book.name));
         if(targets.some(card=>!card))return false;
         await Promise.all(targets.map(card=>card.loaded));
-        return alive&&!saving&&currentScope()&&!hasUnsavedChanges()&&targets.every((card,i)=>card.initial&&!card.loading&&card.name===plan.books[i].name&&byName.get(card.name)===card);
+        return alive&&!saving&&currentScope()&&!hasUnsavedChanges()&&targets.every((card,i)=>card.initial&&!card.loading&&card.name===plan.books[i].name&&byName.get(card.name)===card&&valid(card.priority,plan.books[i].priority));
     };
     const recommendationValues=plan=>{
         const values=Object.create(null);
         for(const book of plan.books){const card=byName.get(book.name), mode=card.mode.value;
-            values[book.name]=mode==="fixed"?Number(card.budget.value).toLocaleString(stloDisplayLocale()):modeHasAmount(mode)?card.budget.value+"% ("+tr(mode==="percentage_context"?"Max context %":"Lorebook budget %",mode==="percentage_context"?"contextUnit":"wiUnit")+")":tr(mode==="ignore_budget"?"Ignore budget":"No individual limit",mode==="ignore_budget"?"ignoreBudget":"individualLimit");}
+            const budget=mode==="fixed"?Number(card.budget.value).toLocaleString(stloDisplayLocale()):modeHasAmount(mode)?card.budget.value+"% ("+tr(mode==="percentage_context"?"Max context %":"Lorebook budget %",mode==="percentage_context"?"contextUnit":"wiUnit")+")":tr(mode==="ignore_budget"?"Ignore budget":"No individual limit",mode==="ignore_budget"?"ignoreBudget":"individualLimit");
+            values[book.name]={budget,priority:card.priority.valueAsNumber};}
         return {percent:globalPercent.valueAsNumber,cap:globalCap.valueAsNumber,total:calculateTotalWIBudget(Number(getMaxContextSize()),globalPercent.valueAsNumber,globalCap.valueAsNumber),books:values};
     };
     const stageRecommendation=plan=>{
         globalPercent.value=String(plan.percent);globalCap.value=String(plan.cap);
-        for(const book of plan.books){const card=byName.get(book.name);card.mode.value="fixed";applyBudgetMode(card);card.budget.value=String(book.budget);card.values.set("fixed",card.budget.value);refreshCardDirty(card);}
+        for(const book of plan.books){const card=byName.get(book.name);card.priority.value=String(book.priority);card.mode.value="fixed";applyBudgetMode(card);card.budget.value=String(book.budget);card.values.set("fixed",card.budget.value);refreshCardDirty(card);}
         previewGlobalBudget();
     };
     const saveAll = async () => {
@@ -5009,8 +5016,8 @@ function openQuickGuide(topic) {
             "With Memory Books"
           ],
           "body": [
-            "Nexus와 Memory가 모두 연결되어 있으면 컨텍스트 20%, 최대 22,000토큰, 두 책 각각 6,000토큰을 제안합니다.",
-            "With both books linked, recommendations use 20% of context up to 22,000 tokens and 6,000 per book."
+            "Nexus와 Memory가 모두 연결되어 있으면 컨텍스트 20%, 최대 22,000토큰, 두 책 각각 6,000토큰과 우선 점수 Nexus 4, Memory 2를 제안합니다.",
+            "With both books linked, recommendations use 20% of context up to 22,000 tokens, 6,000 per book, and priority scores of 4 for Nexus and 2 for Memory."
           ]
         },
         {

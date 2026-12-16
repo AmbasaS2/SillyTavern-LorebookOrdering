@@ -474,7 +474,7 @@
   "stlo.recommended.reading": "閱讀方式",
   "stlo.recommended.jevNote": "Jev 讀取訊息和世界書時不限制字數。選擇內建均衡提示詞，保留已儲存的自訂提示詞、連線與啟用狀態。",
   "stlo.recommended.limits": "單書預算是上限。剩餘總預算可供其他世界書使用。保留既有保護和預算豁免設定。",
-  "stlo.recommended.worldHint": "目前角色同時連結 Nexus 和 Memory 時，建議使用 20%，上限 22,000 個詞元，兩本書各 6,000。其他情況建議使用 10%，上限 10,000，保留各書預算。",
+  "stlo.recommended.worldHint": "目前角色同時連結 Nexus 和 Memory 時，建議使用 20%，上限 22,000 個詞元，兩本書各 6,000。其他情況建議使用 10%，上限 10,000，保留各書預算。 優先分數：Nexus 4，Memory 2。",
   "stlo.recommended.apply": "套用推薦設定",
   "stlo.recommended.jevBlocked": "請先解決 Jev 連線或未儲存的編輯。",
   "stlo.recommended.draft": "推薦值已準備好，點擊儲存設定生效。",

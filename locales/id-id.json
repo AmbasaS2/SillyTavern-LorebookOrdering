@@ -474,7 +474,7 @@
   "stlo.recommended.reading": "Metode baca",
   "stlo.recommended.jevNote": "Jev membaca pesan dan lore tanpa batas karakter. Prompt bawaan Seimbang dipilih; prompt tersimpan, koneksi, dan status aktif dipertahankan.",
   "stlo.recommended.limits": "Batas buku adalah batas maksimum. Sisa anggaran total tersedia untuk buku lain. Perlindungan dan pengecualian tetap berlaku.",
-  "stlo.recommended.worldHint": "Jika Nexus dan Memory terhubung ke karakter ini, gunakan 20% hingga 22.000 token dan 6.000 untuk masing-masing buku tersebut. Jika tidak, gunakan 10% hingga 10.000 tanpa mengubah anggaran per buku.",
+  "stlo.recommended.worldHint": "Jika Nexus dan Memory terhubung ke karakter ini, gunakan 20% hingga 22.000 token dan 6.000 untuk masing-masing buku tersebut. Jika tidak, gunakan 10% hingga 10.000 tanpa mengubah anggaran per buku. Prioritas: Nexus 4, Memory 2.",
   "stlo.recommended.apply": "Terapkan rekomendasi",
   "stlo.recommended.jevBlocked": "Selesaikan koneksi Jev atau edit belum tersimpan dahulu.",
   "stlo.recommended.draft": "Rekomendasi disiapkan. Tekan Simpan pengaturan.",

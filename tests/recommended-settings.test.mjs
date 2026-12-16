@@ -14,7 +14,7 @@ test("No companion or incompatible companion does not guess any role from names"
 test("only ready linked roles from the companion; chat and context changes invalidate",()=>{
  const roles={chatKey:"branch",avatar:"a",nexus:"x",memory:"y"};
  const plan=makeRecommendedPlan({...base,roles});
- assert.deepEqual(plan.books,[{role:"nexus",name:"x",budget:6000},{role:"memory",name:"y",budget:6000}]);
+ assert.deepEqual(plan.books,[{role:"nexus",name:"x",budget:6000,priority:4},{role:"memory",name:"y",budget:6000,priority:2}]);
  assert.equal(sameRecommendedPlan(plan,makeRecommendedPlan({...base,roles})),true);
  for(const changed of [{chatId:"other"},{contextSize:64000},{roles:{...roles,chatKey:"other"}},{roles:{...roles,nexus:"world"}}])assert.equal(sameRecommendedPlan(plan,makeRecommendedPlan({...base,roles,...changed})),false);
  assert.deepEqual(makeRecommendedPlan({...base,roles:{...roles,nexus:"unlinked"}}).books,[]);

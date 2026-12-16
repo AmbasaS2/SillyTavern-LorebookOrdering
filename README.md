@@ -1,8 +1,8 @@
 # Lorebook Ordering (Sloth) · STLO
 
-In Memory Books, you can enable recommended budgets once per unconfigured Memory or Nexus book after saving.
+In Memory Books, you can enable recommended budgets and priority scores (Nexus 4, Memory 2) once per unconfigured book after saving; saved priorities are retained.
 
-메모리북에서 **예산관리기 권장 설정 자동 적용**을 켜면 다음 수집을 저장할 때 예산이 지정되지 않은 기억 전용 로어북에 한 번만 적용합니다.
+메모리북에서 **예산관리기 권장 설정 자동 적용**을 켜면 다음 수집을 저장할 때 예산이 지정되지 않은 기억 전용 로어북에 한 번만 적용합니다. 우선 점수는 Nexus 4, Memory 2이며 이미 지정한 점수는 유지합니다.
 
 A fork of [SillyTavern-LorebookOrdering by Aiko Hanasaki](https://github.com/aikohanasaki/SillyTavern-LorebookOrdering). Manage lorebook priorities, token budgets, character-specific settings and optional Jev recall.
 

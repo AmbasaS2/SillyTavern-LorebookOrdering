@@ -33,6 +33,7 @@ function harness({ failWrite = false, failVerify = false, selected = '0' } = {})
         showWorldEditor: async name => { rebinds.push(name); nativeEditor = structuredClone(cache.get(name)); },
         toastr: { warning() {} }, translate: x=>x, slothToastTitle: ()=> 'STLO',
         EXTENSION_NAME: 'stlo', EXTENSION_STATE: state, world_names: ['Book'], worldInfoCache: cache,
+        getCachedLorebook: name => cache.get(name), slothDebug: {record(){},error(_event,error){throw error;}},
         loadWorldInfo: async name => structuredClone(cache.get(name) ?? disk.get(name)),
         saveWorldInfo: async () => { throw Error('must not cancel the host debounce'); },
         event_types: { WORLDINFO_UPDATED: 'updated' },
@@ -82,6 +83,21 @@ test('verified native save patches only changed STLO values, preserves lore and 
     assert.equal(h.disk.get('Book').stlo.budget,6000,'subsequent native edit preserves verified STLO budget');
     assert.equal(h.state.scanWorldSettings.size, 0);
     assert.equal(h.state.scanHasExplicitBudgets, false);
+});
+
+test('automatic memory recommendations add missing priority without replacing any saved priority',async()=>{
+    for(const initialPriority of [undefined,null,5]){
+        const h=harness();
+        const data=structuredClone(h.original);
+        delete data.stlo.budget;
+        if(initialPriority===undefined) delete data.stlo.priority;
+        else data.stlo.priority=initialPriority;
+        h.disk.set('Book',data);h.cache.set('Book',structuredClone(data));
+        const patch=await h.setLorebookSettings('Book',{budgetMode:'fixed',budget:6000,priority:4,memoryBudgetApplied:true},null,()=>true);
+        assert.ok(patch);assert.equal(h.disk.get('Book').stlo.priority,initialPriority===undefined?4:initialPriority);
+        assert.equal(h.disk.get('Book').stlo.budget,6000);
+        assert.equal(await h.setLorebookSettings('Book',{budgetMode:'fixed',budget:6000,priority:2,memoryBudgetApplied:true},null,()=>true),false);
+    }
 });
 
 test('silent native write failure is not reported as a successful save', async () => {

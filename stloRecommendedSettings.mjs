@@ -3,6 +3,7 @@
 export const RECOMMENDED_BUDGET_PERCENT=20;
 export const RECOMMENDED_BUDGET_CAP=22000;
 export const RECOMMENDED_MEMORY_CAP=6000;
+export const RECOMMENDED_MEMORY_PRIORITIES=Object.freeze({nexus:4,memory:2});
 export const RECOMMENDED_WORLD_CAP=10000;
 export function makeRecommendedPlan({contextSize,calculateTotal,scope,chatId,roles,linked,available,jev}) {
     if(!Number.isFinite(contextSize)||contextSize<=0)return null;
@@ -10,7 +11,7 @@ export function makeRecommendedPlan({contextSize,calculateTotal,scope,chatId,rol
     if(roles?.chatKey&&roles?.avatar&&scope==="character:"+roles.avatar&&roles.nexus!==roles.memory){
         for(const role of ["nexus","memory"]){
             const name=roles[role];
-            if(typeof name==="string"&&name.trim()&&linked.has(name)&&available.includes(name))books.push({role,name,budget:RECOMMENDED_MEMORY_CAP});
+            if(typeof name==="string"&&name.trim()&&linked.has(name)&&available.includes(name))books.push({role,name,budget:RECOMMENDED_MEMORY_CAP,priority:RECOMMENDED_MEMORY_PRIORITIES[role]});
         }
     }
     // A single remaining link does not identify a complete Memory Books pair.

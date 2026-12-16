@@ -399,13 +399,13 @@ try{
        }
        await page.setViewportSize({width:1280,height:900});
        const rows=await preview.locator('.stlo-recommend-preview-row').allTextContents();
-       assert.ok(rows.some(s=>s.includes(aBook)&&s.includes('6,000')));
-       assert.ok(rows.some(s=>s.includes(bBook)&&s.includes('6,000')));
+       assert.ok(rows.some(s=>s.includes(aBook)&&s.includes('6,000')&&s.includes('→ 4')));
+       assert.ok(rows.some(s=>s.includes(bBook)&&s.includes('6,000')&&s.includes('→ 2')));
        assert.ok(!rows.some(s=>s.includes(linkedThird)));
        await preview.locator('.popup-button-ok').click();await preview.waitFor({state:'hidden'});
        assert.equal(await budget.locator('[data-stlo-global-percent]').inputValue(),'20');
        assert.equal(await budget.locator('[data-stlo-global-cap]').inputValue(),'22000');
-       for(const name of [aBook,bBook])assert.equal(await row(name).locator('.stlo-budget-number').inputValue(),'6000');
+       for(const [name,priority] of [[aBook,4],[bBook,2]]){assert.equal(await row(name).locator('.stlo-budget-number').inputValue(),'6000');assert.equal(await row(name).locator('.stlo-book-priority input').inputValue(),String(priority));}
        assert.equal(await row(linkedThird).locator('.stlo-budget-number').inputValue(),'777');
        await page.locator('#stlo-tab-jev').click();
        assert.equal(await jev.locator('#stlo-jev-character-choice').isChecked(),false);
@@ -431,7 +431,7 @@ try{
        assert.equal(stlo().jevOptions.recent,17);
        assert.equal(read(sf).world_info_settings.world_info_budget,20);
        assert.equal(read(sf).world_info_settings.world_info_budget_cap,22000);
-       for(const name of [aBook,bBook])assert.deepEqual(read(path.join(home,'worlds',name+'.json')),{...originals[name],stlo:{...originals[name].stlo,budget:6000}});
+       for(const [name,priority] of [[aBook,4],[bBook,2]])assert.deepEqual(read(path.join(home,'worlds',name+'.json')),{...originals[name],stlo:{...originals[name].stlo,budget:6000,priority}});
        assert.deepEqual(read(path.join(home,'worlds',linkedThird+'.json')),originals[linkedThird]);
        const calls=await page.evaluate(()=>window.recommendCalls);
        await dialog.locator('.popup-button-ok').click();await dialog.waitFor({state:'hidden'});

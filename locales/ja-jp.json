@@ -474,7 +474,7 @@
   "stlo.recommended.reading": "読み取り方式",
   "stlo.recommended.jevNote": "Jevはメッセージとロアを文字数制限なしで読みます。標準のバランス型プロンプトを選択し、保存済みのカスタムプロンプト・接続・有効化状態は維持します。",
   "stlo.recommended.limits": "本ごとの予算は上限です。残りの総予算は他の本でも使えます。既存の保護・予算除外設定は維持します。",
-  "stlo.recommended.worldHint": "現在のキャラクターにNexusとMemoryの両方が連携されている場合は20%（上限22,000トークン）、両方の個別上限は各6,000です。それ以外は10%（上限10,000）で、個別予算を維持します。",
+  "stlo.recommended.worldHint": "現在のキャラクターにNexusとMemoryの両方が連携されている場合は20%（上限22,000トークン）、両方の個別上限は各6,000です。それ以外は10%（上限10,000）で、個別予算を維持します。 優先スコアは Nexus 4、Memory 2 です。",
   "stlo.recommended.apply": "推奨設定を適用",
   "stlo.recommended.jevBlocked": "Jev接続または未保存の編集を解決してから適用してください。",
   "stlo.recommended.draft": "推奨値を準備しました。設定保存で反映します。",

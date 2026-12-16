@@ -610,6 +610,15 @@ test('conflicting preferred budgets use book priority without exceeding the shar
 });
 
 
+test('recommended Nexus and Memory priorities favor Nexus only when eligible selections compete for budget', async () => {
+    const memory=lore('Memory',1,'m'.repeat(3999)),nexus=lore('Nexus',1,'n'.repeat(3999));
+    const entries=[memory,nexus],worlds=new Set(['Memory','Nexus']),ranked=entries.map(jevEntryKey);
+    const opts={budget:6000,worldInfoBudget:6000,bookBudgets:new Map([['Memory',6000],['Nexus',6000]]),countTokens:async text=>text.length,bookPriorities:new Map([['Memory',2],['Nexus',4]])};
+    assert.deepEqual([...await fitJevRecall(entries,worlds,ranked,opts)].map(([key])=>key),[jevEntryKey(nexus)]);
+    assert.deepEqual([...await fitJevRecall(entries,worlds,[jevEntryKey(memory)],opts)].map(([key])=>key),[jevEntryKey(memory)]);
+    assert.equal((await fitJevRecall(entries,worlds,ranked,{...opts,budget:12000,worldInfoBudget:12000})).size,2);
+});
+
 test('constants that cannot fit their own book or total cap do not reserve phantom space', async () => {
     const oversized = lore('Other', 1, 'x'.repeat(9000), { constant: true });
     const pinned = lore('Memory', 1, 'p'.repeat(4999), { constant: true });
