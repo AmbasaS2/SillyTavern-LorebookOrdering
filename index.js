@@ -12,6 +12,7 @@ import { characters, this_chid, main_api, getCurrentChatId, getMaxContextSize, g
 import { loadWorldInfo, worldInfoCache, world_info, world_info_character_strategy, world_info_insertion_strategy, world_info_budget, world_info_budget_cap, world_names, selected_world_info, METADATA_KEY, getSortedEntries, checkWorldInfo, world_info_include_names, showWorldEditor } from '../../../world-info.js';
 import * as stloWorldInfo from '../../../world-info.js';
 import { power_user } from '../../../power-user.js';
+import { user_avatar } from '../../../personas.js';
 import { NOTE_MODULE_NAME } from '../../../authors-note.js';
 import { POPUP_TYPE, Popup } from '../../../popup.js';
 import { addLocaleData, getCurrentLocale, translate, t, applyLocale } from '../../../i18n.js';
@@ -1175,6 +1176,8 @@ const EXTENSION_STATE = {
 };
 
 // Feature detection: WORLDINFO_SCAN_DONE exists only on newer ST branches
+const characterFilterModule = stloWorldInfo.newWorldInfoEntryDefinition?.characterFilter?.type === 'array'
+    ? import('../../../world-info-character-filter.js') : null;
 const HAS_WORLDINFO_SCAN_DONE = Boolean(event_types && event_types.WORLDINFO_SCAN_DONE);
 
 // Debugging flag and helper
@@ -2327,7 +2330,7 @@ function recordJevDecisions(run,prepared,decisions){
 async function collectNativeJevCandidates(run, chat, contextSize, type) {
     const context = getContext();
     const prompts = context.extensionPrompts;
-    const oldNote = prompts?.[NOTE_MODULE_NAME] ? structuredClone(prompts[NOTE_MODULE_NAME]) : undefined;
+    const oldNote = prompts?.[NOTE_MODULE_NAME] ? { ...prompts[NOTE_MODULE_NAME] } : undefined;
     const hadNote = Boolean(prompts && Object.hasOwn(prompts, NOTE_MODULE_NAME));
     const meta = context.chatMetadata;
     const hadTimed = Boolean(meta && Object.hasOwn(meta, 'timedWorldInfo'));
@@ -2437,7 +2440,7 @@ async function prepareJevGeneration(run, chat, contextSize, abort, type) {
         // Exact-match reuse is scoped to this chat, speaker, inputs, source
         // contents, connection and settings. Admission/native activation
         // still execute normally on every generation.
-        const cacheInput={prepared,entries,worlds,messages,options,scope:metricsScope(),settings:[...settings],
+        const cacheInput={prepared,entries,worlds,messages,options,scope:[metricsScope(),user_avatar],settings:[...settings],
             connection:getJevConnection(),contextSize,budget};
         const cacheKey=buildJevDecisionKey(cacheInput);
         let decisions=jevDecisionCache.get(cacheKey);
@@ -2483,9 +2486,10 @@ async function prepareJevGeneration(run, chat, contextSize, abort, type) {
         const avatar = characters?.[this_chid]?.avatar;
         const tagMap = getContext()?.tagMap;
         const tags = avatar && tagMap && Array.isArray(tagMap[avatar]) ? tagMap[avatar] : undefined;
+        const characterFilters = characterFilterModule ? await characterFilterModule : null;
         const accepted = await fitJevRecall(entries, worlds, ranked, {
             budget, worldInfoBudget: worldInfoBudget || Infinity, bookBudgets, countTokens: getTokenCountAsync, countEntryTokens:entry=>countBudgetEntry(entry,run),
-            bookPriorities, diagnostics, activationContext:{type,characterName,tags,nativeBudgetScan:HAS_WORLDINFO_SCAN_DONE}, deferExactCopies:!run.options.prompt,
+            bookPriorities, diagnostics, activationContext:{type,characterName,tags,persona:user_avatar,characterFilters,nativeBudgetScan:HAS_WORLDINFO_SCAN_DONE}, deferExactCopies:!run.options.prompt,
         });
         if (!isCurrentJev(run)) { abort(true); return; }
         run.metrics.limits=new Map(bookBudgets);

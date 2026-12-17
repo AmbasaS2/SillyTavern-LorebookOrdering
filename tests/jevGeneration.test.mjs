@@ -65,7 +65,7 @@ function harness({mode='all',enabled=true,vectors=true,responses=[1],decisions,f
         characters:[{avatar:'avatar.png'},{avatar:'other.png'}],this_chid:0,getCurrentChatId:()=>chatId,getContext:()=>ctx,
         getTokenCountAsync:async s=>{counters.token++;return s.length;},getRequestHeaders:()=>({}),getMaxContextSize:()=>10000,world_info_character_strategy:strategy,world_info_insertion_strategy:{evenly:0,character_first:1,global_first:2},
         getCharacterCardFields:()=>({}),world_info:{},getCharaFilename:()=> 'avatar',world_info_budget:100,world_info_budget_cap:0,world_info_include_names:false,
-        worldInfoCache:books,world_names:[...books.keys()],selected_world_info:[...books.keys()],power_user:{},METADATA_KEY:'world',
+        stloWorldInfo:{}, user_avatar:'test-persona.png', worldInfoCache:books,world_names:[...books.keys()],selected_world_info:[...books.keys()],power_user:{},METADATA_KEY:'world',
         translate:t=>t,console:{warn(){},error(){},info(){},debug(){}},toastr:{error(){}},
         stopGeneration(){counters.stop++;void eventSource.emit(events.GENERATION_STOPPED);},
         getSortedEntries:async()=>{
