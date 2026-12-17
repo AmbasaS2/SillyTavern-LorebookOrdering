@@ -144,11 +144,15 @@ const injectable = entry => !entry.disable &&
     (Number(entry.position) !== 7 || (typeof entry.outletName === 'string' && Boolean(entry.outletName.trim()))) &&
     typeof entry.content === 'string' && Boolean(entry.content.trim());
 
+// Filtered entries belong to ST's native scan, even when a rule matches.
+const hasCharacterFilter = filter => Array.isArray(filter)
+    ? filter.length > 0 : Boolean(filter?.names?.length || filter?.tags?.length);
+
 export function isJevCandidate(entry, worlds) {
     return worlds.has(entry.world) && entry.uid != null && injectable(entry) && !entry.constant &&
         !entry.STMB_slothSideNote && !entry.content.startsWith('@@') && !entry.decorators?.length &&
         !entry.delayUntilRecursion && !entry.sticky && !entry.cooldown && !entry.delay &&
-        !entry.characterFilter?.names?.length && !entry.characterFilter?.tags?.length &&
+        !hasCharacterFilter(entry.characterFilter) &&
         !entry.triggers?.length;
 }
 
@@ -542,7 +546,7 @@ export function applyJevExcerpts(activated, accepted, appliedKeys, excerpts) {
         const key=jevEntryKey(entry);
         const excerpt=excerpts.get(key);
         if(!excerpt||!accepted.has(key)||!appliedKeys.has(key)||entry.constant||entry.disable||entry.outletName||Number(entry.position)===7||entry.STMB_slothSideNote||
-            entry.content!==excerpt.source||typeof excerpt.text!=='string'||excerpt.text.length>=entry.content.length)continue;
+            hasCharacterFilter(entry.characterFilter)||entry.content!==excerpt.source||typeof excerpt.text!=='string'||excerpt.text.length>=entry.content.length)continue;
         activated.set(mapKey,{...entry,content:excerpt.text});
         applied++;
         savedChars+=entry.content.length-excerpt.text.length;
@@ -1001,16 +1005,28 @@ export async function requestJevRecall(prepared, connection, headers, signal, fe
 // Only reject constants whose native eligibility is definitively false.
 // Uncertain timed effects, probability and host-specific state remain the
 // responsibility of the real scan; never reroll or perform another scan.
-export function isDefinitelyInactiveConstant(entry, {type, characterName, tags} = {}) {
+export function isDefinitelyInactiveConstant(entry, {type, characterName, tags, persona, characterFilters} = {}) {
     if (Array.isArray(entry.triggers) && entry.triggers.length && typeof type === 'string' && !entry.triggers.includes(type)) return true;
     const filter = entry.characterFilter;
-    if (Array.isArray(filter?.names) && filter.names.length && typeof characterName === 'string' && characterName) {
-        const included = filter.names.includes(characterName);
-        if (filter.isExclude ? included : !included) return true;
-    }
-    if (Array.isArray(filter?.tags) && filter.tags.length && Array.isArray(tags)) {
-        const included = tags.some(tag => filter.tags.includes(tag));
-        if (filter.isExclude ? included : !included) return true;
+    if (characterFilters && hasCharacterFilter(filter)) {
+        // Older books can still be present in an extension cache. Only migrate
+        // a detached value, never the source entry during a scan.
+        let rules = filter;
+        if (!Array.isArray(filter) || filter.some(item => typeof item?.exclude === 'boolean')) {
+            const copy = { characterFilter: structuredClone(filter) };
+            characterFilters.migrateCharacterFilter(copy);
+            rules = copy.characterFilter;
+        }
+        if (!characterFilters.evaluateCharacterFilter(rules, {character: characterName, tags, persona}).pass) return true;
+    } else {
+        if (Array.isArray(filter?.names) && filter.names.length && typeof characterName === 'string' && characterName) {
+            const included = filter.names.includes(characterName);
+            if (filter.isExclude ? included : !included) return true;
+        }
+        if (Array.isArray(filter?.tags) && filter.tags.length && Array.isArray(tags)) {
+            const included = tags.some(tag => filter.tags.includes(tag));
+            if (filter.isExclude ? included : !included) return true;
+        }
     }
     if (Array.isArray(entry.decorators) && entry.decorators.includes('@@dont_activate') && !entry.decorators.includes('@@activate')) return true;
     return false;

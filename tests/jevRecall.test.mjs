@@ -1100,3 +1100,14 @@ test('Jev preserves independent choices, leaves unresolved keys native and never
     assert.deepEqual(entries.map(e=>e.uid),[1,2,4]);
     assert.equal(entries[1].content,'letter');
 });
+
+test('typed restrictions stay native and use live persona for constant eligibility', async()=>{
+    const {isDefinitelyInactiveConstant}=await import('../jevRecall.mjs');
+    const characterFilter=[{type:'persona',name:'p.png',state:'required'}];
+    const row=lore('A',1,'lantern',{characterFilter});
+    const plan=prepareJevRecall([row],new Set(['A']),[{mes:'lantern'}],{mode:'all'});
+    assert.equal(plan,null);
+    const characterFilters={evaluateCharacterFilter:(rules,ctx)=>({pass:rules[0].name===ctx.persona})};
+    for(const persona of ['p.png','other.png'])
+        assert.equal(isDefinitelyInactiveConstant({...row,constant:true},{persona,characterFilters}),persona!=='p.png');
+});
