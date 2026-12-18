@@ -219,6 +219,7 @@
   "stlo.metrics.budgetOnlyHelp": "Jev nonaktif. Hanya pemeriksaan anggaran lore yang ada yang dilaporkan.",
   "stlo.metrics.allActivated": "Semua entri lore aktif",
   "stlo.metrics.allScanExclusions": "Semua pengecualian anggaran scan STLO",
+  "stlo.metrics.allBudgetExclusions": "Pengecualian anggaran (sebelum penerimaan dan saat pemindaian akhir)",
   "stlo.metrics.scanDropped": "Dihapus oleh anggaran scan STLO",
   "stlo.jev.recallHelp": "Pilih lore relevan sesuai anggaran. Permintaan gagal harus dicoba ulang atau dibatalkan.",
   "stlo.jev.exclude": "Kecualikan lorebook ini dari Jev",

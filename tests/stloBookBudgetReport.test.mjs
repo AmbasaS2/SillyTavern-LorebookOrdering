@@ -68,3 +68,9 @@ test('Jev recalled tokens are preserved',()=>{
     const missing=render({recalled:1,recalledBudgetKnown:0,recalledBudgetUnknown:1});
     assert.match(missing.text,/미계측/);
 });
+
+
+test('book card shows combined budget losses, not just final scan losses',()=>{
+    const root=render({scanDropped:0,budgetExcluded:4});
+    assert.deepEqual(tallies(root),['0','0','4']);
+});

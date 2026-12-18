@@ -26,7 +26,7 @@ import { applyJevRecall, fitJevRecall, getJevProfileConnection, getStoredTypeSaf
 import { createJevPromptLibrary, mountJevPromptLibrary } from './jevPromptLibrary.mjs';
 import { markStloPopup, priorityGlyph } from './stloPopupLayout.mjs';
 import { createManagerBookIndex, installManagerBookReorder } from './stloManagerBookIndex.mjs';
-import { METRICS_VERSION, createUsageTracker, createTokenLedger, summarizeBookBudgets, summarizeFunnel, summarizeScanTrims, summarizeInjection, historyRow } from './jevMetrics.mjs';
+import { METRICS_VERSION, createUsageTracker, createTokenLedger, summarizeBookBudgets, summarizeFunnel, summarizeScanTrims, summarizeBudgetExclusions, summarizeInjection, historyRow } from './jevMetrics.mjs';
 
 function slothToastTitle() {
     return '🦥 ' + translate('Lorebook Budget Management', 'stlo.menu.budget');
@@ -216,7 +216,7 @@ function beginMetrics(run){
     if(metricsHistory.length&&metricsHistory[0].scope!==scope)metricsHistory=[];
     const id=++metricsSerial;
     const metrics={...initial,id,scope,handle:Object.freeze({id}),tokenizer,ledger:createTokenLedger(),
-        usage:createUsageTracker(),limits:new Map(),trims:new Map(),selected:new Map(),accepted:new Set(),
+        usage:createUsageTracker(),limits:new Map(),trims:new Map(),preAdmission:new Map(),selected:new Map(),accepted:new Set(),
         activated:null,pending:null,localCounts:new WeakMap(),companionPending:new Map(),recallEnabled:false,active:false};
     metricsCurrent=metrics;
     run.metrics=metrics;
@@ -308,7 +308,9 @@ function publishScanMetrics(run, entries, observed){
         const matches=!!pending&&keys.size===pending.keys.size&&[...keys].every(key=>pending.keys.has(key));
         const funnel=run.enabled?summarizeFunnel(run.report,m.trims,observed?keys:null,m.accepted):{};
         const allTrims=summarizeScanTrims(m.trims,keys);
-        const observedTotals={totalActivated:observed?keys.size:null,totalScanDropped:observed?allTrims.total:null};
+        const exclusions=summarizeBudgetExclusions(m.preAdmission,m.trims,keys);
+        const observedTotals={totalActivated:observed?keys.size:null,totalScanDropped:observed?allTrims.total:null,
+            totalBudgetExcluded:observed?exclusions.total:null};
         if(identities)observedTotals.memories=Array.from(identities,([key,entry])=>({world:entry.world,uid:entry.uid,title:entry.comment||null,
             tokens:matches?pending.counts?.get(key)??null:null,constant:entry.constant===true}));
         // A real activation event with different keys must not inherit an
@@ -349,7 +351,7 @@ function stageScanMetrics(run,entries,originallyIgnored){
             if(Number.isFinite(count)&&!(count===0&&String(entry.content??'').trim()))counts.set(jevEntryKey(entry),count);
             return count;
         },jevEntryKey,originallyIgnored,
-            m.accepted,run.selection?.worlds??new Set(),m.trims);
+            m.accepted,run.selection?.worlds??new Set(),m.trims,m.preAdmission);
         m.pending={rows,counts,keys:new Set(list.map(jevEntryKey))};
         publishScanMetrics(run,list,false);
     }catch(error){stloDebug('Optional scan measurement:',error);}
@@ -520,10 +522,9 @@ function reportActivation(report){
     return report?.activationObserved===true&&Number.isFinite(report.injected)?report.injected:null;
 }
 function reportZeroBudgetExclusions(report){
-    // Pre-admission and final scan counts are separate; do not sum uncertain
-    // or provisional counters and present them as observed exclusions.
-    const fields=['rejectedBook','rejectedJev','rejectedWorld','scanBudgetBook','scanBudgetJev','scanBudgetWorld'];
-    return report.activationObserved===true&&fields.every(key=>report[key]===0);
+    // Only confirmed, deduplicated exclusions count. An unknown activation
+    // loss is not evidence that every candidate passed its budget.
+    return report.activationObserved===true&&report.totalBudgetExcluded===0&&report.otherNotActivated===0;
 }
 // Display only the already-observed rows; do not rescan or tokenize.
 function collectReportMemories(report){
@@ -553,7 +554,7 @@ function appendReportOverview(panel,report,budgetOnly,grouped){
     const metrics=[
         [reportLabel('totalActivated','Total activated'),report.activationObserved===true?report.totalActivated:null],
         [reportLabel('additionalActivated','Additional activated'),grouped?.complete?grouped.groups[1].entries.length:null],
-        [reportLabel('scanExcluded','Budget exclusions'),report.activationObserved===true?report.totalScanDropped:null,translate('All STLO scan budget exclusions','stlo.metrics.allScanExclusions')],
+        [reportLabel('scanExcluded','Budget exclusions'),report.activationObserved===true?report.totalBudgetExcluded:null,translate('Budget exclusions (before admission and during final scan)','stlo.metrics.allBudgetExclusions')],
     ];
     for(const [label,value,description] of metrics){
         const measured=Number.isFinite(value);
@@ -679,7 +680,7 @@ function appendBookBudgetCard(parent,book){
     if(usage==='—')usedTally.title=reportNum(null);
     for(const [label,value] of [
         [tr('Activated','activated'),book.activated],
-        [reportLabel('scanExcluded','Budget exclusions'),book.scanDropped],
+        [reportLabel('scanExcluded','Budget exclusions'),book.budgetExcluded??book.scanDropped],
     ]){
         const tally=reportStat(grid,label,Number.isFinite(value)?reportNum(value):'—');
         if(!Number.isFinite(value))tally.title=reportNum(null);
@@ -2441,7 +2442,7 @@ async function prepareJevGeneration(run, chat, contextSize, abort, type) {
         // contents, connection and settings. Admission/native activation
         // still execute normally on every generation.
         const cacheInput={prepared,entries,worlds,messages,options,scope:[metricsScope(),user_avatar],settings:[...settings],
-            connection:getJevConnection(),contextSize,budget};
+            connection:getJevConnection(),contextSize};
         const cacheKey=buildJevDecisionKey(cacheInput);
         let decisions=jevDecisionCache.get(cacheKey);
         if(decisions===null){
@@ -2494,6 +2495,7 @@ async function prepareJevGeneration(run, chat, contextSize, abort, type) {
         if (!isCurrentJev(run)) { abort(true); return; }
         run.metrics.limits=new Map(bookBudgets);
         run.metrics.accepted=new Set(accepted.keys());
+        run.metrics.preAdmission=diagnostics;
         for(const [key,reason] of diagnostics){const item=run.metrics.selected.get(key);if(item)item.budget=reason;}
         const excerpts=run.excerpts?new Map([...run.excerpts].filter(([key])=>accepted.has(key))):null;
         run.excerpts=null;
@@ -3265,7 +3267,10 @@ With two-stage reading, only the first pass is estimated.</small>
             settings.jevOptions = next;
         }
         if (pending.character) setCharacterJevRecall(settings, avatar, draft.character ? 'on' : 'off');
-        jevDecisionCache.clear();
+        // An injection-cap-only edit does not change what Jev assessed.
+        // Recheck admission with the new cap instead of paying to reassess.
+        if (pending.character || changed.length || promptState || draft.profile !== saved.profile || draft.connectionMethod !== saved.connectionMethod)
+            jevDecisionCache.clear();
         saveSettingsDebounced();
         saved = read();
         if (promptState) {

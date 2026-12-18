@@ -219,6 +219,7 @@
   "stlo.metrics.budgetOnlyHelp": "Jev est désactivé. Seules les vérifications de budget existantes sont affichées.",
   "stlo.metrics.allActivated": "Toutes les entrées activées",
   "stlo.metrics.allScanExclusions": "Toutes les exclusions budgétaires STLO",
+  "stlo.metrics.allBudgetExclusions": "Exclusions budgétaires (avant admission et lors de l’analyse finale)",
   "stlo.metrics.scanDropped": "Retirées par le budget du scan STLO",
   "stlo.jev.recallHelp": "Sélectionne le lore pertinent dans les budgets. Une requête échouée doit être relancée ou annulée.",
   "stlo.jev.exclude": "Exclure ce lorebook de Jev",

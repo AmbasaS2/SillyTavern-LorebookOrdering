@@ -874,7 +874,7 @@ export function createJevDecisionCache({ttl=60000}={}){
         },
     };
 }
-export function buildJevDecisionKey({prepared,entries,worlds,messages,options,scope,settings,connection,contextSize,budget},maxChars=2000000){
+export function buildJevDecisionKey({prepared,entries,worlds,messages,options,scope,settings,connection,contextSize},maxChars=2000000){
     if(!connection||!prepared)return null;
     const parts=[];let size=0;
     const add=value=>{
@@ -883,7 +883,8 @@ export function buildJevDecisionKey({prepared,entries,worlds,messages,options,sc
         if(size>maxChars)return false;
         parts.push(part);return true;
     };
-    if(!add([scope,connection,contextSize,budget,settings,options,[...(options.bookReadingModes??[])],[...(options.forceFullKeys??[])],messages.length]))return null;
+    // The total Jev injection budget affects fitJevRecall, not the assessment.
+    if(!add([scope,connection,contextSize,settings,options,[...(options.bookReadingModes??[])],[...(options.forceFullKeys??[])],messages.length]))return null;
     // Match raw recent dialogue as well as the possibly clipped wire payload.
     let read=0;
     for(let j=messages.length-1;j>=0&&read<options.recent;j--){

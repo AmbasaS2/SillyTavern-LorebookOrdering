@@ -1008,8 +1008,9 @@ test('exact decision cache is bounded, expires, and invalidates changed original
     const {createJevDecisionCache,buildJevDecisionKey}=await import('../jevRecall.mjs');
     const cache=createJevDecisionCache({ttl:60});
     const entries=[lore('A',1,'**Scene**\nOriginal.\n**Result**\nOutcome.')], worlds=new Set(['A']), messages=[{name:'User',mes:'Scene'}],options={readingMode:'summary',recent:20};
-    const key=()=>buildJevDecisionKey({prepared:prepareJevRecall(entries,worlds,messages,options),entries,worlds,messages,options,scope:'chat',settings:[],connection:{id:'test',endpoint:'https://api.nano-gpt.com/api/v1'},contextSize:10000,budget:1000});
+    const key=(budget=1000)=>buildJevDecisionKey({prepared:prepareJevRecall(entries,worlds,messages,options),entries,worlds,messages,options,scope:'chat',settings:[],connection:{id:'test',endpoint:'https://api.nano-gpt.com/api/v1'},contextSize:10000,budget});
     const first=key(),decision=[{key:jevEntryKey(entries[0]),score:.9}];
+    assert.equal(key(2000),first);
     cache.set(first,decision,0);
     assert.deepEqual(cache.get(first,1),decision);
     cache.get(first,2)[0].score=0;

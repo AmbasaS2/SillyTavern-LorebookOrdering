@@ -1,5 +1,11 @@
 # 📚 Lorebook Ordering - Version History
 
+## 2.2.4-ambasa.42 — budget reporting fix (version unchanged)
+
+- Count unique pre-admission and final-scan budget exclusions together in the overview and per-book cards, while retaining the separate diagnostics.
+- Match shared Jev usage to the named-outlet budget rules.
+- Reuse an otherwise identical, unexpired Jev judgement when only the total injection cap changes; always rerun budget admission.
+
 ## 2.2.4-ambasa.41
 
 - Jev can now select original paragraphs from ordinary lore and Scene memories in the existing request. Partial injection remains optional. Uncertain or incomplete decisions keep the full entry.

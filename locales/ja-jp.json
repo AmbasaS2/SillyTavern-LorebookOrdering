@@ -219,6 +219,7 @@
   "stlo.metrics.budgetOnlyHelp": "Jevは無効です。既存のロア予算確認のみを表示します。",
   "stlo.metrics.allActivated": "発動した全ロア項目",
   "stlo.metrics.allScanExclusions": "STLO全スキャン予算除外",
+  "stlo.metrics.allBudgetExclusions": "予算による除外（採用前と最終スキャン時）",
   "stlo.metrics.scanDropped": "STLOスキャン予算による除外",
   "stlo.jev.recallHelp": "予算内で関連するロアを選択します。失敗した要求は再試行または取消が必要です。",
   "stlo.jev.exclude": "このロアブックをJevから除外",
