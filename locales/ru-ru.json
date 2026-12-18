@@ -219,6 +219,7 @@
   "stlo.metrics.budgetOnlyHelp": "Jev выключен. Отображаются только существующие проверки бюджета лора.",
   "stlo.metrics.allActivated": "Все активированные записи лора",
   "stlo.metrics.allScanExclusions": "Все бюджетные исключения STLO",
+  "stlo.metrics.allBudgetExclusions": "Исключения по бюджету (до допуска и при итоговом сканировании)",
   "stlo.metrics.scanDropped": "Удалено бюджетом сканирования STLO",
   "stlo.jev.recallHelp": "Выбирает релевантный лор в пределах бюджетов. Ошибочные запросы требуют повтора или отмены.",
   "stlo.jev.exclude": "Исключить этот лорбук из Jev",

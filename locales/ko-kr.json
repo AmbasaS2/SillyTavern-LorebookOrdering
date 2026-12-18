@@ -369,6 +369,7 @@
   "stlo.metrics.budgetOnlyHelp": "Jev 꺼짐 · 기존 로어 예산 확인 결과만 표시합니다.",
   "stlo.metrics.allActivated": "전체 실제 발동 로어",
   "stlo.metrics.allScanExclusions": "STLO 전체 스캔 예산 탈락",
+  "stlo.metrics.allBudgetExclusions": "예산 탈락 (사전 예산 심사 및 최종 스캔)",
   "stlo.metrics.scanDropped": "STLO 스캔 예산 탈락",
   "stlo.report.title": "Jev 검색 결과",
   "stlo.report.activated": "개 발동",

@@ -368,6 +368,7 @@
   "stlo.metrics.budgetOnlyHelp": "Jev is off. Only existing lore budget checks are reported.",
   "stlo.metrics.allActivated": "All activated lore entries",
   "stlo.metrics.allScanExclusions": "All STLO scan budget exclusions",
+  "stlo.metrics.allBudgetExclusions": "Budget exclusions (before admission and during final scan)",
   "stlo.metrics.scanDropped": "Removed by STLO scan budget",
   "stlo.report.title": "Jev search result",
   "stlo.report.activated": "Memories activated",

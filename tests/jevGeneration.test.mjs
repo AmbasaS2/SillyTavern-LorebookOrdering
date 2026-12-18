@@ -1148,3 +1148,47 @@ test('generation identity reuses only the encoding of unchanged live host fields
     ctx.oai_settings.chat_completion_source='other';assert.notEqual(ctx.token(),m.tokenizer);
     ctx.oai_settings.chat_completion_source='first';ctx.power_user.tokenizer=2;assert.notEqual(ctx.token(),m.tokenizer);
 });
+
+
+test('total-budget edit reuses the same Jev judgement, recomputes admission, and exposes pre-admission losses in the report',async()=>{
+    const entries=[entry('A',1,'Core',{constant:true}),entry('A',2,'NPC A profile!!'),entry('B',1,'NPC B profile!!')];
+    const h=harness({entries,jevBudget:20,vectors:false});
+    await h.generate();
+    let report=h.report();
+    assert.equal(report.selected,2);
+    assert.equal(report.accepted,0);
+    assert.equal(report.rejectedJev,2);
+    assert.equal(report.totalScanDropped,0);
+    assert.equal(report.totalBudgetExcluded,2);
+    assert.equal(report.sharedJevUsed,5);
+    assert.deepEqual(Array.from(report.bookBudgets,r=>[r.world,r.budgetExcluded]).sort(),[['A',1],['B',1]]);
+    const walk=node=>[node,...(node.children??[]).flatMap(walk)];
+    let nodes=walk(h.openReport()),summary=nodes.find(n=>n.className==='stlo-report-summary-grid');
+    assert.equal(summary.children[2].children[1].textContent,'2');
+    assert.ok(!nodes.some(n=>n.textContent==='No budget exclusions'));
+    await h.end();
+    h.settings.stlo.jevBudget=40;
+    await h.generate();
+    report=h.report();
+    assert.equal(h.counters.jev,1,'changing only the injection cap must not buy another judgement');
+    assert.equal(report.selected,2);
+    assert.equal(report.accepted,2);
+    assert.equal(report.injected,2);
+    assert.equal(report.totalBudgetExcluded,0);
+    assert.equal(report.sharedJevUsed,37);
+    nodes=walk(h.openReport());
+    summary=nodes.find(n=>n.className==='stlo-report-summary-grid');
+    assert.equal(summary.children[2].children[1].textContent,'0');
+    assert.ok(nodes.some(n=>n.textContent==='No budget exclusions'));
+});
+
+test('named outlet contributes to the observed shared cap without changing activation',async()=>{
+    const entries=[entry('A',1,'Named outlet',{position:7,outletName:'npc'}),entry('A',2,'Other')];
+    const h=harness({entries,jevBudget:100,vectors:false});
+    await h.generate();
+    const report=h.report();
+    assert.equal(report.injected,2);
+    assert.equal(report.sharedJevUsed,'Named outlet'.length+'Other'.length+2);
+    assert.equal(report.sharedJevUsed,report.finalRecallBudgetTokens);
+    assert.equal(report.totalBudgetExcluded,0);
+});

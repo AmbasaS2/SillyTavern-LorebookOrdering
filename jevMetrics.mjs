@@ -90,7 +90,21 @@ export function summarizeScanTrims(trimReasons,activatedKeys=new Set()){
     return {total,byBook};
 }
 
-export function summarizeBookBudgets(entries, limits, knownCount, keyOf, originallyIgnored, selectedKeys=new Set(), managedWorlds=new Set(),trimReasons=new Map()){
+// A candidate rejected before admission never reaches the final native scan.
+// Combine both observed stages by entry identity; an entry ultimately
+// activated is not an exclusion, even if it was trimmed in an earlier pass.
+export function summarizeBudgetExclusions(preAdmissionReasons,trimReasons,activatedKeys=new Set()){
+    const combined=new Map();
+    for(const [key,reason] of preAdmissionReasons){
+        if(['book-budget','jev-budget','world-budget'].includes(reason))combined.set(key,reason.slice(0,-7));
+    }
+    for(const [key,reason] of trimReasons){
+        if(['book','jev','world'].includes(reason))combined.set(key,reason);
+    }
+    return summarizeScanTrims(combined,activatedKeys);
+}
+
+export function summarizeBookBudgets(entries, limits, knownCount, keyOf, originallyIgnored, selectedKeys=new Set(), managedWorlds=new Set(),trimReasons=new Map(),preAdmissionReasons=new Map()){
     const books=new Map();
     const rowFor=world=>{
         if(!books.has(world)){
@@ -111,7 +125,9 @@ export function summarizeBookBudgets(entries, limits, knownCount, keyOf, origina
         const known=validCount(count)&&!(count===0&&String(entry.content??'').trim());
         if(originallyIgnored(entry))row.ignored++;
         else if(known)row.budgetUsedKnown+=count;else row.budgetUnknown++;
-        if(managedWorlds.has(entry.world)&&!entry.outletName&&Number(entry.position)!==7){
+        // Match the actual shared Jev cap: named outlets are chargeable,
+        // while unnamed outlets cannot be emitted by the native assembler.
+        if(managedWorlds.has(entry.world)&&(Number(entry.position)!==7||(typeof entry.outletName==='string'&&Boolean(entry.outletName.trim())))){
             if(known)row.jevUsedKnown+=count;else row.jevUnknown++;
         }
         if(selectedKeys.has(key)){
@@ -120,8 +136,9 @@ export function summarizeBookBudgets(entries, limits, knownCount, keyOf, origina
         }
     }
     const trims=summarizeScanTrims(trimReasons,seen);
-    for(const world of trims.byBook.keys())rowFor(world);
-    return [...books.values()].map(row=>({...row,scanDropped:trims.byBook.get(row.world)??0,
+    const exclusions=summarizeBudgetExclusions(preAdmissionReasons,trimReasons,seen);
+    for(const world of exclusions.byBook.keys())rowFor(world);
+    return [...books.values()].map(row=>({...row,scanDropped:trims.byBook.get(row.world)??0,budgetExcluded:exclusions.byBook.get(row.world)??0,
         remaining:row.cap!==null&&row.budgetUnknown===0?Math.max(0,row.cap-row.budgetUsedKnown):null,
         over:row.cap!==null&&row.budgetUnknown===0?Math.max(0,row.budgetUsedKnown-row.cap):null}));
 }
@@ -171,6 +188,6 @@ export function historyRow(report){
         actualOutputTokens:report.actualOutputTokens,outputUsageBatches:report.outputUsageBatches,
         cacheReadTokens:report.cacheReadTokens,cacheReadBatches:report.cacheReadBatches,
         requestMs:report.requestMs,elapsedMs:report.elapsedMs,finalRecallBudgetTokens:report.finalRecallBudgetTokens,
-        totalActivated:report.totalActivated??null,totalScanDropped:report.totalScanDropped??null,
+        totalActivated:report.totalActivated??null,totalScanDropped:report.totalScanDropped??null,totalBudgetExcluded:report.totalBudgetExcluded??null,
         rpTokens:report.rpInjection?.tokens??null,rpConfirmed:report.rpInjection?.confirmed??null};
 }

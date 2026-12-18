@@ -219,6 +219,7 @@
   "stlo.metrics.budgetOnlyHelp": "Jev已關閉。僅顯示現有世界書預算檢查。",
   "stlo.metrics.allActivated": "全部已觸發項目",
   "stlo.metrics.allScanExclusions": "STLO掃描預算排除總數",
+  "stlo.metrics.allBudgetExclusions": "預算排除（准入前及最終掃描時）",
   "stlo.metrics.scanDropped": "STLO掃描預算排除",
   "stlo.jev.recallHelp": "在預算內選擇相關世界書內容。失敗的請求需要重試或取消。",
   "stlo.jev.exclude": "將此世界書排除於Jev之外",

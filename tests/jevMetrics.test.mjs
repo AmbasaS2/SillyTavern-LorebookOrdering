@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createTokenLedger,extractJevUsage,createUsageTracker,summarizeBookBudgets,summarizeFunnel,summarizeScanTrims,summarizeInjection,historyRow} from '../jevMetrics.mjs';
+import {createTokenLedger,extractJevUsage,createUsageTracker,summarizeBookBudgets,summarizeFunnel,summarizeScanTrims,summarizeBudgetExclusions,summarizeInjection,historyRow} from '../jevMetrics.mjs';
 
 test('provider usage retains zero vs missing, cache read/write are not added to input',()=>{
     const usage=extractJevUsage({prompt_tokens:123,completion_tokens:0,prompt_tokens_details:{cached_tokens:90},cache_creation_input_tokens:10});
@@ -75,4 +75,35 @@ test('scan trimming includes native drops, excludes reactivated keys, and keeps 
     assert.equal(rows.find(x=>x.world==='A').scanDropped,1);
     assert.equal(rows.find(x=>x.world==='B').scanDropped,1);
     assert.equal(rows.find(x=>x.world==='B').remaining,10);
+});
+
+
+test('budget exclusions combine pre-admission and final scan by unique entry, including never-activated books',()=>{
+    const key=(world,uid)=>JSON.stringify([world,uid]);
+    const active={world:'A',uid:1,content:'kept'};
+    const pre=new Map([[key('A',1),'jev-budget'],[key('B',1),'book-budget'],[key('C',1),'world-budget'],[key('D',1),'jev-budget'],[key('E',1),'unrelated']]);
+    const final=new Map([[key('A',1),'world'],[key('B',1),'book'],[key('B',2),'jev']]);
+    const result=summarizeBudgetExclusions(pre,final,new Set([key('A',1)]));
+    assert.equal(result.total,4);
+    assert.deepEqual([...result.byBook],[['B',2],['C',1],['D',1]]);
+    const rows=summarizeBookBudgets([active],new Map(),()=>5,e=>key(e.world,e.uid),()=>false,new Set(),new Set(),final,pre);
+    assert.equal(rows.find(r=>r.world==='A').budgetExcluded,0);
+    assert.equal(rows.find(r=>r.world==='B').scanDropped,2);
+    assert.equal(rows.find(r=>r.world==='B').budgetExcluded,2);
+    assert.equal(rows.find(r=>r.world==='C').scanDropped,0);
+    assert.equal(rows.find(r=>r.world==='C').budgetExcluded,1);
+    assert.equal(rows.find(r=>r.world==='D').budgetExcluded,1);
+    assert.equal(rows.some(r=>r.world==='E'),false);
+});
+
+test('shared Jev usage counts named outlets, ignores unnamed outlets, and includes ordinary entries with stale outlet metadata',()=>{
+    const entries=[
+        {world:'A',uid:1,content:'named',position:7,outletName:'npc',cost:9},
+        {world:'A',uid:2,content:'unnamed',position:7,outletName:'  ',cost:99},
+        {world:'A',uid:3,content:'ordinary',position:0,outletName:'stale',cost:5},
+        {world:'A',uid:4,content:'standard',cost:2},
+    ];
+    const [row]=summarizeBookBudgets(entries,new Map(),e=>e.cost,e=>JSON.stringify([e.world,e.uid]),()=>false,new Set(),new Set(['A']));
+    assert.equal(row.jevUsedKnown,16);
+    assert.equal(row.jevUnknown,0);
 });

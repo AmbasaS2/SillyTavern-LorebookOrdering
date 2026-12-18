@@ -219,6 +219,7 @@
   "stlo.metrics.budgetOnlyHelp": "Jev dimatikan. Hanya semakan bajet lore sedia ada dipaparkan.",
   "stlo.metrics.allActivated": "Semua entri lore aktif",
   "stlo.metrics.allScanExclusions": "Semua pengecualian bajet imbasan STLO",
+  "stlo.metrics.allBudgetExclusions": "Pengecualian bajet (sebelum penerimaan dan semasa imbasan akhir)",
   "stlo.metrics.scanDropped": "Dibuang oleh bajet imbasan STLO",
   "stlo.jev.recallHelp": "Pilih lore yang relevan dalam bajet. Permintaan gagal perlu dicuba semula atau dibatalkan.",
   "stlo.jev.exclude": "Kecualikan lorebook ini daripada Jev",
