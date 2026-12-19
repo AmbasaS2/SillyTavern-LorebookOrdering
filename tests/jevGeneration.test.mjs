@@ -1223,3 +1223,34 @@ test('a larger shared overflow explicitly reports no assessment, keeps native en
         assert.ok(walk(h.openReport()).some(n=>n.textContent?.includes('Not assessed')));
     }
 });
+
+test('only opted-in official connections rescue an unreadable turn and count real attempts in history',async()=>{
+    const entries=[entry('A',1,'Native'),entry('A',2,'Selected')];
+    const build=(direct,requestMode,sizeFailures=0)=>{
+        const h=harness({entries,chatText:' light'.repeat(18000),vectors:false,sizeFailures,decisions:[recall.jevEntryKey(entries[1])]});
+        if(direct)Object.assign(h.settings.stlo,{jevConnectionMode:'direct',jevDirectSecretId:'fixture-vault'});
+        Object.assign(h.settings.stlo.jevOptions,{inputVersion:2,messageLength:0,loreLength:0,requestMode});
+        return h;
+    };
+    for(const h of [build(true,undefined),build(true,'split'),build(false,'auto-long')]){
+        assert.equal((await h.generate()).length,2);
+        assert.equal(h.counters.jev,0);
+        assert.equal(h.report().unassessed,2);
+    }
+    const h=build(true,'auto-long');
+    for(const attempts of [1,0]){
+        const result=await h.generate();
+        assert.equal(h.counters.jev,1);
+        assert.equal(h.report().assessed,2);
+        assert.equal(metrics.historyRow(h.report()).autoLongRequests,attempts);
+        assert.equal(result[0].content,'Native');
+        assert.equal(result[1].content,'@@activate\nSelected');
+    }
+    const failed=build(true,'auto-long',1);
+    const result=await failed.generate();
+    assert.equal(failed.counters.jev,1);
+    assert.equal(failed.counters.popup,0);
+    assert.equal(failed.report().unassessed,2);
+    assert.equal(metrics.historyRow(failed.report()).autoLongRequests,1);
+    assert.deepEqual(result.map(e=>e.content),entries.map(e=>e.content));
+});

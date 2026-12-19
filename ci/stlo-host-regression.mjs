@@ -473,6 +473,13 @@ try{
        assert.equal(await jev.locator('#stlo-jev-request-split').isChecked(),true);
        assert.equal(await jev.locator('#stlo-jev-request-single').isEnabled(),true);
        assert.equal(await jev.locator('#stlo-jev-request-unavailable').isVisible(),false);
+       const autoLong=jev.locator('#stlo-jev-request-auto-long');
+       await autoLong.check();
+       assert.notEqual(stlo().jevOptions.requestMode,'auto-long');
+       await dialog.locator('.stlo-footer-save').click();
+       for(let n=0;n<30&&stlo().jevOptions.requestMode!=='auto-long';n++)await pause(200);
+       assert.equal(stlo().jevOptions.requestMode,'auto-long');
+       assert.equal(await autoLong.isChecked(),true);
        await jev.locator('#stlo-jev-request-single').check();
        await dialog.locator('.stlo-footer-save').click();
        for(let n=0;n<30&&stlo().jevOptions.requestMode!=='single';n++)await pause(200);
@@ -759,6 +766,8 @@ try{
          await jev.locator('#stlo-jev-adaptive-threshold').fill('43210');
          assert.equal(await jev.locator('#stlo-jev-request-split').isChecked(),true);
          assert.equal(await jev.locator('#stlo-jev-request-single').isDisabled(),true);
+         assert.equal(await jev.locator('#stlo-jev-request-auto-long').isVisible(),false);
+         assert.equal(await jev.locator('#stlo-jev-request-auto-long').isDisabled(),true);
          assert.equal(await jev.locator('#stlo-jev-request-unavailable').isVisible(),true);
          await jev.locator('#stlo-jev-advanced > summary').click();
          await jev.locator('#stlo-jev-partial').check();

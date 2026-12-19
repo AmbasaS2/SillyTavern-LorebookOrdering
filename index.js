@@ -624,7 +624,8 @@ function appendReportSearch(panel,report){
     const coverage=(reported,total)=>Number.isFinite(reported)&&Number.isFinite(total)&&reported<total?reportLabel('reportedRequests','Reported requests')+': '+reported+'/'+total:null;
     reportStat(grid,reportLabel('input','Input tokens'),reportUsage(report.actualInputTokens,report.usageReportedBatches,report.successfulRequests),coverage(report.usageReportedBatches,report.successfulRequests));
     reportStat(grid,reportLabel('output','Output tokens'),reportUsage(report.actualOutputTokens,report.outputUsageBatches,report.successfulRequests),coverage(report.outputUsageBatches,report.successfulRequests));
-    reportStat(grid,reportLabel('requests','AI requests'),reportNum(report.requests));
+    reportStat(grid,reportLabel('requests','AI requests'),reportNum(report.requests),
+        report.autoLongRequests==null ? null : reportLabel('autoLongRequests','Automatic long-context requests')+' '+reportNum(report.autoLongRequests));
     reportStat(grid,reportLabel('requestTime','AI request time'),reportSeconds(report.requestMs));
     reportNote(block,reportLabel('providerBasis','Provider-reported memory assessment usage; cache and estimates are in diagnostics.'));
 }
@@ -736,6 +737,7 @@ function appendMemoryMetrics(panel,report,grouped){
             row(item,reportLabel('output','Output tokens'),metricUsageText(run.actualOutputTokens,run.outputUsageBatches,run.successfulRequests)??unknown);
             row(item,reportLabel('requestTime','AI request time'),reportSeconds(run.requestMs));
             const detail=makeReportSection(item,reportLabel('historyDetails','Run details'));
+            if(run.autoLongRequests!=null)row(detail,reportLabel('autoLongRequests','Automatic long-context requests'),num(run.autoLongRequests));
             row(detail,tr('Candidates / assessed / selected / accepted / activated','funnel'),[run.candidates,run.assessed,run.selected,run.accepted,run.activated].map(num).join(' / '));
             row(detail,tr('Provider cache-read tokens (reported batches only)','cacheRead'),metricUsageText(run.cacheReadTokens,run.cacheReadBatches,run.successfulRequests)??unknown);
             row(detail,tr('Estimated input','estimated'),num(run.estimatedInputTokens));
@@ -888,6 +890,7 @@ function renderJevReport(panel, refresh) {
         [translate('Jev budget rejected', 'stlo.jev.rejectedJev'), report.rejectedJev],
         [translate('World Info budget rejected', 'stlo.jev.rejectedWorld'), report.rejectedWorld],
         [translate('Jev requests', 'stlo.jev.requests'), report.requests,'request'],
+        [reportLabel('autoLongRequests','Automatic long-context requests'), report.autoLongRequests,'request'],
         [translate('Planned batches', 'stlo.jev.plannedBatches'), report.plannedBatches,'request'],
         [translate('Completed batches', 'stlo.jev.completedBatches'), report.completedBatches,'request'],
         ...(report.inputSkipped ? [[translate('Input too large for Jev. Review context or entry size.', 'stlo.jev.inputSkipped'), report.inputSkipped,'request']] : []),
@@ -2164,7 +2167,7 @@ async function handleWorldInfoEntriesLoaded(eventData) {
 function applyJevSelection(entries, appliedKeys = null) {
     const run = jevGeneration;
     if (!run?.selection || run.preparing || run.preview || !isCurrentJev(run)) return;
-    applyJevRecall(entries, run.selection.worlds, run.selection.accepted, appliedKeys, run.nativeOnly);
+    applyJevRecall(entries, run.selection.worlds, run.selection.accepted, appliedKeys, run.nativeOnly, run.automaticLong);
 }
 
 let jevDirectKeySaving = null;
@@ -2257,7 +2260,7 @@ async function decideJevWithRetry(run, prepared, batches) {
         const connection = getJevConnection();
         // If the user changes provider in the retry dialog, replan only the
         // pending long batch. Never send long-context requests to NanoGPT.
-        if (batch.longContext===true && connection && connection.provider!=='typesafe') {
+        if (!batch.automaticLong && batch.longContext===true && connection && connection.provider!=='typesafe') {
             const normal=planJevRequests(batch.baseBatch??batch);
             queue.splice(0,1,...normal);
             updateJevReport(run,{plannedBatches:progress.completed+queue.length});
@@ -2268,6 +2271,7 @@ async function decideJevWithRetry(run, prepared, batches) {
                 ? 'No saved TypeSafe key.' : 'Select a Jev connection profile.');
             updateJevReport(run, { phase: 'running', error: null,
                 requests: run.report.requests + 1,
+                ...(batch.automaticLong ? {autoLongRequests:(run.report.autoLongRequests ?? 0)+1} : {}),
                 estimatedInputTokens: (run.report.estimatedInputTokens ?? 0) + batch.estimatedTokens,
                 inputChars: (run.report.inputChars ?? 0) + JSON.stringify(batch.body).length,
             });
@@ -2280,6 +2284,7 @@ async function decideJevWithRetry(run, prepared, batches) {
                 updateJevReport(run, { requestMs: run.report.requestMs + Math.round(performance.now() - start) });
             }
             if (!isCurrentJev(run)) return null;
+            if (batch.automaticLong) run.automaticLong = true;
             decisions.push(...result.decisions);
             progress.partialQuestions+=batch.partialPlans?.size??0;
             queue.shift();
@@ -2297,6 +2302,13 @@ async function decideJevWithRetry(run, prepared, batches) {
             });
         } catch (error) {
             if (!isCurrentJev(run)) return null;
+            if (batch.automaticLong) {
+                // A failed automatic rescue must neither retry nor veto native triggers.
+                for (const key of batch.candidates.values()) run.unresolved.add(key);
+                progress.missingAnswers += batch.candidates.size;
+                queue.shift();
+                continue;
+            }
             if (error?.name === 'JevInputLimitError') {
                 // Excerpt questions are optional. Prefer the unchanged base
                 // request over splitting/retrying solely for an excerpt.
@@ -2434,7 +2446,7 @@ async function prepareJevGeneration(run, chat, contextSize, abort, type) {
         }
         const options=withJevBookReadingModes(run.options,settings,preview?.candidates);
         const prepared=prepareJevRecall(entries,worlds,messages,options,candidateKeys,run.requestedMode==='adaptive'?adaptivePlanCache:null);
-        updateJevReport(run, { eligibleEntries:prepared?.stats.eligibleEntries??run.report.adaptiveEligible,
+        updateJevReport(run, { ...(options.requestMode==='auto-long'?{autoLongRequests:0}:{}), eligibleEntries:prepared?.stats.eligibleEntries??run.report.adaptiveEligible,
             assessed:0, candidates: prepared?.candidates.size ?? 0,
             unassessed: prepared?.candidates.size ?? 0, inputChars: 0, estimatedInputTokens: 0,
             truncatedMessages: prepared?.stats.truncatedMessages ?? 0, truncatedLore: prepared?.stats.truncatedLore ?? 0,
@@ -2487,9 +2499,10 @@ async function prepareJevGeneration(run, chat, contextSize, abort, type) {
             }else run.nativeOnly=run.unresolved;
             // A retry may have changed the connection profile. Never cache
             // under the old credential/endpoint when it changed.
-            if(!run.unresolved.size && JSON.stringify(cacheInput.connection)===JSON.stringify(getJevConnection()))jevDecisionCache.set(cacheKey,{decisions,nativeOnly:run.nativeOnly});
+            if(!run.unresolved.size && JSON.stringify(cacheInput.connection)===JSON.stringify(getJevConnection()))jevDecisionCache.set(cacheKey,{decisions,nativeOnly:run.nativeOnly,automaticLong:run.automaticLong});
         }else{
             run.nativeOnly=decisions.nativeOnly;
+            run.automaticLong=decisions.automaticLong;
             decisions=decisions.decisions;
             updateJevReport(run,{assessed:prepared.candidates.size,unassessed:0,successfulRequests:0,actualInputTokens:0,actualOutputTokens:0,usageReportedBatches:0});
         }
@@ -2941,8 +2954,12 @@ With two-stage reading, only the first pass is estimated.</small>
                 <fieldset class="stlo-jev-mode-options" id="stlo-jev-request-mode">
                     <legend data-i18n="stlo.jev.requestMode">Jev request method</legend>
                     <label class="stlo-jev-radio" for="stlo-jev-request-split">
-                        <input type="radio" id="stlo-jev-request-split" name="stlo-jev-request-mode" value="split" ${jevOptions.requestMode!=='single'?'checked':''}>
+                        <input type="radio" id="stlo-jev-request-split" name="stlo-jev-request-mode" value="split" ${!['single','auto-long'].includes(jevOptions.requestMode)?'checked':''}>
                         <span><strong data-i18n="stlo.jev.requestSplit">Automatic splitting</strong><small class="stlo-jev-inline-note" data-i18n="stlo.jev.modeDefault">Default</small><small data-i18n="stlo.jev.requestSplitDescription">Split requests at the 56K-token threshold.</small></span>
+                    </label>
+                    <label class="stlo-jev-radio" for="stlo-jev-request-auto-long" style="display:none">
+                        <input type="radio" id="stlo-jev-request-auto-long" disabled name="stlo-jev-request-mode" value="auto-long" ${jevOptions.requestMode==='auto-long'?'checked':''}>
+                        <span><strong data-i18n="stlo.jev.requestAutoLong">Automatic splitting with long-context fallback</strong><small data-i18n="stlo.jev.requestAutoLongDescription">Only when no entry fits a normal request, try one long-context request if all entries fit. This may increase cost and latency.</small></span>
                     </label>
                     <label class="stlo-jev-radio" for="stlo-jev-request-single">
                         <input type="radio" id="stlo-jev-request-single" name="stlo-jev-request-mode" value="single" ${jevOptions.requestMode==='single'?'checked':''}>
@@ -3118,6 +3135,7 @@ With two-stage reading, only the first pass is estimated.</small>
     const presetBrief = field('preset-brief');
     const requestSplit = field('request-split');
     const requestSingle = field('request-single');
+    const requestAutoLong = field('request-auto-long');
     const requestUnavailable = field('request-unavailable');
     const presetDescriptions = {
         strict: tr('Select only lore essential to the next reply or continuity.', 'presetBriefStrict'),
@@ -3135,7 +3153,7 @@ With two-stage reading, only the first pass is estimated.</small>
         ...Object.fromEntries(Object.entries(controls).map(([key, input]) => [key, input.type === 'checkbox' ? input.checked : input.type === 'select-one' ? input.value : input.valueAsNumber])),
         mode: modeValue(),
         readingMode: panel.querySelector('input[name="stlo-jev-reading-mode"]:checked')?.value ?? 'full',
-        requestMode: requestSingle.checked ? 'single' : 'split',
+        requestMode: requestSingle.checked ? 'single' : requestAutoLong.checked ? 'auto-long' : 'split',
         budget: budget.valueAsNumber,
         profile: profile.value,
         connectionMethod: connectionMethod.value,
@@ -3156,7 +3174,11 @@ With two-stage reading, only the first pass is estimated.</small>
         const hideTest = !directMode && connections.get(profile.value)?.provider !== 'typesafe';
         const longAvailable = directMode || connections.get(profile.value)?.provider==='typesafe';
         if (requestSingle.disabled === longAvailable) requestSingle.disabled = !longAvailable;
-        if (!longAvailable && requestSingle.checked) requestSplit.checked = true;
+        if (requestAutoLong.disabled === longAvailable) {
+            requestAutoLong.disabled = !longAvailable;
+            requestAutoLong.parentElement.style.display = longAvailable ? '' : 'none';
+        }
+        if (!longAvailable && (requestSingle.checked || requestAutoLong.checked)) requestSplit.checked = true;
         if (requestUnavailable.hidden !== longAvailable) requestUnavailable.hidden = longAvailable;
         if (profileRow.hidden !== directMode) profileRow.hidden = directMode;
         if (directKeyRow.hidden === directMode) directKeyRow.hidden = !directMode;
@@ -5493,4 +5515,3 @@ function buildAmbasaGuide(doc, guide, ko, topic, slug, options = {}) {
     show(active);
     return panel;
 }
-
