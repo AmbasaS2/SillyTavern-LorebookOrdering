@@ -215,10 +215,17 @@ function markJevLongContext(batch) {
     if (!longContext && baseBatch===batch.baseBatch) return batch;
     return {...batch,...(longContext?{longContext:true}:{}),...(baseBatch?{baseBatch}:{})};
 }
-export function planJevRequestsForConnection(prepared, options, connection, unresolved) {
+// Both tested Jev routes admit complete questions above the conservative planning
+// target. Use this reserve only for mandatory reading. Never expand a batch
+// for optional excerpts/bonus or opt into the direct provider's long route.
+const JEV_MANDATORY_QUESTION_TARGET = 30500;
+export function planJevRequestsForConnection(prepared, options, connection, unresolved, fallback) {
+    const reserve = connection?.endpoint===NANO_JEV_SUBSCRIPTION_ENDPOINT ||
+        (connection?.provider==='typesafe' && connection.endpoint===TYPESAFE_JEV_ENDPOINT);
     return options?.requestMode==='single' && connection?.provider==='typesafe'
         ? planJevRequests(prepared,JEV_LONG_CONTEXT_TARGET,JEV_LONG_CONTEXT_TARGET,true,unresolved)
-        : planJevRequests(prepared,undefined,undefined,false,unresolved);
+        : planJevRequests(prepared,undefined,undefined,false,unresolved,
+            reserve ? JEV_MANDATORY_QUESTION_TARGET : undefined,fallback);
 }
 export function estimateJevTokens(text) {
     let tokens = 0;
@@ -630,17 +637,21 @@ function addJevBonusAssessment(batch, requestTarget, questionTarget) {
     return { ...batch, body: { ...batch.body, state }, sharedEstimate, estimatedTokens };
 }
 
-export function planJevRequests(prepared, requestTarget = JEV_REQUEST_TARGET, questionTarget = JEV_QUESTION_TARGET, allowLongContext = false, unresolved) {
+export function planJevRequests(prepared, requestTarget = JEV_REQUEST_TARGET, questionTarget = JEV_QUESTION_TARGET, allowLongContext = false, unresolved, mandatoryTarget = questionTarget, fallback) {
     if (!prepared) return [];
     const sharedEstimate=jevSharedCost(prepared.body.state);
     const costs = new Map();
     for (const [id, question] of Object.entries(prepared.body.questions)) {
         const cost=prepared.cachedCosts?.get(id)??jevQuestionCost(id,question);
         // Only callers that can retain native activation may isolate oversized questions.
-        if (sharedEstimate + cost > questionTarget || sharedEstimate + cost > requestTarget) {
+        if (sharedEstimate + cost > mandatoryTarget || sharedEstimate + cost > requestTarget) {
             if (unresolved && prepared.candidates.size>1) { unresolved.add(prepared.candidates.get(id)); continue; }
             throw new JevInputLimitError('Jev shared context plus one lore entry exceeds the question input limit.');
         }
+        // An entry outside the old window used to keep its native triggers.
+        // Do not turn a newly readable skip into a veto on those triggers.
+        if (prepared.candidates.size>1 && sharedEstimate+cost>questionTarget)
+            fallback?.add(prepared.candidates.get(id));
         costs.set(id, cost);
     }
     // Keep the regular mode when all mandatory questions already fit.
@@ -847,11 +858,14 @@ export function coverAdaptiveJevCandidates(entries, worlds, nativeKeys, {chatId,
         durableCount:durable.size,compactCount,roleCount,anchorCount,recentCount,supplementalCount:durable.size+compactCount+roleCount+anchorCount+recentCount};
 }
 
-export function splitJevBatch(batch) {
+export function splitJevBatch(batch, rejectedId) {
     const allowLongContext=batch.longContext===true;
     batch=batch.baseBatch??batch;
     const ids = [...batch.candidates.keys()];
     if (ids.length < 2) return [];
+    if (batch.candidates.has(rejectedId)) {
+        return [makeJevBatch(batch,ids.filter(id=>id!==rejectedId),batch.sharedEstimate,batch.questionCosts)];
+    }
     const middle = Math.ceil(ids.length / 2);
     return [ids.slice(0, middle), ids.slice(middle)].map(part => {
         const next=makeJevBatch(batch,part,batch.sharedEstimate,batch.questionCosts);
@@ -955,6 +969,13 @@ export async function requestJevRecall(prepared, connection, headers, signal, fe
         let data = null;
         if ([400, 413, 422].includes(response.status)) {
             try { data = await response.json(); } catch { /* no readable error body */ }
+        }
+        const rejection=data?.error??data;
+        if (!direct && rejection?.code==='context_length_exceeded' && [400,413,422].includes(response.status)) {
+            const error=new JevInputLimitError('Jev rejected the input size.');
+            const id=/^questions\.(e\d+)$/.exec(rejection.param)?.[1];
+            if(id && prepared.candidates.has(id) && /per-question admission limit/i.test(rejection.message))error.questionId=id;
+            throw error;
         }
         if (providerSizeError(response.status, data)) throw new JevInputLimitError('Jev rejected the input size (' + response.status + ').');
         throw Error('Jev is unavailable (' + response.status + ').');

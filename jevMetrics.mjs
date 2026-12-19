@@ -181,7 +181,7 @@ export function summarizeInjection(records, expectedKeys, ledger, tokenizer, com
 
 // In-memory, per chat scope, no text or entry IDs retained in history.
 export function historyRow(report){
-    return {id:report.metricsId,time:report.metricsTime,mode:report.requestedMode??report.mode??'budget-only',phase:report.phase,
+    return {id:report.metricsId,time:report.metricsTime,mode:report.requestedMode??report.mode??'budget-only',phase:report.phase,...(report.unassessed?{unassessed:report.unassessed}:{}),
         candidates:report.candidates,assessed:report.assessed,selected:report.selected,accepted:report.accepted,activated:report.activationObserved?report.injected:null,
         requests:report.requests,successfulRequests:report.successfulRequests,
         estimatedInputTokens:report.estimatedInputTokens,actualInputTokens:report.actualInputTokens,usageReportedBatches:report.usageReportedBatches,
