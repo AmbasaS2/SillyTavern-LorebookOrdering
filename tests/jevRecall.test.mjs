@@ -307,7 +307,7 @@ test('Jev selects ordinary entries from all enabled books and preserves special 
     const candidateOf = q => JSON.parse(q.instructions.slice(q.instructions.indexOf('{')));
     assert.deepEqual(new Set(Object.values(prepared.body.questions).map(q => candidateOf(q).book)), worlds);
     assert.equal(prepared.candidates.size, 9);
-    assert.match(prepared.body.state.assessment, /BALANCED: Optimize the quality and continuity of the CURRENT scene/);
+    assert.equal(prepared.body.state.assessment.split('\n')[0], "What does the writer need to recall for this exchange? Select continuity anchors, information directly useful in replying, and details that inform portrayal or interpretation of this scene. Include profiles of people participating, the history behind present conduct and relevant setting constraints. Require specific relevance to the current scene. Resolve references by role and context. A matching name or theme alone is insufficient. Use old information only for consequences that remain relevant. Skip facts fully given in the conversation or background. Assess each entry on its own merits.");
     assert.deepEqual(prepared.body.state.background.map(x=>x.text), ['Always on']);
     assert.equal(prepared.body.state.lore, undefined);
     for (const [id, question] of Object.entries(prepared.body.questions)) {
