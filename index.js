@@ -411,7 +411,12 @@ function installMemoryMetricsBridge(){
     });
 }
 
-function jevStatusLabel(phase) {
+function jevStatusLabel(phase,report) {
+    if(phase==='done' && report?.unassessed>0){
+        return report.assessed>0
+            ? translate('Partly assessed. Unassessed entries use native activation.', 'stlo.jev.status.partial')
+            : translate('Not assessed. Using native activation.', 'stlo.jev.status.unread');
+    }
     const names = {
         preparing: ['Preparing candidates', 'stlo.jev.status.preparing'],
         running: ['Jev is deciding', 'stlo.jev.status.running'],
@@ -547,7 +552,7 @@ function reportMemoryTokens(group){
     return group.unknown?measured+' · '+tKey('stlo.report.entriesUnmeasured','${0} entries unmeasured',reportNum(group.unknown)):measured;
 }
 function appendReportOverview(panel,report,budgetOnly,grouped){
-    const status=budgetOnly?(report.phase==='cancelled'?jevStatusLabel('cancelled'):translate('Budget check complete','stlo.metrics.budgetComplete')):jevStatusLabel(report?.phase);
+    const status=budgetOnly?(report.phase==='cancelled'?jevStatusLabel('cancelled'):translate('Budget check complete','stlo.metrics.budgetComplete')):jevStatusLabel(report?.phase,report);
     const overview=reportNode(panel,'section','stlo-report-overview');
     if(!report){reportNote(overview,status);return;}
     const summary=reportNode(overview,'div','stlo-report-summary-grid');
@@ -720,7 +725,7 @@ function appendMemoryMetrics(panel,report,grouped){
         const history=[...metricsHistory];
         lazyReportSection(panel,reportLabel('recentShort','Recent runs'),recent=>{
         for(const run of history){
-            const item=card(recent,new Date(run.time).toLocaleTimeString(stloDisplayLocale())+' · '+reportModeLabel(run.mode)+' · '+jevStatusLabel(run.phase));
+            const item=card(recent,new Date(run.time).toLocaleTimeString(stloDisplayLocale())+' · '+reportModeLabel(run.mode)+' · '+jevStatusLabel(run.phase,run));
             if(run.mode==='budget-only'){
                 row(item,tr('All activated lore entries','allActivated'),num(run.totalActivated));
                 row(item,tr('All STLO scan budget exclusions','allScanExclusions'),num(run.totalScanDropped));
@@ -848,7 +853,7 @@ function renderJevReport(panel, refresh) {
         [translate('All STLO scan budget exclusions','stlo.metrics.allScanExclusions'),report.totalScanDropped??null,'overview'],
         [translate('Jev','stlo.jev.recall'),translate('Off','stlo.jev.off'),'overview'],
     ] : report ? [
-        [translate('Status', 'stlo.jev.status'), jevStatusLabel(report.phase),'overview'],
+        [translate('Status', 'stlo.jev.status'), jevStatusLabel(report.phase,report),'overview'],
         [translate('Adaptive full-plan estimate', 'stlo.jev.adaptiveEstimate'), report.adaptiveEstimate],
         [translate('Adaptive estimate cache hits / new calculations', 'stlo.jev.adaptivePlanCache'), report.adaptivePlanCacheHits===undefined?undefined:report.adaptivePlanCacheHits+' / '+report.adaptivePlanCacheMisses],
         [translate('Candidate route', 'stlo.jev.adaptiveRoute'), report.requestedMode==='adaptive'?
@@ -885,6 +890,7 @@ function renderJevReport(panel, refresh) {
         [translate('Jev requests', 'stlo.jev.requests'), report.requests,'request'],
         [translate('Planned batches', 'stlo.jev.plannedBatches'), report.plannedBatches,'request'],
         [translate('Completed batches', 'stlo.jev.completedBatches'), report.completedBatches,'request'],
+        ...(report.inputSkipped ? [[translate('Input too large for Jev. Review context or entry size.', 'stlo.jev.inputSkipped'), report.inputSkipped,'request']] : []),
         [translate('Unassessed candidates', 'stlo.jev.unassessed'), report.unassessed,'request'],
         [translate('Shared background entries', 'stlo.jev.sharedEntries'), report.sharedEntries],
         [translate('Messages shortened by reading limit', 'stlo.jev.truncatedMessages'), report.truncatedMessages],
@@ -2054,7 +2060,7 @@ function omitJevVectorCollections(data, run) {
     // from the persistent vector index.
     for (const list of arrays) for (const entry of list) {
         if (managed.has(entry.world) && !entry.disable && !entry.constant && entry.content
-            && (entry.vectorized || allVectorized) && (!isJevCandidate(entry, managed) || run.unresolved?.has(jevEntryKey(entry)))) keepNative.add(entry.world);
+            && (entry.vectorized || allVectorized) && (!isJevCandidate(entry, managed) || run.nativeOnly?.has(jevEntryKey(entry)))) keepNative.add(entry.world);
     }
     for (const list of arrays) {
         let write = 0;
@@ -2158,7 +2164,7 @@ async function handleWorldInfoEntriesLoaded(eventData) {
 function applyJevSelection(entries, appliedKeys = null) {
     const run = jevGeneration;
     if (!run?.selection || run.preparing || run.preview || !isCurrentJev(run)) return;
-    applyJevRecall(entries, run.selection.worlds, run.selection.accepted, appliedKeys, run.unresolved);
+    applyJevRecall(entries, run.selection.worlds, run.selection.accepted, appliedKeys, run.nativeOnly);
 }
 
 let jevDirectKeySaving = null;
@@ -2244,7 +2250,7 @@ async function abortJevPreparation(run, abort, error) {
 async function decideJevWithRetry(run, prepared, batches) {
     const queue = [...batches];
     const decisions = [];
-    const progress=run.jevProgress??={completed:0,assessed:new Set(),partialQuestions:0};
+    const progress=run.jevProgress??={completed:0,assessed:new Set(),partialQuestions:0,missingAnswers:0};
     const usage=run.metrics.usage;
     while (queue.length && isCurrentJev(run)) {
         const batch = queue[0];
@@ -2278,6 +2284,7 @@ async function decideJevWithRetry(run, prepared, batches) {
             progress.partialQuestions+=batch.partialPlans?.size??0;
             queue.shift();
             progress.completed++;
+            progress.missingAnswers+=result.unresolved?.length??0;
             for (const key of result.unresolved ?? []) (run.unresolved ??= new Set()).add(key);
             for(const key of batch.candidates.values())if(!run.unresolved?.has(key))progress.assessed.add(key);
             usage.add(result);
@@ -2294,7 +2301,10 @@ async function decideJevWithRetry(run, prepared, batches) {
                 // Excerpt questions are optional. Prefer the unchanged base
                 // request over splitting/retrying solely for an excerpt.
                 if(batch.baseBatch){queue[0]=batch.baseBatch;continue;}
-                const smaller = splitJevBatch(batch);
+                const smaller = splitJevBatch(batch,error.questionId);
+                if (smaller.length && batch.candidates.has(error.questionId)) {
+                    run.unresolved.add(batch.candidates.get(error.questionId));
+                }
                 if (!smaller.length) {
                     if (batch.candidates.size!==1 || prepared.candidates.size===1) throw error;
                     (run.unresolved ??= new Set()).add(batch.candidates.values().next().value);
@@ -2447,7 +2457,8 @@ async function prepareJevGeneration(run, chat, contextSize, abort, type) {
         let decisions=jevDecisionCache.get(cacheKey);
         if(decisions===null){
             run.unresolved=new Set();
-            const batches=planJevRequestsForConnection(prepared,options,cacheInput.connection,run.unresolved);
+            const fallback=new Set();
+            const batches=planJevRequestsForConnection(prepared,options,cacheInput.connection,run.unresolved,fallback);
             updateJevReport(run,{plannedBatches:batches.length});
             decisions=await decideJevWithRetry(run,prepared,batches);
             if(decisions===null||!isCurrentJev(run)){cancelJevReply(run,abort);return;}
@@ -2457,17 +2468,29 @@ async function prepareJevGeneration(run, chat, contextSize, abort, type) {
                 // Review only shortlisted summaries a second time.
                 const fullOptions={...options,readingMode:'full',bookReadingModes:new Map(),forceFullKeys:null};
                 const full=prepareJevRecall(entries,worlds,messages,fullOptions,recheck);
-                const next=planJevRequestsForConnection(full,fullOptions,getJevConnection(),run.unresolved);
+                const next=planJevRequestsForConnection(full,fullOptions,getJevConnection(),run.unresolved,fallback);
                 for(const key of recheck)run.jevProgress.assessed.delete(key);
-                updateJevReport(run,{plannedBatches:run.jevProgress.completed+next.length,assessed:run.jevProgress.assessed.size,unassessed:recheck.size});
+                updateJevReport(run,{plannedBatches:run.jevProgress.completed+next.length,assessed:run.jevProgress.assessed.size,unassessed:prepared.candidates.size-run.jevProgress.assessed.size});
                 const confirmed=await decideJevWithRetry(run,full,next);
                 if(confirmed===null||!isCurrentJev(run)){cancelJevReply(run,abort);return;}
                 decisions=decisions.filter(item=>!recheck.has(item.key)).concat(confirmed);
             }
+            if(run.unresolved.size){
+                const inputSkipped=run.unresolved.size-run.jevProgress.missingAnswers;
+                updateJevReport(run,{unassessed:run.unresolved.size,assessed:prepared.candidates.size-run.unresolved.size,inputSkipped});
+            }
+            // Never reinstate a positive decision dropped by a budget. Native
+            // candidates still need their own trigger and native admission.
+            if(fallback.size){
+                for(const item of decisions)fallback.delete(item.key);
+                run.nativeOnly=new Set([...run.unresolved,...fallback]);
+            }else run.nativeOnly=run.unresolved;
             // A retry may have changed the connection profile. Never cache
             // under the old credential/endpoint when it changed.
-            if(!run.unresolved.size && JSON.stringify(cacheInput.connection)===JSON.stringify(getJevConnection()))jevDecisionCache.set(cacheKey,decisions);
+            if(!run.unresolved.size && JSON.stringify(cacheInput.connection)===JSON.stringify(getJevConnection()))jevDecisionCache.set(cacheKey,{decisions,nativeOnly:run.nativeOnly});
         }else{
+            run.nativeOnly=decisions.nativeOnly;
+            decisions=decisions.decisions;
             updateJevReport(run,{assessed:prepared.candidates.size,unassessed:0,successfulRequests:0,actualInputTokens:0,actualOutputTokens:0,usageReportedBatches:0});
         }
         const ranked=recordJevDecisions(run,prepared,decisions);

@@ -1192,3 +1192,34 @@ test('named outlet contributes to the observed shared cap without changing activ
     assert.equal(report.sharedJevUsed,report.finalRecallBudgetTokens);
     assert.equal(report.totalBudgetExcluded,0);
 });
+
+test('extended subscription reading preserves native eligibility on skips, including cache hits',async()=>{
+    const entries=[entry('A',1,'Nothing activates this'),entry('A',2,'Selected')];
+    const h=harness({entries,chatText:' light'.repeat(14200),vectors:false,decisions:[recall.jevEntryKey(entries[1])]});
+    Object.assign(h.settings.stlo.jevOptions,{inputVersion:2,messageLength:0,loreLength:0});
+    for(let i=0;i<2;i++){
+        const result=await h.generate();
+        assert.equal(h.report().assessed,2);
+        assert.equal(h.report().unassessed,0);
+        assert.equal(h.report().accepted,1);
+        assert.equal(result.find(e=>e.uid===1).content,entries[0].content);
+        assert.ok(result.find(e=>e.uid===2).content.startsWith('@@activate'));
+    }
+    assert.equal(h.counters.jev,1);
+});
+
+test('a larger shared overflow explicitly reports no assessment, keeps native entries and does not cache',async()=>{
+    const entries=[entry('A',1,'Ordinary'),entry('A',2,'Native candidate')];
+    const h=harness({entries,chatText:' light'.repeat(18000),vectors:false});
+    Object.assign(h.settings.stlo.jevOptions,{inputVersion:2,messageLength:0,loreLength:0});
+    for(let i=0;i<2;i++){
+        const result=await h.generate();
+        assert.equal(h.report().inputSkipped,2);
+        assert.equal(h.report().unassessed,2);
+        assert.equal(h.report().assessed,0);
+        assert.equal(h.counters.jev,0);
+        assert.equal(result.length,2);
+        const walk=n=>[n,...(n.children??[]).flatMap(walk)];
+        assert.ok(walk(h.openReport()).some(n=>n.textContent?.includes('Not assessed')));
+    }
+});
