@@ -184,6 +184,7 @@ export function historyRow(report){
     return {id:report.metricsId,time:report.metricsTime,mode:report.requestedMode??report.mode??'budget-only',phase:report.phase,...(report.unassessed?{unassessed:report.unassessed}:{}),
         candidates:report.candidates,assessed:report.assessed,selected:report.selected,accepted:report.accepted,activated:report.activationObserved?report.injected:null,
         requests:report.requests,successfulRequests:report.successfulRequests,
+        ...(report.autoLongRequests!=null?{autoLongRequests:report.autoLongRequests}:{}),
         estimatedInputTokens:report.estimatedInputTokens,actualInputTokens:report.actualInputTokens,usageReportedBatches:report.usageReportedBatches,
         actualOutputTokens:report.actualOutputTokens,outputUsageBatches:report.outputUsageBatches,
         cacheReadTokens:report.cacheReadTokens,cacheReadBatches:report.cacheReadBatches,

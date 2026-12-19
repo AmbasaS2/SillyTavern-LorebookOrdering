@@ -179,7 +179,7 @@ export function normalizeJevOptions(options = {}) {
     return {
         inputVersion: 2,
         mode: ['filtered','adaptive'].includes(options.mode) ? options.mode : 'all',
-        ...(options.requestMode==='single'?{requestMode:'single'}:{}),
+        ...(['single','auto-long'].includes(options.requestMode)?{requestMode:options.requestMode}:{}),
         ...(options.mode==='adaptive'||options.adaptiveThreshold!=null?{adaptiveThreshold:integer(options.adaptiveThreshold,DEFAULT_JEV_ADAPTIVE_THRESHOLD,1,100000000)}:{}),
         ...(['summary','two-stage'].includes(options.readingMode) ? {readingMode:options.readingMode} : {}),
         ...(options.bookReadingModes instanceof Map && options.bookReadingModes.size ? {bookReadingModes:options.bookReadingModes} : {}),
@@ -217,15 +217,15 @@ function markJevLongContext(batch) {
 }
 // Both tested Jev routes admit complete questions above the conservative planning
 // target. Use this reserve only for mandatory reading. Never expand a batch
-// for optional excerpts/bonus or opt into the direct provider's long route.
+// for optional excerpts/bonus.
 const JEV_MANDATORY_QUESTION_TARGET = 30500;
 export function planJevRequestsForConnection(prepared, options, connection, unresolved, fallback) {
-    const reserve = connection?.endpoint===NANO_JEV_SUBSCRIPTION_ENDPOINT ||
-        (connection?.provider==='typesafe' && connection.endpoint===TYPESAFE_JEV_ENDPOINT);
+    const direct = connection?.provider==='typesafe' && connection.endpoint===TYPESAFE_JEV_ENDPOINT;
+    const reserve = connection?.endpoint===NANO_JEV_SUBSCRIPTION_ENDPOINT || direct;
     return options?.requestMode==='single' && connection?.provider==='typesafe'
         ? planJevRequests(prepared,JEV_LONG_CONTEXT_TARGET,JEV_LONG_CONTEXT_TARGET,true,unresolved)
         : planJevRequests(prepared,undefined,undefined,false,unresolved,
-            reserve ? JEV_MANDATORY_QUESTION_TARGET : undefined,fallback);
+            reserve ? JEV_MANDATORY_QUESTION_TARGET : undefined,fallback, options?.requestMode==='auto-long' && direct && !!unresolved && !!fallback);
 }
 export function estimateJevTokens(text) {
     let tokens = 0;
@@ -637,14 +637,21 @@ function addJevBonusAssessment(batch, requestTarget, questionTarget) {
     return { ...batch, body: { ...batch.body, state }, sharedEstimate, estimatedTokens };
 }
 
-export function planJevRequests(prepared, requestTarget = JEV_REQUEST_TARGET, questionTarget = JEV_QUESTION_TARGET, allowLongContext = false, unresolved, mandatoryTarget = questionTarget, fallback) {
+export function planJevRequests(prepared, requestTarget = JEV_REQUEST_TARGET, questionTarget = JEV_QUESTION_TARGET, allowLongContext = false, unresolved, mandatoryTarget = questionTarget, fallback, autoLong = false) {
     if (!prepared) return [];
     const sharedEstimate=jevSharedCost(prepared.body.state);
     const costs = new Map();
+    let overflow;
+    let longTotal = sharedEstimate;
     for (const [id, question] of Object.entries(prepared.body.questions)) {
         const cost=prepared.cachedCosts?.get(id)??jevQuestionCost(id,question);
         // Only callers that can retain native activation may isolate oversized questions.
         if (sharedEstimate + cost > mandatoryTarget || sharedEstimate + cost > requestTarget) {
+            if (autoLong && !costs.size) {
+                (overflow ??= new Map()).set(id, cost);
+                longTotal += cost;
+                continue;
+            }
             if (unresolved && prepared.candidates.size>1) { unresolved.add(prepared.candidates.get(id)); continue; }
             throw new JevInputLimitError('Jev shared context plus one lore entry exceeds the question input limit.');
         }
@@ -653,6 +660,19 @@ export function planJevRequests(prepared, requestTarget = JEV_REQUEST_TARGET, qu
         if (prepared.candidates.size>1 && sharedEstimate+cost>questionTarget)
             fallback?.add(prepared.candidates.get(id));
         costs.set(id, cost);
+    }
+    // Rescue a wholly unreadable turn only. Never regroup a normal batch,
+    // truncate a question or request long context just for optional work.
+    if (overflow) {
+        if (!costs.size && longTotal <= JEV_LONG_CONTEXT_TARGET) {
+            for (const key of prepared.candidates.values()) fallback.add(key);
+            const batch = makeJevBatch(prepared, [...overflow.keys()], sharedEstimate, overflow);
+            const limit = JEV_LONG_CONTEXT_TARGET;
+            const base = prepared.bonus ? addJevBonusAssessment(batch, limit, limit) : batch;
+            const result = attachJevExcerptQuestions(base, prepared.partialPlans, limit, limit);
+            return [{ ...markJevLongContext(result), automaticLong: true }];
+        }
+        for (const id of overflow.keys()) unresolved.add(prepared.candidates.get(id));
     }
     // Keep the regular mode when all mandatory questions already fit.
     // Optional bonus/excerpt guidance alone must not trigger long context.
@@ -1210,7 +1230,7 @@ export async function fitJevRecall(entries, worlds, ranked, { budget, worldInfoB
     return accepted;
 }
 
-export function applyJevRecall(entries, worlds, accepted, appliedKeys = null, unresolved) {
+export function applyJevRecall(entries, worlds, accepted, appliedKeys = null, unresolved, keepSlots = false) {
     const sources = new Map();
     if (accepted.size) {
         for (const entry of entries) {
@@ -1218,7 +1238,8 @@ export function applyJevRecall(entries, worlds, accepted, appliedKeys = null, un
             if (accepted.has(key) && !sources.has(key) && isJevCandidate(entry, worlds)) sources.set(key, entry);
         }
     }
-    const ranked = [...accepted.keys()].map(key => sources.get(key)).filter(Boolean);
+    // Long rescue retains the original slots of native matches after budget admission.
+    const ranked = keepSlots ? null : [...accepted.keys()].map(key => sources.get(key)).filter(Boolean);
     let next = 0;
     let write = 0;
     for (const entry of entries) {
@@ -1228,7 +1249,7 @@ export function applyJevRecall(entries, worlds, accepted, appliedKeys = null, un
         }
         const key = jevEntryKey(entry);
         if (sources.has(key)) {
-            const chosen = ranked[next++];
+            const chosen = keepSlots ? entry : ranked[next++];
             // World Info parses this on the scan-local copy. Keep the original
             // constant flag so STLO can still budget genuine always-on entries first.
             const copy = { ...chosen, content: '@@activate\n' + chosen.content, vectorized: false };
